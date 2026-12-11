@@ -53,6 +53,8 @@ const CATEGORY_COLORS: Record<string, string> = {
 export default function VarcStudio() {
   const [subTab, setSubTab] = useState<"queue" | "bookmarks" | "archive">("queue");
   const [categoryFilter, setCategoryFilter] = useState<string>("All");
+  const [lengthFilter, setLengthFilter] = useState<"all" | "short" | "medium" | "long">("all");
+  const [fontScale, setFontScale] = useState<"sm" | "md" | "lg">("md");
   const [queue, setQueue] = useState<VarcEssay[]>([]);
   const [bookmarks, setBookmarks] = useState<VarcEssay[]>([]);
   const [readHistory, setReadHistory] = useState<ReadEssayRecord[]>([]);
@@ -646,6 +648,14 @@ export default function VarcStudio() {
             </h1>
 
             <div className="mt-6 space-y-5 font-serif text-[17px] leading-8 text-slate-800 selection:bg-amber-200 selection:text-slate-900">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 text-xs text-slate-500">
+                <span>~{Math.max(3, Math.round(activeEssay.wordCount / 210))} min read &bull; {activeEssay.wordCount} words</span>
+                <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1">
+                  <button type="button" onClick={() => setFontScale("sm")} className={fontScale === "sm" ? "rounded bg-white px-2 py-0.5 font-bold text-slate-900 shadow-xs" : "px-2 py-0.5 text-slate-600"}>A-</button>
+                  <button type="button" onClick={() => setFontScale("md")} className={fontScale === "md" ? "rounded bg-white px-2 py-0.5 font-bold text-slate-900 shadow-xs" : "px-2 py-0.5 text-slate-600"}>A</button>
+                  <button type="button" onClick={() => setFontScale("lg")} className={fontScale === "lg" ? "rounded bg-white px-2 py-0.5 font-bold text-slate-900 shadow-xs" : "px-2 py-0.5 text-slate-600"}>A+</button>
+                </div>
+              </div>
               {activeEssay.excerpt.split(/\n+/).map((para, idx) => (
                 <p key={idx}>{para}</p>
               ))}
@@ -910,7 +920,7 @@ export default function VarcStudio() {
                         {essay.category}
                       </span>
                       <span className="text-xs font-semibold text-slate-400">
-                        {essay.source} &bull; ~{essay.wordCount}w
+                        {essay.source} &bull; {essay.wordCount} words &bull; ~{Math.max(3, Math.round(essay.wordCount / 210))} min read
                       </span>
                     </div>
 
