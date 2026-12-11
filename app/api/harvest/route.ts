@@ -39,7 +39,7 @@ function getRedisConfig(): { url: string; token: string } | null {
     process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || "";
 
   if (!url || !token) return null;
-  return { url, token };
+  return { url: url.replace(/\/$/, ""), token };
 }
 
 function readLocalSeedBank(): StoredQuestion[] {
@@ -64,8 +64,13 @@ async function readBank(): Promise<StoredQuestion[]> {
   }
 
   try {
-    const res = await fetch(`${redis.url}/get/${REDIS_KEY}`, {
-      headers: { Authorization: `Bearer ${redis.token}` },
+    const res = await fetch(redis.url, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${redis.token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(["GET", REDIS_KEY]),
       cache: "no-store",
     });
 
@@ -79,11 +84,16 @@ async function readBank(): Promise<StoredQuestion[]> {
       return localSeed;
     }
 
-    const parsed =
-      typeof data.result === "string" ? JSON.parse(data.result) : data.result;
+    let parsed: unknown = data.result;
+    if (typeof parsed === "string") {
+      parsed = JSON.parse(parsed);
+    }
+    if (typeof parsed === "string") {
+      parsed = JSON.parse(parsed);
+    }
 
     if (Array.isArray(parsed) && parsed.length > 0) {
-      return parsed;
+      return parsed as StoredQuestion[];
     }
 
     return localSeed;
@@ -92,21 +102,26 @@ async function readBank(): Promise<StoredQuestion[]> {
   }
 }
 
-async function writeBank(questions: StoredQuestion[]): Promise<void> {
-  if (!Array.isArray(questions) || questions.length === 0) return;
+async function writeBank(questions: StoredQuestion[]): Promise<boolean> {
+  if (!Array.isArray(questions) || questions.length === 0) return false;
 
   const redis = getRedisConfig();
+  let redisSaved = false;
 
   if (redis) {
     try {
-      await fetch(`${redis.url}/set/${REDIS_KEY}`, {
+      const res = await fetch(redis.url, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${redis.token}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(JSON.stringify(questions)),
+        body: JSON.stringify(["SET", REDIS_KEY, JSON.stringify(questions)]),
       });
+      if (res.ok) {
+        const data = await res.json();
+        redisSaved = data?.result === "OK";
+      }
     } catch (err) {
       console.error("Redis write failed:", err);
     }
@@ -121,6 +136,8 @@ async function writeBank(questions: StoredQuestion[]): Promise<void> {
   } catch {
     // Vercel filesystem is read-only
   }
+
+  return redisSaved;
 }
 
 function detectSection(topic: string): string {
@@ -351,14 +368,16 @@ export async function POST(request: Request) {
       added += 1;
     }
 
+    let persisted = false;
     if (added > 0) {
-      await writeBank(bank);
+      persisted = await writeBank(bank);
     }
 
     const updatedStats = getBankStats(bank);
     return NextResponse.json({
       status: added > 0 ? "harvested" : "busy",
       harvested: added,
+      persisted,
       section: weakestSection,
       total: updatedStats.total,
       counts: updatedStats.counts,
