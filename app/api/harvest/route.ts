@@ -22,7 +22,7 @@ type StoredQuestion = {
 
 const BANK_PATH = path.join(process.cwd(), "data", "verified_bank.json");
 const REDIS_KEY = "cat_ai_lab:verified_bank";
-const MAX_VAULT_SIZE = 250;
+const MAX_VAULT_SIZE = 500;
 
 // Official CAT QA weightage ratio (sums to 22 questions per mock)
 const SECTION_WEIGHTS: Record<string, number> = {

@@ -737,7 +737,7 @@ export default function Home() {
         );
       } else if (data.status === "capped") {
         setBankStats({ total: data.total, counts: data.counts });
-        setHarvestLog("Vault full (250+ questions ready!)");
+        setHarvestLog("Vault full (500+ questions ready!)");
         setAutoHarvest(false);
       } else {
         setHarvestLog("Providers busy â€” retrying quietly in 25s");
@@ -773,7 +773,7 @@ export default function Home() {
 
     const interval = window.setInterval(() => {
       triggerSingleHarvest();
-    }, 25000);
+    }, 50000);
 
     return () => {
       window.clearTimeout(initialTimer);
