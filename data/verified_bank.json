@@ -1,0 +1,648 @@
+[
+  {
+    "id": "q_seed_arith_1",
+    "section": "Arithmetic",
+    "topic": "Profit & Loss",
+    "questionType": "MCQ",
+    "question": "A dishonest milkman mixes water with pure milk in the ratio 1:4 and claims to sell at cost price, but his weighing scale dispenses 850 ml instead of 1000 ml. If he gives a 10% discount on a 25% markup over pure milk cost, what is his overall profit percentage?",
+    "options": {
+      "A": "30.50%",
+      "B": "32.35%",
+      "C": "35.29%",
+      "D": "28.40%"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "32.35",
+    "explanation": "Assume 1000 ml pure milk costs ₹100. Adding 250 ml water gives 1250 ml at ₹100 cost (₹80 per 1000 ml). Marking up 25% on ₹80/L effective CP and giving a 10% discount gives SP = 80 × 1.25 × 0.9 = ₹90 for 850 ml, which equals ₹105.88 per 1000 ml, yielding a 32.35% profit.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_arith_2",
+    "section": "Arithmetic",
+    "topic": "Time & Work",
+    "questionType": "MCQ",
+    "question": "Pipes A and B can fill a tank in 12 hours and 16 hours respectively, while outlet pipe C can empty the full tank in 24 hours. All three pipes are opened together at 8:00 AM, and pipe C is closed after 4 hours. At what time will the tank be completely filled?",
+    "options": {
+      "A": "2:00 PM",
+      "B": "3:30 PM",
+      "C": "4:00 PM",
+      "D": "4:30 PM"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "8",
+    "explanation": "Let tank capacity = LCM(12, 16, 24) = 48 units. Rates: A = +4/hr, B = +3/hr, C = -2/hr. Combined rate for first 4 hours = 5 units/hr, filling 20 units by 12:00 PM. Remaining 28 units are filled by A and B together at 7 units/hr in 4 hours, finishing at 4:00 PM.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_arith_3",
+    "section": "Arithmetic",
+    "topic": "Mixtures & Alligation",
+    "questionType": "TITA",
+    "question": "A vessel contains 60 litres of pure milk. 12 litres of milk is drawn out and replaced with water. This operation is repeated two more times. To the nearest integer, how many litres of milk remain in the vessel?",
+    "options": {
+      "A": "30",
+      "B": "31",
+      "C": "32",
+      "D": "35"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "31",
+    "explanation": "Each replacement removes 12/60 = 1/5 of the milk, leaving 4/5 behind. After 3 operations, remaining milk = 60 × (4/5)^3 = 30.72 litres, which rounds to 31.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_arith_4",
+    "section": "Arithmetic",
+    "topic": "Time, Speed & Distance",
+    "questionType": "MCQ",
+    "question": "Two trains start simultaneously from stations P and Q towards each other at speeds of 54 km/hr and 72 km/hr. When they meet, the faster train has travelled 63 km more than the slower train. What is the distance between P and Q?",
+    "options": {
+      "A": "378 km",
+      "B": "441 km",
+      "C": "462 km",
+      "D": "504 km"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "441",
+    "explanation": "Difference in speeds = 18 km/hr. Time taken to gain 63 km = 63 / 18 = 3.5 hours. Total distance between P and Q = (54 + 72) × 3.5 = 441 km.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_arith_5",
+    "section": "Arithmetic",
+    "topic": "Simple & Compound Interest",
+    "questionType": "TITA",
+    "question": "The difference between compound interest compounded annually and simple interest on a certain sum at 10% per annum for 3 years is ₹930. Find the principal sum in rupees.",
+    "options": {
+      "A": "25000",
+      "B": "28000",
+      "C": "30000",
+      "D": "32000"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "30000",
+    "explanation": "For 3 years at 10%, CI - SI = P × (0.1)^2 × 3.1 = 0.031P. Given 0.031P = 930, P = ₹30,000.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_alg_1",
+    "section": "Algebra",
+    "topic": "Linear & Quadratic Equations",
+    "questionType": "MCQ",
+    "question": "If the roots of the quadratic equation x^2 - (k + 3)x + (2k + 1) = 0 satisfy α^2 + β^2 = 31, what is the sum of all possible values of k?",
+    "options": {
+      "A": "0",
+      "B": "-2",
+      "C": "2",
+      "D": "4"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "-2",
+    "explanation": "α^2 + β^2 = (k + 3)^2 - 2(2k + 1) = k^2 + 2k + 7 = 31, giving k^2 + 2k - 24 = 0. The roots are k = 4 and k = -6, whose sum is -2.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_alg_2",
+    "section": "Algebra",
+    "topic": "Logarithms",
+    "questionType": "TITA",
+    "question": "If log_2(x - 3) + log_2(x + 1) = 5 for a real number x, find the value of x^2 + 3x.",
+    "options": {
+      "A": "54",
+      "B": "70",
+      "C": "88",
+      "D": "108"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "70",
+    "explanation": "Combining logs gives (x - 3)(x + 1) = 32, so x^2 - 2x - 35 = 0, giving x = 7 (since x > 3). Thus x^2 + 3x = 49 + 21 = 70.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_alg_3",
+    "section": "Algebra",
+    "topic": "Sequences & Series",
+    "questionType": "MCQ",
+    "question": "In an arithmetic progression of 25 terms, the sum of the first 10 terms is 210 and the sum of the last 10 terms is 810. What is the 13th term of this progression?",
+    "options": {
+      "A": "47",
+      "B": "49",
+      "C": "51",
+      "D": "53"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "51",
+    "explanation": "10 × 15d = 810 - 210 = 600 => d = 4. From 5(2a + 9d) = 210, we get 2a + 36 = 42 => a = 3. The 13th term = a + 12d = 3 + 48 = 51.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_alg_4",
+    "section": "Algebra",
+    "topic": "Inequalities",
+    "questionType": "TITA",
+    "question": "How many integer values of x satisfy the inequality |x - 2| + |x + 3| <= 9?",
+    "options": {
+      "A": "8",
+      "B": "9",
+      "C": "10",
+      "D": "11"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "10",
+    "explanation": "The critical points are -3 and 2 (distance 5). Extending 2 units on either side gives -5 <= x <= 4. Integers from -5 to 4 inclusive = 4 - (-5) + 1 = 10.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_alg_5",
+    "section": "Algebra",
+    "topic": "Functions & Graphs",
+    "questionType": "MCQ",
+    "question": "If f(x) + 2f(1 - x) = 6x for all real x, what is the value of f(2)?",
+    "options": {
+      "A": "-8",
+      "B": "-4",
+      "C": "4",
+      "D": "8"
+    },
+    "correctAnswer": "A",
+    "titaAnswer": "-8",
+    "explanation": "Put x = 2: f(2) + 2f(-1) = 12. Put x = -1: f(-1) + 2f(2) = -6. Multiply the second equation by 2 and subtract the first: 3f(2) = -12 - 12 = -24, so f(2) = -8.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_geo_1",
+    "section": "Geometry",
+    "topic": "Triangles",
+    "questionType": "MCQ",
+    "question": "In triangle ABC, points D and E lie on sides AB and AC respectively such that AD:DB = 2:3 and AE:EC = 3:4. If the area of triangle ADE is 36 sq cm, what is the area of quadrilateral DBCE in sq cm?",
+    "options": {
+      "A": "148 sq cm",
+      "B": "162 sq cm",
+      "C": "174 sq cm",
+      "D": "180 sq cm"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "174",
+    "explanation": "Area(ADE)/Area(ABC) = (2/5) × (3/7) = 6/35. Thus Area(ABC) = 36 × 35 / 6 = 210 sq cm, and Area(DBCE) = 210 - 36 = 174 sq cm.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_geo_2",
+    "section": "Geometry",
+    "topic": "Circles",
+    "questionType": "TITA",
+    "question": "Two chords AB and CD of a circle intersect at an internal point P. If AP = 6 cm, PB = 8 cm, and CP = 4 cm, find the total length of chord CD in cm.",
+    "options": {
+      "A": "12",
+      "B": "14",
+      "C": "16",
+      "D": "18"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "16",
+    "explanation": "By intersecting chords theorem, AP × PB = CP × PD => 6 × 8 = 4 × PD => PD = 12 cm. Total chord length CD = 4 + 12 = 16 cm.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_geo_3",
+    "section": "Geometry",
+    "topic": "Mensuration (2D & 3D)",
+    "questionType": "MCQ",
+    "question": "A solid metallic sphere of radius 6 cm is melted and recast into a hollow right circular cylinder of outer radius 5 cm and height 18 cm. What is the inner radius of the cylinder in cm?",
+    "options": {
+      "A": "2 cm",
+      "B": "3 cm",
+      "C": "4 cm",
+      "D": "4.5 cm"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "3",
+    "explanation": "Volume of sphere = (4/3)π(216) = 288π. Hollow cylinder volume = π(25 - r^2)(18). Equating gives 25 - r^2 = 16 => r = 3 cm.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_geo_4",
+    "section": "Geometry",
+    "topic": "Quadrilaterals & Polygons",
+    "questionType": "TITA",
+    "question": "In a regular polygon, each interior angle is 5 times the corresponding exterior angle. How many diagonals does this polygon have?",
+    "options": {
+      "A": "44",
+      "B": "54",
+      "C": "65",
+      "D": "77"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "54",
+    "explanation": "Exterior angle x + 5x = 180° => x = 30°, so sides n = 360/30 = 12. Diagonals = 12 × 9 / 2 = 54.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_geo_5",
+    "section": "Geometry",
+    "topic": "Lines & Angles",
+    "questionType": "MCQ",
+    "question": "A ladder 25 m long leans against a vertical wall with its foot 7 m away from the base of the wall. If the top of the ladder slips down the wall by 4 m, by how many meters does the foot slide away on the ground?",
+    "options": {
+      "A": "6 m",
+      "B": "8 m",
+      "C": "9 m",
+      "D": "15 m"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "8",
+    "explanation": "Initial height = sqrt(25^2 - 7^2) = 24 m. New height = 20 m, so new base = sqrt(25^2 - 20^2) = 15 m. Distance slid = 15 - 7 = 8 m.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_num_1",
+    "section": "Number System",
+    "topic": "Remainders",
+    "questionType": "TITA",
+    "question": "How many positive integers n less than 500 leave a remainder of 4 when divided by 7, and a remainder of 3 when divided by 11?",
+    "options": {
+      "A": "5",
+      "B": "6",
+      "C": "7",
+      "D": "8"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "7",
+    "explanation": "Smallest solution is n = 25, general form 77k + 25 < 500 => k = 0, 1, 2, 3, 4, 5, 6 (7 integers).",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_num_2",
+    "section": "Number System",
+    "topic": "Factors & Multiples",
+    "questionType": "MCQ",
+    "question": "What is the highest power of 12 that completely divides 60! (60 factorial)?",
+    "options": {
+      "A": "26",
+      "B": "28",
+      "C": "30",
+      "D": "56"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "28",
+    "explanation": "12 = 2^2 × 3. Power of 3 in 60! is 20 + 6 + 2 = 28; power of 4 in 60! is floor(56/2) = 28. Minimum is 28.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_num_3",
+    "section": "Number System",
+    "topic": "Unit Digit & Last Two Digits",
+    "questionType": "TITA",
+    "question": "Find the remainder when 7^82 is divided by 100.",
+    "options": {
+      "A": "1",
+      "B": "7",
+      "C": "43",
+      "D": "49"
+    },
+    "correctAnswer": "D",
+    "titaAnswer": "49",
+    "explanation": "7^4 = 2401 ≡ 1 (mod 100). Thus 7^82 = (7^4)^20 × 7^2 ≡ 1 × 49 = 49 (mod 100).",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_num_4",
+    "section": "Number System",
+    "topic": "HCF & LCM",
+    "questionType": "MCQ",
+    "question": "The HCF and LCM of two positive integers are 14 and 588 respectively. If both numbers are greater than 50, what is their sum?",
+    "options": {
+      "A": "168",
+      "B": "182",
+      "C": "196",
+      "D": "210"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "182",
+    "explanation": "14ab = 588 => ab = 42. Co-prime pair with both > 50/14 is (6, 7), giving numbers 84 and 98, sum = 182.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_num_5",
+    "section": "Number System",
+    "topic": "Divisibility Rules",
+    "questionType": "TITA",
+    "question": "A 6-digit number 479xyz is exactly divisible by 7, 11, and 13. Find the value of (x + y + z).",
+    "options": {
+      "A": "16",
+      "B": "18",
+      "C": "20",
+      "D": "22"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "20",
+    "explanation": "LCM(7, 11, 13) = 1001, so 479xyz = 479479. Thus x + y + z = 4 + 7 + 9 = 20.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_mod_1",
+    "section": "Modern Mathematics",
+    "topic": "Permutations & Combinations",
+    "questionType": "TITA",
+    "question": "In how many ways can 12 identical chocolates be distributed among 4 children such that each child receives at least 2 chocolates?",
+    "options": {
+      "A": "20",
+      "B": "35",
+      "C": "56",
+      "D": "84"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "35",
+    "explanation": "Give 2 chocolates to each child first; distribute remaining 4 among 4 children in C(4 + 4 - 1, 3) = C(7, 3) = 35 ways.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_mod_2",
+    "section": "Modern Mathematics",
+    "topic": "Set Theory & Venn Diagrams",
+    "questionType": "MCQ",
+    "question": "In a survey of 200 students, 120 like Mathematics, 110 like Physics, and 90 like Chemistry. If every student likes at least one subject and 25 students like all three subjects, what is the number of students who like exactly two subjects?",
+    "options": {
+      "A": "60",
+      "B": "70",
+      "C": "80",
+      "D": "95"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "70",
+    "explanation": "200 = 120 + 110 + 90 - (pairwise intersections) + 25 => pairwise intersections = 145. Exactly two = 145 - 3(25) = 70.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_mod_3",
+    "section": "Modern Mathematics",
+    "topic": "Probability",
+    "questionType": "MCQ",
+    "question": "A bag contains 5 red, 4 blue, and 3 green balls. Three balls are drawn one by one without replacement. What is the probability that they are drawn in the exact order Red, Blue, Green?",
+    "options": {
+      "A": "1/22",
+      "B": "3/22",
+      "C": "1/11",
+      "D": "5/66"
+    },
+    "correctAnswer": "A",
+    "titaAnswer": "0.04545",
+    "explanation": "Probability = (5/12) × (4/11) × (3/10) = 60 / 1320 = 1/22.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_mod_4",
+    "section": "Modern Mathematics",
+    "topic": "Permutations & Combinations",
+    "questionType": "TITA",
+    "question": "How many 4-digit even numbers greater than 5000 can be formed using the digits 1, 2, 4, 5, 6, 8 without repetition?",
+    "options": {
+      "A": "108",
+      "B": "120",
+      "C": "132",
+      "D": "144"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "120",
+    "explanation": "Starts with 5: 1 × 4 × 4 × 3 = 48. Starts with 6 or 8: 2 × 3 × 4 × 3 = 72. Total = 48 + 72 = 120.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_mod_5",
+    "section": "Modern Mathematics",
+    "topic": "Probability",
+    "questionType": "MCQ",
+    "question": "Two fair six-sided dice are rolled simultaneously. What is the probability that the product of the two numbers appearing on top is a prime number?",
+    "options": {
+      "A": "1/12",
+      "B": "1/6",
+      "C": "5/36",
+      "D": "7/36"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "0.1667",
+    "explanation": "Favorable outcomes: (1,2), (2,1), (1,3), (3,1), (1,5), (5,1) — 6 out of 36 = 1/6.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_1797007774887_1t4vq",
+    "section": "Arithmetic",
+    "topic": "Time & Work",
+    "questionType": "TITA",
+    "question": "A team of 15 men can complete a project in 20 days working 8 hours a day. After 5 days, 5 men leave and the remaining men work 6 hours a day for the next 5 days. How many additional men must be joined now so that the remaining work is completed in exactly 10 more days working 8 hours a day?",
+    "options": {
+      "A": "0",
+      "B": "0",
+      "C": "0",
+      "D": "0"
+    },
+    "correctAnswer": "A",
+    "titaAnswer": "12",
+    "explanation": "Total man-hours required is 2400. In the first 10 days, 15 men working 8 hours a day complete 1200 man-hours. The remaining 1200 man-hours are completed by 10 men working 10 hours a day, taking 12 days.",
+    "createdAt": "2026-12-11T16:49:34.887Z"
+  },
+  {
+    "id": "q_1797007971797_ezgem",
+    "section": "Algebra",
+    "topic": "Linear & Quadratic Equations",
+    "questionType": "MCQ",
+    "question": "Consider the quadratic equation (k - 2)x^2 - 2(k + 1)x + (k + 5) = 0, where k is an integer. If both roots of the equation are real, distinct, and strictly greater than 1, what is the sum of all possible integer values of k?",
+    "options": {
+      "A": "42",
+      "B": "52",
+      "C": "54",
+      "D": "65"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "",
+    "explanation": "For the quadratic equation Ax^2 + Bx + C = 0 to have two distinct real roots both strictly greater than 1, three conditions must hold: (1) Discriminant > 0, (2) Axis of symmetry -B/(2A) > 1, and (3) A * f(1) > 0. Here, A = k - 2, B = -2(k + 1), and C = k + 5. First, Delta/4 = (k + 1)^2 - (k - 2)(k + 5) = 11 - k > 0, giving k < 11. Second, the axis of symmetry is (k + 1)/(k - 2) > 1, which simplifies to 3/(k - 2) > 0, implying k > 2. Third, f(1) = (k - 2) - 2(k + 1) + (k + 5) = 1, so A * f(1) = k - 2 > 0, which also gives k > 2. Combining these conditions gives 2 < k < 11. The integer values for k are 3, 4, 5, 6, 7, 8, 9, and 10. Their sum is 3 + 4 + 5 + 6 + 7 + 8 + 9 + 10 = 52.",
+    "createdAt": "2026-12-11T16:52:51.797Z"
+  },
+  {
+    "id": "q_1797007971797_qgwqs",
+    "section": "Algebra",
+    "topic": "Logarithms",
+    "questionType": "MCQ",
+    "question": "Let x, y, and z be positive real numbers satisfying the system of equations: log_3(x) + log_9(y) + log_9(z) = 2, log_4(y) + log_16(z) + log_16(x) = 2, and log_5(z) + log_25(x) + log_25(y) = 2. What is the value of 20x + 15y + 12z?",
+    "options": {
+      "A": "180",
+      "B": "216",
+      "C": "240",
+      "D": "256"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "",
+    "explanation": "Rewriting each equation using base change properties: log_3(x) = log_9(x^2), so log_9(x^2 * y * z) = 2, which gives x^2 * y * z = 9^2 = 81 = 3^4. Similarly, log_16(x * y^2 * z) = 2 gives x * y^2 * z = 16^2 = 256 = 4^4, and log_25(x * y * z^2) = 2 gives x * y * z^2 = 25^2 = 625 = 5^4. Multiplying these three equations yields (x * y * z)^4 = 3^4 * 4^4 * 5^4 = 60^4. Since x, y, and z are positive, x * y * z = 60. Dividing each relation by x * y * z gives: x = 81/60 = 27/20, so 20x = 27; y = 256/60 = 64/15, so 15y = 64; and z = 625/60 = 125/12, so 12z = 125. Hence, 20x + 15y + 12z = 27 + 64 + 125 = 216.",
+    "createdAt": "2026-12-11T16:52:51.797Z"
+  },
+  {
+    "id": "q_1797007993773_l6ayc",
+    "section": "Geometry",
+    "topic": "Triangles",
+    "questionType": "MCQ",
+    "question": "In triangle ABC, D and E are points on sides AB and AC respectively such that DE is parallel to BC. If the ratio of the area of triangle ADE to the area of trapezoid DBCE is 4:21, and the length of BC is 25 cm, what is the length of DE?",
+    "options": {
+      "A": "8 cm",
+      "B": "10 cm",
+      "C": "12 cm",
+      "D": "15 cm"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "",
+    "explanation": "Since DE is parallel to BC, triangle ADE is similar to triangle ABC. The ratio of the area of triangle ADE to the total area of triangle ABC is 4 / (4 + 21) = 4/25. The ratio of their sides is the square root of the ratio of their areas, which is 2/5. Therefore, DE = (2/5) * BC = (2/5) * 25 = 10 cm.",
+    "createdAt": "2026-12-11T16:53:13.773Z"
+  },
+  {
+    "id": "q_1797007993773_8awse",
+    "section": "Geometry",
+    "topic": "Circles",
+    "questionType": "MCQ",
+    "question": "Two circles of radii 13 cm and 5 cm intersect each other, and the length of their common chord is 10 cm. What is the distance between their centers in centimeters?",
+    "options": {
+      "A": "17 cm",
+      "B": "8 cm",
+      "C": "12 cm",
+      "D": "15 cm"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "",
+    "explanation": "Let the centers of the circles be O1 and O2 and the common chord be AB of length 10 cm. The midpoint of AB, let us call it M, splits AB into two segments of length 5 cm. In the larger circle, the distance from O1 to M is sqrt(13^2 - 5^2) = 12 cm. In the smaller circle, the distance from O2 to M is sqrt(5^2 - 5^2) = 0 cm, which implies the center O2 lies directly on the chord AB. Thus, the total distance between the centers is 12 + 0 = 12 cm.",
+    "createdAt": "2026-12-11T16:53:13.773Z"
+  },
+  {
+    "id": "q_1797007993773_1vyvg",
+    "section": "Geometry",
+    "topic": "Mensuration (2D & 3D)",
+    "questionType": "TITA",
+    "question": "A solid metallic right circular cylinder of radius 6 cm and height 12 cm is melted and recast into solid identical spherical balls of radius 2 cm each. Find the total number of spherical balls formed.",
+    "options": {
+      "A": "",
+      "B": "",
+      "C": "",
+      "D": ""
+    },
+    "correctAnswer": "A",
+    "titaAnswer": "54",
+    "explanation": "The volume of the cylinder is given by pi * r^2 * h = pi * 6^2 * 16 = 576 * pi cubic centimeters. The volume of a single spherical ball is (4/3) * pi * r^3 = (4/3) * pi * 2^3 = (32/3) * pi cubic centimeters. Dividing the volume of the cylinder by the volume of one sphere gives the number of balls: (576 * pi) / ((32/3) * pi) = 54.",
+    "createdAt": "2026-12-11T16:53:13.773Z"
+  },
+  {
+    "id": "q_1797008410757_z8sb7",
+    "section": "Number System",
+    "topic": "Factors & Multiples",
+    "questionType": "TITA",
+    "question": "How many positive integers n less than or equal to 2500 have the property that the total number of positive factors of n^2 is exactly three times the total number of positive factors of n?",
+    "options": {
+      "A": "",
+      "B": "",
+      "C": "",
+      "D": ""
+    },
+    "correctAnswer": "A",
+    "titaAnswer": "7",
+    "explanation": "Let the prime factorisation of n be p_1^(a_1) * p_2^(a_2) * ... * p_k^(a_k). The number of factors of n is tau(n) = (a_1 + 1)(a_2 + 1)...(a_k + 1), and for n^2, tau(n^2) = (2a_1 + 1)(2a_2 + 1)...(2a_k + 1). The ratio tau(n^2)/tau(n) = prod((2a_i + 1)/(a_i + 1)) = 3. For any positive integer a_i, the term (2a_i + 1)/(a_i + 1) strictly lies in [1.5, 2). If k = 1, the ratio is strictly less than 2. If k >= 3, the ratio is at least (1.5)^3 = 3.375 > 3. Therefore, k must equal 2. Setting ((2a + 1)/(a + 1)) * ((2b + 1)/(b + 1)) = 3 simplifies to (a - 1)(b - 1) = 3. The only positive integer solution is {a, b} = {2, 4}. Hence, n must be of the form p^4 * q^2 for distinct primes p and q. Counting distinct pairs such that p^4 * q^2 <= 2500: If p = 2: q can be 3, 5, 7, 11 (4 values). If p = 3: q can be 2, 5 (2 values). If p = 5: q can be 2 (1 value). For p >= 7, p^4 >= 2401 and no prime q exists. Hence, there are 4 + 2 + 1 = 7 such integers.",
+    "createdAt": "2026-12-11T17:00:10.757Z"
+  },
+  {
+    "id": "q_1797008410757_ifk8m",
+    "section": "Number System",
+    "topic": "Remainders",
+    "questionType": "MCQ",
+    "question": "Let N be the smallest positive integer such that when N is divided by 5, 7, 9, and 11, it leaves remainders of 1, 2, 3, and 4, respectively. What is the remainder when N is divided by 13?",
+    "options": {
+      "A": "2",
+      "B": "5",
+      "C": "7",
+      "D": "9"
+    },
+    "correctAnswer": "A",
+    "titaAnswer": "",
+    "explanation": "From the given system of congruences: N = 1 mod 5 => 2N = 2 = -3 mod 5 => 2N + 3 = 0 mod 5. N = 2 mod 7 => 2N = 4 = -3 mod 7 => 2N + 3 = 0 mod 7. N = 3 mod 9 => 2N = 6 = -3 mod 9 => 2N + 3 = 0 mod 9. N = 4 mod 11 => 2N = 8 = -3 mod 11 => 2N + 3 = 0 mod 11. Thus, 2N + 3 is a multiple of LCM(5, 7, 9, 11) = 3465. To obtain the smallest positive integer N, we take 2N + 3 = 3465, which yields 2N = 3462, so N = 1731. Dividing 1731 by 13 gives 1731 = 13 * 133 + 2. Thus, the remainder is 2.",
+    "createdAt": "2026-12-11T17:00:10.757Z"
+  },
+  {
+    "id": "q_1797008461760_fxu40",
+    "section": "Modern Mathematics",
+    "topic": "Permutations & Combinations",
+    "questionType": "TITA",
+    "question": "Find the number of 4-digit numbers strictly greater than 4000 that can be formed using the digits 0, 1, 2, 3, 4, and 5, without repetition of any digit.",
+    "options": {
+      "A": "0",
+      "B": "0",
+      "C": "0",
+      "D": "0"
+    },
+    "correctAnswer": "A",
+    "titaAnswer": "120",
+    "explanation": "To form a 4-digit number greater than 4000 using digits 0, 1, 2, 3, 4, 5 without repetition, the thousands place can be filled by either 4 or 5 (2 ways). Once the thousands place is fixed, the remaining 3 places can be filled by any 3 of the remaining 5 digits in P(5,3) = 60 ways. Thus, total numbers = 2 * 60 = 120.",
+    "createdAt": "2026-12-11T17:01:01.760Z"
+  },
+  {
+    "id": "q_1797008461760_cjoux",
+    "section": "Modern Mathematics",
+    "topic": "Probability",
+    "questionType": "MCQ",
+    "question": "A bag contains 4 red balls and 6 green balls. Two balls are drawn at random one after the other without replacement. What is the probability that the second ball drawn is red, given that the first ball drawn was green?",
+    "options": {
+      "A": "2/5",
+      "B": "4/9",
+      "C": "1/3",
+      "D": "7/15"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "0",
+    "explanation": "Since one green ball has already been drawn and not replaced, there are now 4 red balls and 5 green balls left in the bag, for a total of 9 balls. The probability of drawing a red ball is therefore 4/9.",
+    "createdAt": "2026-12-11T17:01:01.760Z"
+  },
+  {
+    "id": "q_1797008461760_b9bm3",
+    "section": "Modern Mathematics",
+    "topic": "Set Theory & Venn Diagrams",
+    "questionType": "MCQ",
+    "question": "In a survey of 100 students, 60 like Mathematics, 50 like Physics, and 40 like Chemistry. If 20 students like all three subjects, and every student likes at least one of the three subjects, find the number of students who like exactly two subjects.",
+    "options": {
+      "A": "20",
+      "B": "25",
+      "C": "30",
+      "D": "40"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "0",
+    "explanation": "Using the generalized principle of inclusion-exclusion, the sum of exactly two intersections is given by the sum of pairwise intersections minus 3 times the intersection of all three. Total pairwise intersections is calculated via n(M)+n(P)+n(C) - n(Union) + n(All three) = 60+50+40 - 100 + 20 = 90. The number of students liking exactly two subjects = (Sum of pairwise intersections) - 3 * (Students liking all three) = 90 - 3 * 20 = 30.",
+    "createdAt": "2026-12-11T17:01:01.760Z"
+  },
+  {
+    "id": "q_1797008487913_h5bln",
+    "section": "Arithmetic",
+    "topic": "Time, Speed & Distance",
+    "questionType": "TITA",
+    "question": "Two stations A and B are 300 km apart. Train P starts from A towards B at 60 km/h, and at the same time, Train Q starts from B towards A at 40 km/h. Both trains meet at a point. How many hours after the start do they meet?",
+    "options": {
+      "A": "0",
+      "B": "0",
+      "C": "0",
+      "D": "0"
+    },
+    "correctAnswer": "A",
+    "titaAnswer": "3",
+    "explanation": "Since both trains travel towards each other, their relative speed is the sum of their individual speeds, which is 60 + 40 = 100 km/h. The time taken to meet is the total distance divided by the relative speed, giving 300 / 100 = 3 hours.",
+    "createdAt": "2026-12-11T17:01:27.913Z"
+  },
+  {
+    "id": "q_1797008487913_x5nhn",
+    "section": "Arithmetic",
+    "topic": "Time & Work",
+    "questionType": "MCQ",
+    "question": "A and B together can complete a piece of work in 12 days. B and C together can complete it in 15 days, while A and C together can complete it in 20 days. In how many days can A alone complete the work?",
+    "options": {
+      "A": "24",
+      "B": "30",
+      "C": "36",
+      "D": "40"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "",
+    "explanation": "Adding the combined efficiencies of (A+B), (B+C), and (C+A) gives twice the combined efficiency of A, B, and C. Thus, 2(A+B+C) = 1/12 + 1/15 + 1/20 = (5+4+3)/60 = 12/60 = 1/5. Therefore, A+B+C can complete the work in 10 days. Subtracting B and C's 1-day work (1/15) from this gives A's 1-day work as 1/10 - 1/15 = 1/30. So, A alone takes 30 days.",
+    "createdAt": "2026-12-11T17:01:27.913Z"
+  }
+]

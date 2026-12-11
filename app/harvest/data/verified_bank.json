@@ -1,0 +1,427 @@
+[
+  {
+    "id": "q_seed_arith_1",
+    "section": "Arithmetic",
+    "topic": "Profit & Loss",
+    "questionType": "MCQ",
+    "question": "A dishonest milkman mixes water with pure milk in the ratio 1:4 and claims to sell at cost price, but his weighing scale dispenses 850 ml instead of 1000 ml. If he gives a 10% discount on a 25% markup over pure milk cost, what is his overall profit percentage?",
+    "options": {
+      "A": "30.50%",
+      "B": "32.35%",
+      "C": "35.29%",
+      "D": "28.40%"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "32.35",
+    "explanation": "Assume 1000 ml pure milk costs ₹100. Adding 250 ml water gives 1250 ml at ₹100 cost (₹80 per 1000 ml). Marking up 25% on ₹80/L effective CP and giving a 10% discount gives SP = 80 × 1.25 × 0.9 = ₹90 for 850 ml, which equals ₹105.88 per 1000 ml, yielding a 32.35% profit.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_arith_2",
+    "section": "Arithmetic",
+    "topic": "Time & Work",
+    "questionType": "MCQ",
+    "question": "Pipes A and B can fill a tank in 12 hours and 16 hours respectively, while outlet pipe C can empty the full tank in 24 hours. All three pipes are opened together at 8:00 AM, and pipe C is closed after 4 hours. At what time will the tank be completely filled?",
+    "options": {
+      "A": "2:00 PM",
+      "B": "3:30 PM",
+      "C": "4:00 PM",
+      "D": "4:30 PM"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "8",
+    "explanation": "Let tank capacity = LCM(12, 16, 24) = 48 units. Rates: A = +4/hr, B = +3/hr, C = -2/hr. Combined rate for first 4 hours = 5 units/hr, filling 20 units by 12:00 PM. Remaining 28 units are filled by A and B together at 7 units/hr in 4 hours, finishing at 4:00 PM.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_arith_3",
+    "section": "Arithmetic",
+    "topic": "Mixtures & Alligation",
+    "questionType": "TITA",
+    "question": "A vessel contains 60 litres of pure milk. 12 litres of milk is drawn out and replaced with water. This operation is repeated two more times. To the nearest integer, how many litres of milk remain in the vessel?",
+    "options": {
+      "A": "30",
+      "B": "31",
+      "C": "32",
+      "D": "35"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "31",
+    "explanation": "Each replacement removes 12/60 = 1/5 of the milk, leaving 4/5 behind. After 3 operations, remaining milk = 60 × (4/5)^3 = 30.72 litres, which rounds to 31.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_arith_4",
+    "section": "Arithmetic",
+    "topic": "Time, Speed & Distance",
+    "questionType": "MCQ",
+    "question": "Two trains start simultaneously from stations P and Q towards each other at speeds of 54 km/hr and 72 km/hr. When they meet, the faster train has travelled 63 km more than the slower train. What is the distance between P and Q?",
+    "options": {
+      "A": "378 km",
+      "B": "441 km",
+      "C": "462 km",
+      "D": "504 km"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "441",
+    "explanation": "Difference in speeds = 18 km/hr. Time taken to gain 63 km = 63 / 18 = 3.5 hours. Total distance between P and Q = (54 + 72) × 3.5 = 441 km.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_arith_5",
+    "section": "Arithmetic",
+    "topic": "Simple & Compound Interest",
+    "questionType": "TITA",
+    "question": "The difference between compound interest compounded annually and simple interest on a certain sum at 10% per annum for 3 years is ₹930. Find the principal sum in rupees.",
+    "options": {
+      "A": "25000",
+      "B": "28000",
+      "C": "30000",
+      "D": "32000"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "30000",
+    "explanation": "For 3 years at 10%, CI - SI = P × (0.1)^2 × 3.1 = 0.031P. Given 0.031P = 930, P = ₹30,000.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_alg_1",
+    "section": "Algebra",
+    "topic": "Linear & Quadratic Equations",
+    "questionType": "MCQ",
+    "question": "If the roots of the quadratic equation x^2 - (k + 3)x + (2k + 1) = 0 satisfy α^2 + β^2 = 31, what is the sum of all possible values of k?",
+    "options": {
+      "A": "0",
+      "B": "-2",
+      "C": "2",
+      "D": "4"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "-2",
+    "explanation": "α^2 + β^2 = (k + 3)^2 - 2(2k + 1) = k^2 + 2k + 7 = 31, giving k^2 + 2k - 24 = 0. The roots are k = 4 and k = -6, whose sum is -2.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_alg_2",
+    "section": "Algebra",
+    "topic": "Logarithms",
+    "questionType": "TITA",
+    "question": "If log_2(x - 3) + log_2(x + 1) = 5 for a real number x, find the value of x^2 + 3x.",
+    "options": {
+      "A": "54",
+      "B": "70",
+      "C": "88",
+      "D": "108"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "70",
+    "explanation": "Combining logs gives (x - 3)(x + 1) = 32, so x^2 - 2x - 35 = 0, giving x = 7 (since x > 3). Thus x^2 + 3x = 49 + 21 = 70.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_alg_3",
+    "section": "Algebra",
+    "topic": "Sequences & Series",
+    "questionType": "MCQ",
+    "question": "In an arithmetic progression of 25 terms, the sum of the first 10 terms is 210 and the sum of the last 10 terms is 810. What is the 13th term of this progression?",
+    "options": {
+      "A": "47",
+      "B": "49",
+      "C": "51",
+      "D": "53"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "51",
+    "explanation": "10 × 15d = 810 - 210 = 600 => d = 4. From 5(2a + 9d) = 210, we get 2a + 36 = 42 => a = 3. The 13th term = a + 12d = 3 + 48 = 51.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_alg_4",
+    "section": "Algebra",
+    "topic": "Inequalities",
+    "questionType": "TITA",
+    "question": "How many integer values of x satisfy the inequality |x - 2| + |x + 3| <= 9?",
+    "options": {
+      "A": "8",
+      "B": "9",
+      "C": "10",
+      "D": "11"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "10",
+    "explanation": "The critical points are -3 and 2 (distance 5). Extending 2 units on either side gives -5 <= x <= 4. Integers from -5 to 4 inclusive = 4 - (-5) + 1 = 10.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_alg_5",
+    "section": "Algebra",
+    "topic": "Functions & Graphs",
+    "questionType": "MCQ",
+    "question": "If f(x) + 2f(1 - x) = 6x for all real x, what is the value of f(2)?",
+    "options": {
+      "A": "-8",
+      "B": "-4",
+      "C": "4",
+      "D": "8"
+    },
+    "correctAnswer": "A",
+    "titaAnswer": "-8",
+    "explanation": "Put x = 2: f(2) + 2f(-1) = 12. Put x = -1: f(-1) + 2f(2) = -6. Multiply the second equation by 2 and subtract the first: 3f(2) = -12 - 12 = -24, so f(2) = -8.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_geo_1",
+    "section": "Geometry",
+    "topic": "Triangles",
+    "questionType": "MCQ",
+    "question": "In triangle ABC, points D and E lie on sides AB and AC respectively such that AD:DB = 2:3 and AE:EC = 3:4. If the area of triangle ADE is 36 sq cm, what is the area of quadrilateral DBCE in sq cm?",
+    "options": {
+      "A": "148 sq cm",
+      "B": "162 sq cm",
+      "C": "174 sq cm",
+      "D": "180 sq cm"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "174",
+    "explanation": "Area(ADE)/Area(ABC) = (2/5) × (3/7) = 6/35. Thus Area(ABC) = 36 × 35 / 6 = 210 sq cm, and Area(DBCE) = 210 - 36 = 174 sq cm.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_geo_2",
+    "section": "Geometry",
+    "topic": "Circles",
+    "questionType": "TITA",
+    "question": "Two chords AB and CD of a circle intersect at an internal point P. If AP = 6 cm, PB = 8 cm, and CP = 4 cm, find the total length of chord CD in cm.",
+    "options": {
+      "A": "12",
+      "B": "14",
+      "C": "16",
+      "D": "18"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "16",
+    "explanation": "By intersecting chords theorem, AP × PB = CP × PD => 6 × 8 = 4 × PD => PD = 12 cm. Total chord length CD = 4 + 12 = 16 cm.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_geo_3",
+    "section": "Geometry",
+    "topic": "Mensuration (2D & 3D)",
+    "questionType": "MCQ",
+    "question": "A solid metallic sphere of radius 6 cm is melted and recast into a hollow right circular cylinder of outer radius 5 cm and height 18 cm. What is the inner radius of the cylinder in cm?",
+    "options": {
+      "A": "2 cm",
+      "B": "3 cm",
+      "C": "4 cm",
+      "D": "4.5 cm"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "3",
+    "explanation": "Volume of sphere = (4/3)π(216) = 288π. Hollow cylinder volume = π(25 - r^2)(18). Equating gives 25 - r^2 = 16 => r = 3 cm.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_geo_4",
+    "section": "Geometry",
+    "topic": "Quadrilaterals & Polygons",
+    "questionType": "TITA",
+    "question": "In a regular polygon, each interior angle is 5 times the corresponding exterior angle. How many diagonals does this polygon have?",
+    "options": {
+      "A": "44",
+      "B": "54",
+      "C": "65",
+      "D": "77"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "54",
+    "explanation": "Exterior angle x + 5x = 180° => x = 30°, so sides n = 360/30 = 12. Diagonals = 12 × 9 / 2 = 54.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_geo_5",
+    "section": "Geometry",
+    "topic": "Lines & Angles",
+    "questionType": "MCQ",
+    "question": "A ladder 25 m long leans against a vertical wall with its foot 7 m away from the base of the wall. If the top of the ladder slips down the wall by 4 m, by how many meters does the foot slide away on the ground?",
+    "options": {
+      "A": "6 m",
+      "B": "8 m",
+      "C": "9 m",
+      "D": "15 m"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "8",
+    "explanation": "Initial height = sqrt(25^2 - 7^2) = 24 m. New height = 20 m, so new base = sqrt(25^2 - 20^2) = 15 m. Distance slid = 15 - 7 = 8 m.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_num_1",
+    "section": "Number System",
+    "topic": "Remainders",
+    "questionType": "TITA",
+    "question": "How many positive integers n less than 500 leave a remainder of 4 when divided by 7, and a remainder of 3 when divided by 11?",
+    "options": {
+      "A": "5",
+      "B": "6",
+      "C": "7",
+      "D": "8"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "7",
+    "explanation": "Smallest solution is n = 25, general form 77k + 25 < 500 => k = 0, 1, 2, 3, 4, 5, 6 (7 integers).",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_num_2",
+    "section": "Number System",
+    "topic": "Factors & Multiples",
+    "questionType": "MCQ",
+    "question": "What is the highest power of 12 that completely divides 60! (60 factorial)?",
+    "options": {
+      "A": "26",
+      "B": "28",
+      "C": "30",
+      "D": "56"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "28",
+    "explanation": "12 = 2^2 × 3. Power of 3 in 60! is 20 + 6 + 2 = 28; power of 4 in 60! is floor(56/2) = 28. Minimum is 28.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_num_3",
+    "section": "Number System",
+    "topic": "Unit Digit & Last Two Digits",
+    "questionType": "TITA",
+    "question": "Find the remainder when 7^82 is divided by 100.",
+    "options": {
+      "A": "1",
+      "B": "7",
+      "C": "43",
+      "D": "49"
+    },
+    "correctAnswer": "D",
+    "titaAnswer": "49",
+    "explanation": "7^4 = 2401 ≡ 1 (mod 100). Thus 7^82 = (7^4)^20 × 7^2 ≡ 1 × 49 = 49 (mod 100).",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_num_4",
+    "section": "Number System",
+    "topic": "HCF & LCM",
+    "questionType": "MCQ",
+    "question": "The HCF and LCM of two positive integers are 14 and 588 respectively. If both numbers are greater than 50, what is their sum?",
+    "options": {
+      "A": "168",
+      "B": "182",
+      "C": "196",
+      "D": "210"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "182",
+    "explanation": "14ab = 588 => ab = 42. Co-prime pair with both > 50/14 is (6, 7), giving numbers 84 and 98, sum = 182.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_num_5",
+    "section": "Number System",
+    "topic": "Divisibility Rules",
+    "questionType": "TITA",
+    "question": "A 6-digit number 479xyz is exactly divisible by 7, 11, and 13. Find the value of (x + y + z).",
+    "options": {
+      "A": "16",
+      "B": "18",
+      "C": "20",
+      "D": "22"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "20",
+    "explanation": "LCM(7, 11, 13) = 1001, so 479xyz = 479479. Thus x + y + z = 4 + 7 + 9 = 20.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_mod_1",
+    "section": "Modern Mathematics",
+    "topic": "Permutations & Combinations",
+    "questionType": "TITA",
+    "question": "In how many ways can 12 identical chocolates be distributed among 4 children such that each child receives at least 2 chocolates?",
+    "options": {
+      "A": "20",
+      "B": "35",
+      "C": "56",
+      "D": "84"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "35",
+    "explanation": "Give 2 chocolates to each child first; distribute remaining 4 among 4 children in C(4 + 4 - 1, 3) = C(7, 3) = 35 ways.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_mod_2",
+    "section": "Modern Mathematics",
+    "topic": "Set Theory & Venn Diagrams",
+    "questionType": "MCQ",
+    "question": "In a survey of 200 students, 120 like Mathematics, 110 like Physics, and 90 like Chemistry. If every student likes at least one subject and 25 students like all three subjects, what is the number of students who like exactly two subjects?",
+    "options": {
+      "A": "60",
+      "B": "70",
+      "C": "80",
+      "D": "95"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "70",
+    "explanation": "200 = 120 + 110 + 90 - (pairwise intersections) + 25 => pairwise intersections = 145. Exactly two = 145 - 3(25) = 70.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_mod_3",
+    "section": "Modern Mathematics",
+    "topic": "Probability",
+    "questionType": "MCQ",
+    "question": "A bag contains 5 red, 4 blue, and 3 green balls. Three balls are drawn one by one without replacement. What is the probability that they are drawn in the exact order Red, Blue, Green?",
+    "options": {
+      "A": "1/22",
+      "B": "3/22",
+      "C": "1/11",
+      "D": "5/66"
+    },
+    "correctAnswer": "A",
+    "titaAnswer": "0.04545",
+    "explanation": "Probability = (5/12) × (4/11) × (3/10) = 60 / 1320 = 1/22.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_mod_4",
+    "section": "Modern Mathematics",
+    "topic": "Permutations & Combinations",
+    "questionType": "TITA",
+    "question": "How many 4-digit even numbers greater than 5000 can be formed using the digits 1, 2, 4, 5, 6, 8 without repetition?",
+    "options": {
+      "A": "108",
+      "B": "120",
+      "C": "132",
+      "D": "144"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "120",
+    "explanation": "Starts with 5: 1 × 4 × 4 × 3 = 48. Starts with 6 or 8: 2 × 3 × 4 × 3 = 72. Total = 48 + 72 = 120.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  },
+  {
+    "id": "q_seed_mod_5",
+    "section": "Modern Mathematics",
+    "topic": "Probability",
+    "questionType": "MCQ",
+    "question": "Two fair six-sided dice are rolled simultaneously. What is the probability that the product of the two numbers appearing on top is a prime number?",
+    "options": {
+      "A": "1/12",
+      "B": "1/6",
+      "C": "5/36",
+      "D": "7/36"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "0.1667",
+    "explanation": "Favorable outcomes: (1,2), (2,1), (1,3), (3,1), (1,5), (5,1) — 6 out of 36 = 1/6.",
+    "createdAt": "2026-12-11T15:00:00.000Z"
+  }
+]
