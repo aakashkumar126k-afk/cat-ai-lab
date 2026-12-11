@@ -22,6 +22,7 @@ type StoredQuestion = {
 
 const BANK_PATH = path.join(process.cwd(), "data", "verified_bank.json");
 const REDIS_KEY = "cat_ai_lab:verified_bank";
+const MAX_VAULT_SIZE = 250;
 
 const CAT_SECTIONS = [
   "Arithmetic",
@@ -92,6 +93,8 @@ async function readBank(): Promise<StoredQuestion[]> {
 }
 
 async function writeBank(questions: StoredQuestion[]): Promise<void> {
+  if (!Array.isArray(questions) || questions.length === 0) return;
+
   const redis = getRedisConfig();
 
   if (redis) {
@@ -202,13 +205,16 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const mode = searchParams.get("mode") || "stats";
   const bank = await readBank();
+  const stats = getBankStats(bank);
 
   if (mode === "mock") {
     if (bank.length < 22) {
       return NextResponse.json(
         {
           error: `Vault currently has ${bank.length}/22 verified questions. Keep harvesting or generate live.`,
-          stats: getBankStats(bank),
+          total: stats.total,
+          counts: stats.counts,
+          stats,
         },
         { status: 400 }
       );
@@ -218,12 +224,48 @@ export async function GET(request: Request) {
     return NextResponse.json({
       questions: mockQuestions,
       provider: "Verified Question Vault (Cloud Synced)",
-      stats: getBankStats(bank),
+      total: stats.total,
+      counts: stats.counts,
+      stats,
+    });
+  }
+
+  if (mode === "fetch") {
+    const practice = (searchParams.get("practice") || "").toLowerCase();
+    const count = Math.min(22, Math.max(1, Number(searchParams.get("count") || 5)));
+    const excludeRaw = searchParams.get("exclude") || "";
+    const excluded = new Set(
+      excludeRaw
+        .split("||")
+        .map((s) => s.trim().toLowerCase())
+        .filter(Boolean)
+    );
+
+    const shuffled = [...bank].sort(() => Math.random() - 0.5);
+    const filtered = shuffled.filter((q) => {
+      const prefix = q.question.toLowerCase().replace(/\s+/g, " ").slice(0, 75);
+      if (excluded.has(prefix)) return false;
+      if (!practice || practice.includes("full cat") || practice.includes("mixed")) {
+        return true;
+      }
+      const sec = detectSection(q.section || q.topic || "").toLowerCase();
+      const top = (q.topic || "").toLowerCase();
+      return practice.includes(sec) || sec.includes(practice) || top.includes(practice);
+    });
+
+    return NextResponse.json({
+      questions: filtered.slice(0, count),
+      total: stats.total,
+      counts: stats.counts,
+      stats,
     });
   }
 
   return NextResponse.json({
-    stats: getBankStats(bank),
+    total: stats.total,
+    counts: stats.counts,
+    readyForMock: stats.readyForMock,
+    stats,
     cloudConnected: Boolean(getRedisConfig()),
   });
 }
@@ -232,6 +274,16 @@ export async function POST(request: Request) {
   try {
     const bank = await readBank();
     const stats = getBankStats(bank);
+
+    if (bank.length >= MAX_VAULT_SIZE) {
+      return NextResponse.json({
+        status: "capped",
+        harvested: 0,
+        total: stats.total,
+        counts: stats.counts,
+        stats,
+      });
+    }
 
     let weakestSection = CAT_SECTIONS[0];
     let minCount = Infinity;
@@ -259,8 +311,11 @@ export async function POST(request: Request) {
     if (!genRes.ok || !Array.isArray(genData.questions) || genData.questions.length === 0) {
       return NextResponse.json(
         {
+          status: "busy",
           harvested: 0,
           message: genData.error || "Batch skipped during verification.",
+          total: stats.total,
+          counts: stats.counts,
           stats,
         },
         { status: 200 }
@@ -300,14 +355,19 @@ export async function POST(request: Request) {
       await writeBank(bank);
     }
 
+    const updatedStats = getBankStats(bank);
     return NextResponse.json({
+      status: added > 0 ? "harvested" : "busy",
       harvested: added,
       section: weakestSection,
-      stats: getBankStats(bank),
+      total: updatedStats.total,
+      counts: updatedStats.counts,
+      stats: updatedStats,
     });
   } catch (error) {
     return NextResponse.json(
       {
+        status: "error",
         harvested: 0,
         error: error instanceof Error ? error.message : "Harvest cycle failed.",
       },
