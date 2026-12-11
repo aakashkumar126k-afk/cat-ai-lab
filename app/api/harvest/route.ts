@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
 
@@ -116,7 +116,7 @@ async function writeBank(questions: StoredQuestion[]): Promise<void> {
     }
     fs.writeFileSync(BANK_PATH, JSON.stringify(questions, null, 2), "utf-8");
   } catch {
-    // Vercel filesystem is read-only; cloud Redis holds the persistent copy
+    // Vercel filesystem is read-only
   }
 }
 
