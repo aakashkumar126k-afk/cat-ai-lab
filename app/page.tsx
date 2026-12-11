@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useMemo, useState } from "react";
 
@@ -46,12 +46,12 @@ type BankStats = {
 };
 
 const categories = [
-  { name: "Arithmetic", topics: "Percentages, Profit & Loss, Time & Work", icon: "➗" },
-  { name: "Algebra", topics: "Equations, Inequalities, Functions", icon: "📐" },
-  { name: "Number System", topics: "Divisibility, Remainders, Factors", icon: "🔢" },
-  { name: "Modern Mathematics", topics: "P&C, Probability, Set Theory", icon: "🧮" },
-  { name: "Geometry", topics: "Triangles, Circles, Mensuration", icon: "📏" },
-  { name: "Full Quant", topics: "Practice from all Quant topics", icon: "🎯" },
+  { name: "Arithmetic", topics: "Percentages, Profit & Loss, Time & Work", icon: "âž—" },
+  { name: "Algebra", topics: "Equations, Inequalities, Functions", icon: "ðŸ“" },
+  { name: "Number System", topics: "Divisibility, Remainders, Factors", icon: "ðŸ”¢" },
+  { name: "Modern Mathematics", topics: "P&C, Probability, Set Theory", icon: "ðŸ§®" },
+  { name: "Geometry", topics: "Triangles, Circles, Mensuration", icon: "ðŸ“" },
+  { name: "Full Quant", topics: "Practice from all Quant topics", icon: "ðŸŽ¯" },
 ];
 
 const chaptersByCategory: Record<string, string[]> = {
@@ -111,11 +111,11 @@ const questionBank: Question[] = [
     category: "Arithmetic",
     topic: "Profit & Loss",
     questionType: "TITA",
-    question: "An article is purchased for ₹800 and sold at a profit of 15%. Enter its selling price in rupees.",
+    question: "An article is purchased for â‚¹800 and sold at a profit of 15%. Enter its selling price in rupees.",
     options: ["900", "910", "920", "940"],
     answer: 2,
     titaAnswer: "920",
-    explanation: "Profit = 15% of 800 = ₹120. Selling price = 800 + 120 = ₹920.",
+    explanation: "Profit = 15% of 800 = â‚¹120. Selling price = 800 + 120 = â‚¹920.",
   },
   {
     id: 3,
@@ -125,7 +125,7 @@ const questionBank: Question[] = [
     question: "The ratio of A and B is 3:5. If their sum is 64, what is A's value?",
     options: ["18", "24", "30", "40"],
     answer: 1,
-    explanation: "Total parts = 3 + 5 = 8. One part = 64/8 = 8. Therefore A = 3 × 8 = 24.",
+    explanation: "Total parts = 3 + 5 = 8. One part = 64/8 = 8. Therefore A = 3 Ã— 8 = 24.",
   },
   {
     id: 4,
@@ -136,17 +136,17 @@ const questionBank: Question[] = [
     options: ["80", "85", "90", "95"],
     answer: 2,
     titaAnswer: "90",
-    explanation: "Sum = Average × Number of observations = 18 × 5 = 90.",
+    explanation: "Sum = Average Ã— Number of observations = 18 Ã— 5 = 90.",
   },
   {
     id: 5,
     category: "Arithmetic",
     topic: "Simple & Compound Interest",
     questionType: "MCQ",
-    question: "Find the simple interest on ₹5,000 at 8% per annum for 2 years.",
-    options: ["₹600", "₹700", "₹800", "₹900"],
+    question: "Find the simple interest on â‚¹5,000 at 8% per annum for 2 years.",
+    options: ["â‚¹600", "â‚¹700", "â‚¹800", "â‚¹900"],
     answer: 2,
-    explanation: "SI = (Principal × Rate × Time)/100 = (5000 × 8 × 2)/100 = ₹800.",
+    explanation: "SI = (Principal Ã— Rate Ã— Time)/100 = (5000 Ã— 8 Ã— 2)/100 = â‚¹800.",
   },
   {
     id: 6,
@@ -167,7 +167,7 @@ const questionBank: Question[] = [
     options: ["120 km", "135 km", "150 km", "160 km"],
     answer: 2,
     titaAnswer: "150",
-    explanation: "Distance = Speed × Time = 60 × 2.5 = 150 km.",
+    explanation: "Distance = Speed Ã— Time = 60 Ã— 2.5 = 150 km.",
   },
   {
     id: 8,
@@ -177,17 +177,17 @@ const questionBank: Question[] = [
     question: "A 20-litre mixture contains milk and water in the ratio 3:1. How much water does it contain?",
     options: ["4 litres", "5 litres", "6 litres", "8 litres"],
     answer: 1,
-    explanation: "Total parts = 4. Water = 1/4 × 20 = 5 litres.",
+    explanation: "Total parts = 4. Water = 1/4 Ã— 20 = 5 litres.",
   },
   {
     id: 9,
     category: "Algebra",
     topic: "Linear & Quadratic Equations",
     questionType: "MCQ",
-    question: "If x² − 7x + 12 = 0, what are the roots of the equation?",
-    options: ["2 and 6", "3 and 4", "−3 and −4", "1 and 12"],
+    question: "If xÂ² âˆ’ 7x + 12 = 0, what are the roots of the equation?",
+    options: ["2 and 6", "3 and 4", "âˆ’3 and âˆ’4", "1 and 12"],
     answer: 1,
-    explanation: "Factoring x² − 7x + 12 gives (x − 3)(x − 4) = 0, so x = 3 or x = 4.",
+    explanation: "Factoring xÂ² âˆ’ 7x + 12 gives (x âˆ’ 3)(x âˆ’ 4) = 0, so x = 3 or x = 4.",
   },
   {
     id: 10,
@@ -198,7 +198,7 @@ const questionBank: Question[] = [
     options: ["1", "2", "4", "6"],
     answer: 1,
     titaAnswer: "2",
-    explanation: "2³ = 8 leaves a remainder of 1 when divided by 7. 2^10 = (2³)³ × 2 = 8³ × 2 → 1³ × 2 = 2.",
+    explanation: "2Â³ = 8 leaves a remainder of 1 when divided by 7. 2^10 = (2Â³)Â³ Ã— 2 = 8Â³ Ã— 2 â†’ 1Â³ Ã— 2 = 2.",
   },
   {
     id: 11,
@@ -209,7 +209,7 @@ const questionBank: Question[] = [
     options: ["3", "4", "6", "9"],
     answer: 2,
     titaAnswer: "6",
-    explanation: "There are 3 distinct letters in 'CAT'. Number of arrangements = 3! = 3 × 2 × 1 = 6.",
+    explanation: "There are 3 distinct letters in 'CAT'. Number of arrangements = 3! = 3 Ã— 2 Ã— 1 = 6.",
   },
   {
     id: 12,
@@ -219,7 +219,7 @@ const questionBank: Question[] = [
     question: "The sides of a triangle are 6 cm, 8 cm, and 10 cm. What is its area?",
     options: ["24 sq cm", "30 sq cm", "40 sq cm", "48 sq cm"],
     answer: 0,
-    explanation: "Since 6² + 8² = 10², it is a right-angled triangle. Area = 1/2 × base × height = 1/2 × 6 × 8 = 24 sq cm.",
+    explanation: "Since 6Â² + 8Â² = 10Â², it is a right-angled triangle. Area = 1/2 Ã— base Ã— height = 1/2 Ã— 6 Ã— 8 = 24 sq cm.",
   },
 ];
 
@@ -259,7 +259,7 @@ function predictCatQaPercentile(score: number, maxScore: number): {
   }
   if (scaled66 >= 38) {
     return {
-      percentile: "99.3 – 99.7 %ile",
+      percentile: "99.3 â€“ 99.7 %ile",
       band: "99+ Percentile Club",
       cutoffStatus: "Clears all IIM Sectional Cutoffs",
       nextMilestone: `+${45 - scaled66} scaled marks needed for 99.8+ %ile`,
@@ -268,7 +268,7 @@ function predictCatQaPercentile(score: number, maxScore: number): {
   }
   if (scaled66 >= 33) {
     return {
-      percentile: "98.5 – 99.2 %ile",
+      percentile: "98.5 â€“ 99.2 %ile",
       band: "99 Percentile Contender",
       cutoffStatus: "Clears all IIM Sectional Cutoffs",
       nextMilestone: `+${38 - scaled66} scaled marks (~${Math.ceil((38 - scaled66) / 3)} Qs) for 99.3+ %ile`,
@@ -277,7 +277,7 @@ function predictCatQaPercentile(score: number, maxScore: number): {
   }
   if (scaled66 >= 27) {
     return {
-      percentile: "95.0 – 98.4 %ile",
+      percentile: "95.0 â€“ 98.4 %ile",
       band: "Strong BLACKI / FMS Zone",
       cutoffStatus: "Clears all IIM Sectional Cutoffs",
       nextMilestone: `+${33 - scaled66} scaled marks (~${Math.ceil((33 - scaled66) / 3)} Qs) to break 99 %ile`,
@@ -286,7 +286,7 @@ function predictCatQaPercentile(score: number, maxScore: number): {
   }
   if (scaled66 >= 20) {
     return {
-      percentile: "90.0 – 94.9 %ile",
+      percentile: "90.0 â€“ 94.9 %ile",
       band: "Safe Sectional Cutoff Zone",
       cutoffStatus: "Clears IIM General Sectional Cutoff (~80-85 %ile)",
       nextMilestone: `+${27 - scaled66} scaled marks (~${Math.ceil((27 - scaled66) / 3)} Qs) for 95+ %ile`,
@@ -295,7 +295,7 @@ function predictCatQaPercentile(score: number, maxScore: number): {
   }
   if (scaled66 >= 14) {
     return {
-      percentile: "80.0 – 89.9 %ile",
+      percentile: "80.0 â€“ 89.9 %ile",
       band: "Borderline Sectional Cutoff",
       cutoffStatus: "Borderline for General Category (Target 20+)",
       nextMilestone: `+${20 - scaled66} scaled marks (~${Math.ceil((20 - scaled66) / 3)} Qs) for 90+ %ile`,
@@ -305,7 +305,7 @@ function predictCatQaPercentile(score: number, maxScore: number): {
   return {
     percentile: "< 80.0 %ile",
     band: "Foundation Building Phase",
-    cutoffStatus: "Below IIM Sectional Cutoff — Focus on Accuracy & Question Selection",
+    cutoffStatus: "Below IIM Sectional Cutoff â€” Focus on Accuracy & Question Selection",
     nextMilestone: `+${Math.max(1, 15 - scaled66)} scaled marks needed to clear 80+ %ile cutoff`,
     scaled66,
   };
@@ -487,7 +487,7 @@ function CatCalculator({ onClose }: { onClose: () => void }) {
           onClick={onClose}
           className="rounded bg-red-500 px-2 py-0.5 text-xs font-bold text-white hover:bg-red-600"
         >
-          ✕
+          âœ•
         </button>
       </div>
 
@@ -543,7 +543,7 @@ function CatCalculator({ onClose }: { onClose: () => void }) {
             onClick={backspace}
             className="col-span-2 rounded bg-red-100 py-2 text-red-700 hover:bg-red-200"
           >
-            ← Backspace
+            â† Backspace
           </button>
           <button
             onClick={clearAll}
@@ -555,7 +555,7 @@ function CatCalculator({ onClose }: { onClose: () => void }) {
             onClick={toggleSign}
             className="rounded bg-slate-200 py-2 text-slate-800 hover:bg-slate-300"
           >
-            +/−
+            +/âˆ’
           </button>
         </div>
 
@@ -573,13 +573,13 @@ function CatCalculator({ onClose }: { onClose: () => void }) {
             onClick={() => performOperation("/")}
             className="rounded bg-blue-100 py-2 text-blue-800 hover:bg-blue-200"
           >
-            ÷
+            Ã·
           </button>
           <button
             onClick={() => applyUnary("sqrt")}
             className="rounded bg-slate-200 py-2 text-xs text-slate-800 hover:bg-slate-300"
           >
-            √
+            âˆš
           </button>
 
           {["4", "5", "6"].map((d) => (
@@ -595,7 +595,7 @@ function CatCalculator({ onClose }: { onClose: () => void }) {
             onClick={() => performOperation("*")}
             className="rounded bg-blue-100 py-2 text-blue-800 hover:bg-blue-200"
           >
-            ×
+            Ã—
           </button>
           <button
             onClick={() => applyUnary("percent")}
@@ -617,7 +617,7 @@ function CatCalculator({ onClose }: { onClose: () => void }) {
             onClick={() => performOperation("-")}
             className="rounded bg-blue-100 py-2 text-blue-800 hover:bg-blue-200"
           >
-            −
+            âˆ’
           </button>
           <button
             onClick={() => applyUnary("inv")}
@@ -740,7 +740,7 @@ export default function Home() {
         setHarvestLog("Vault full (250+ questions ready!)");
         setAutoHarvest(false);
       } else {
-        setHarvestLog("Providers busy — retrying quietly in 25s");
+        setHarvestLog("Providers busy â€” retrying quietly in 25s");
       }
     } catch {
       setHarvestLog("Waiting for next cycle...");
@@ -1230,7 +1230,7 @@ export default function Home() {
         year: "numeric",
       }),
       practiceName: isFullMockMode
-        ? "🏆 Full CAT QA Sectional Mock (22 Qs · 40m)"
+        ? "ðŸ† Full CAT QA Sectional Mock (22 Qs Â· 40m)"
         : selectedPractice,
       isFullMock: isFullMockMode,
       score: catScore,
@@ -1331,7 +1331,7 @@ export default function Home() {
                   : "text-slate-300 hover:bg-slate-800"
               }`}
             >
-              ◫ &nbsp; Dashboard
+              â—« &nbsp; Dashboard
             </button>
             <button
               onClick={() => {
@@ -1342,14 +1342,14 @@ export default function Home() {
               }}
               className="w-full rounded-xl px-4 py-3 text-left text-slate-300 transition hover:bg-slate-800"
             >
-              ◉ &nbsp; Quant Practice
+              â—‰ &nbsp; Quant Practice
             </button>
             <button
               onClick={startFullCatMock}
               disabled={isGenerating}
               className="w-full rounded-xl border border-amber-400/40 bg-amber-500/15 px-4 py-3 text-left font-bold text-amber-300 transition hover:bg-amber-500/25 disabled:opacity-50"
             >
-              🏆 &nbsp; 22Q CAT QA Mock
+              ðŸ† &nbsp; 22Q CAT QA Mock
             </button>
             <button
               onClick={() => {
@@ -1362,7 +1362,7 @@ export default function Home() {
                   : "text-slate-300 hover:bg-slate-800"
               }`}
             >
-              ▤ &nbsp; My Performance
+              â–¤ &nbsp; My Performance
             </button>
             <button
               onClick={() => {
@@ -1375,7 +1375,7 @@ export default function Home() {
                   : "text-slate-300 hover:bg-slate-800"
               }`}
             >
-              <span>☆ &nbsp; Mistake Notebook</span>
+              <span>â˜† &nbsp; Mistake Notebook</span>
               {mistakes.length > 0 && (
                 <span className="rounded-full bg-red-500 px-2 py-0.5 text-xs font-bold text-white">
                   {mistakes.length}
@@ -1417,7 +1417,7 @@ export default function Home() {
               disabled={isGenerating}
               className="rounded-xl bg-amber-500 px-4 py-2 text-sm font-bold text-slate-950"
             >
-              🏆 22Q Mock
+              ðŸ† 22Q Mock
             </button>
             <button
               onClick={() => {
@@ -1487,7 +1487,7 @@ export default function Home() {
                         : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                     }`}
                   >
-                    {autoHarvest ? "⚡ Auto-Harvest: ON" : "⏸ Auto-Harvest: OFF"}
+                    {autoHarvest ? "âš¡ Auto-Harvest: ON" : "â¸ Auto-Harvest: OFF"}
                   </button>
                 </div>
               </header>
@@ -1526,7 +1526,7 @@ export default function Home() {
                 </h2>
                 <p className="mt-3 max-w-xl text-sm leading-6 text-blue-100">
                   {bankStats.total >= 22
-                    ? "Your Verified Vault has 22+ questions ready — start a full 22-question, 40-minute CAT mock instantly with zero wait!"
+                    ? "Your Verified Vault has 22+ questions ready â€” start a full 22-question, 40-minute CAT mock instantly with zero wait!"
                     : "Background harvester is filling your Verified Vault across all 5 sections. Start a mock anytime!"}
                 </p>
                 <div className="mt-6 flex flex-wrap gap-3">
@@ -1536,10 +1536,10 @@ export default function Home() {
                     className="rounded-xl bg-amber-400 px-6 py-3.5 font-black text-slate-950 shadow-md transition hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {isGenerating && isFullMockMode
-                      ? "⏳ Building 22-Question CAT Mock..."
+                      ? "â³ Building 22-Question CAT Mock..."
                       : bankStats.total >= 22
-                        ? "⚡ Instant Full CAT QA Mock (22 Qs · 40m)"
-                        : "🏆 Start Full CAT QA Mock (22 Qs · 40m)"}
+                        ? "âš¡ Instant Full CAT QA Mock (22 Qs Â· 40m)"
+                        : "ðŸ† Start Full CAT QA Mock (22 Qs Â· 40m)"}
                   </button>
                   <button
                     onClick={() =>
@@ -1549,7 +1549,7 @@ export default function Home() {
                     }
                     className="rounded-xl bg-white/15 px-6 py-3.5 font-bold text-white backdrop-blur transition hover:bg-white/25"
                   >
-                    Topic-Wise Practice →
+                    Topic-Wise Practice â†’
                   </button>
                 </div>
               </div>
@@ -1559,10 +1559,10 @@ export default function Home() {
                   {
                     label: "Latest Predicted %ile",
                     value: history[0]?.predictedPercentile || "Take 1st Mock",
-                    icon: "📈",
+                    icon: "ðŸ“ˆ",
                   },
-                  { label: "Tests Completed", value: String(history.length), icon: "🎯" },
-                  { label: "Saved Mistakes", value: String(mistakes.length), icon: "📌" },
+                  { label: "Tests Completed", value: String(history.length), icon: "ðŸŽ¯" },
+                  { label: "Saved Mistakes", value: String(mistakes.length), icon: "ðŸ“Œ" },
                 ].map((stat) => (
                   <div
                     key={stat.label}
@@ -1611,7 +1611,7 @@ export default function Home() {
                             {category.topics}
                           </p>
                         </div>
-                        <span className="ml-auto text-lg text-blue-600">→</span>
+                        <span className="ml-auto text-lg text-blue-600">â†’</span>
                       </div>
                     </button>
                   ))}
@@ -1636,7 +1636,7 @@ export default function Home() {
                     }}
                     className="rounded-xl bg-blue-600 px-6 py-3 font-bold text-white transition hover:bg-blue-700"
                   >
-                    Start Practice →
+                    Start Practice â†’
                   </button>
                 </div>
               </div>
@@ -1648,7 +1648,7 @@ export default function Home() {
                     onClick={() => setShowChapters(false)}
                     className="mb-5 text-sm font-semibold text-blue-600"
                   >
-                    ← Back to Modules
+                    â† Back to Modules
                   </button>
 
                   <h2 className="text-2xl font-black">{selected} Chapters</h2>
@@ -1666,7 +1666,7 @@ export default function Home() {
                         className="w-full rounded-2xl border-2 border-blue-300 bg-blue-50 p-5 text-left transition hover:border-blue-500 hover:shadow-md"
                       >
                         <p className="text-lg font-black text-blue-900">
-                          🎯 Full {selected} Practice
+                          ðŸŽ¯ Full {selected} Practice
                         </p>
                         <p className="mt-2 text-sm text-slate-600">
                           Practise mixed MCQ + TITA questions from {selected}.
@@ -1690,7 +1690,7 @@ export default function Home() {
                           {chapter}
                         </div>
                         <span className="text-xs font-medium text-blue-600">
-                          Practice →
+                          Practice â†’
                         </span>
                       </button>
                     ))}
@@ -1708,7 +1708,7 @@ export default function Home() {
                     }}
                     className="mb-6 text-sm font-semibold text-blue-600"
                   >
-                    ← Back
+                    â† Back
                   </button>
 
                   <p className="text-xs font-bold uppercase tracking-wider text-blue-600">
@@ -1731,7 +1731,7 @@ export default function Home() {
                         <option value="5">5 Questions</option>
                         <option value="10">10 Questions</option>
                         <option value="15">15 Questions</option>
-                        <option value="22">22 Questions (Full CAT QA Section · 40m)</option>
+                        <option value="22">22 Questions (Full CAT QA Section Â· 40m)</option>
                         <option value="custom">Custom</option>
                       </select>
                       {questionCount === "custom" && (
@@ -1785,8 +1785,8 @@ export default function Home() {
                         onChange={(e) => setUseAI(e.target.value === "ai")}
                         className="w-full rounded-xl border border-slate-300 bg-white p-3"
                       >
-                        <option value="ai">⚡ Verified Vault + AI Generator</option>
-                        <option value="bank">📚 Offline Sample Bank</option>
+                        <option value="ai">âš¡ Verified Vault + AI Generator</option>
+                        <option value="bank">ðŸ“š Offline Sample Bank</option>
                       </select>
                     </div>
                   </div>
@@ -1804,8 +1804,8 @@ export default function Home() {
                     className="mt-8 w-full rounded-xl bg-blue-600 px-6 py-4 font-bold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-400"
                   >
                     {isGenerating
-                      ? "✨ Generating & verifying CAT questions..."
-                      : "Start Test →"}
+                      ? "âœ¨ Generating & verifying CAT questions..."
+                      : "Start Test â†’"}
                   </button>
                 </div>
               )}
@@ -1849,9 +1849,9 @@ export default function Home() {
                         </span>
                         <h3 className="mt-1 text-lg font-bold">{item.practiceName}</h3>
                         <p className="mt-1 text-xs text-slate-500">
-                          Correct: {item.correct} · Incorrect: {item.incorrect} · Unattempted: {item.unattempted}
+                          Correct: {item.correct} Â· Incorrect: {item.incorrect} Â· Unattempted: {item.unattempted}
                           {item.avgTimePerQuestion !== undefined
-                            ? ` · Avg Pace: ${formatTime(item.avgTimePerQuestion)}/Q`
+                            ? ` Â· Avg Pace: ${formatTime(item.avgTimePerQuestion)}/Q`
                             : ""}
                         </p>
                       </div>
@@ -1910,7 +1910,7 @@ export default function Home() {
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">
-                            {m.category} · {m.topic}
+                            {m.category} Â· {m.topic}
                           </span>
                           {m.questionType === "TITA" && (
                             <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800">
@@ -1922,7 +1922,7 @@ export default function Home() {
                           onClick={() => removeMistake(m.id)}
                           className="text-xs font-semibold text-slate-400 hover:text-red-600"
                         >
-                          Mark Revised ✓
+                          Mark Revised âœ“
                         </button>
                       </div>
                       <p className="mt-4 font-semibold leading-relaxed">{m.question}</p>
@@ -1952,7 +1952,7 @@ export default function Home() {
                     <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
                       {isFullMockMode
                         ? "OFFICIAL 40-MIN CAT QA SECTIONAL MOCK"
-                        : `CAT AI LAB · ${difficulty}`}
+                        : `CAT AI LAB Â· ${difficulty}`}
                     </p>
                     <span className="rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-bold text-green-800">
                       {questionSource}
@@ -1960,7 +1960,7 @@ export default function Home() {
                   </div>
                   <h2 className="mt-1 text-xl font-black md:text-2xl">
                     {isFullMockMode
-                      ? `Quantitative Aptitude (${sessionQuestionCount} Questions · 40 Mins)`
+                      ? `Quantitative Aptitude (${sessionQuestionCount} Questions Â· 40 Mins)`
                       : selectedPractice}
                   </h2>
                 </div>
@@ -1974,7 +1974,7 @@ export default function Home() {
                         : "border-slate-300 bg-slate-50 text-slate-800 hover:bg-slate-100"
                     }`}
                   >
-                    🧮 {showCalculator ? "Hide Calculator" : "CAT Calculator"}
+                    ðŸ§® {showCalculator ? "Hide Calculator" : "CAT Calculator"}
                   </button>
 
                   <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-center">
@@ -2036,13 +2036,13 @@ export default function Home() {
                     <span className="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600">
                       {currentQuestion.questionType === "TITA"
                         ? "Marks: +3 / 0 (No Negative)"
-                        : "Marks: +3 / −1"}
+                        : "Marks: +3 / âˆ’1"}
                     </span>
                   </div>
 
                   <div className="mt-6">
                     <p className="text-xs font-bold uppercase tracking-wider text-blue-600">
-                      {currentQuestion.category} · {currentQuestion.topic}
+                      {currentQuestion.category} Â· {currentQuestion.topic}
                     </p>
                     <h3 className="mt-4 text-lg font-semibold leading-relaxed md:text-xl">
                       {currentQuestion.question}
@@ -2089,7 +2089,7 @@ export default function Home() {
                               onClick={backspaceTita}
                               className="col-span-2 rounded-lg bg-amber-100 py-2 text-xs font-bold text-amber-900 hover:bg-amber-200"
                             >
-                              ← Backspace
+                              â† Backspace
                             </button>
                             <button
                               type="button"
@@ -2148,7 +2148,7 @@ export default function Home() {
                     )}
 
                     {/* Explanation only shows in Practice Mode */}
-                    {!isFullMockMode && revealed.includes(currentIndex) && (
+                    {submitted && (
                       <div className="mt-6 rounded-xl border border-blue-100 bg-blue-50 p-5">
                         {(() => {
                           const right = isQuestionCorrect(
@@ -2168,8 +2168,8 @@ export default function Home() {
                                 {right
                                   ? "Correct Answer! (+3 Marks)"
                                   : isTita
-                                    ? `Incorrect Answer (0 Marks — No Negative in TITA). Correct Answer: ${currentQuestion.titaAnswer}`
-                                    : "Incorrect Answer (−1 Mark)"}
+                                    ? `Incorrect Answer (0 Marks â€” No Negative in TITA). Correct Answer: ${currentQuestion.titaAnswer}`
+                                    : "Incorrect Answer (âˆ’1 Mark)"}
                               </p>
                               <p className="mt-2 text-sm leading-6 text-slate-700">
                                 {currentQuestion.explanation}
@@ -2189,7 +2189,7 @@ export default function Home() {
                         onClick={() => setCurrentIndex((prev) => prev - 1)}
                         className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold disabled:opacity-40"
                       >
-                        ← Previous
+                        â† Previous
                       </button>
 
                       <button
@@ -2224,7 +2224,7 @@ export default function Home() {
                       >
                         {currentIndex === sessionQuestionCount - 1
                           ? "Save & Submit Mock"
-                          : "Save & Next →"}
+                          : "Save & Next â†’"}
                       </button>
                     ) : !revealed.includes(currentIndex) ? (
                       <button
@@ -2240,7 +2240,7 @@ export default function Home() {
                       >
                         {currentIndex === sessionQuestionCount - 1
                           ? "Finish Test"
-                          : "Save & Next →"}
+                          : "Save & Next â†’"}
                       </button>
                     )}
                   </div>
@@ -2368,7 +2368,7 @@ export default function Home() {
                       {percentileInsight.scaled66} / 66
                     </p>
                     <p className="mt-2 text-xs font-semibold text-amber-300">
-                      🎯 {percentileInsight.nextMilestone}
+                      ðŸŽ¯ {percentileInsight.nextMilestone}
                     </p>
                   </div>
                 </div>
@@ -2379,7 +2379,7 @@ export default function Home() {
                 <h3 className="text-xl font-black">Your CAT Scorecard</h3>
                 <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
                   {[
-                    { label: "Raw Score (+3/−1/0)", value: `${catScore}/${maxScore}` },
+                    { label: "Raw Score (+3/âˆ’1/0)", value: `${catScore}/${maxScore}` },
                     { label: "Correct / Wrong", value: `${correctCount} / ${incorrectCount}` },
                     { label: "Accuracy", value: `${accuracy}%` },
                     {
@@ -2511,7 +2511,7 @@ export default function Home() {
                                 spent > 180 ? "text-red-600" : "text-slate-600"
                               }`}
                             >
-                              ⏱ {formatTime(spent)}
+                              â± {formatTime(spent)}
                             </span>
                             <span
                               className={`rounded-full px-3 py-0.5 text-xs font-bold ${
@@ -2528,7 +2528,7 @@ export default function Home() {
                                   ? "Correct (+3)"
                                   : isTita
                                     ? "Wrong TITA (0)"
-                                    : "Wrong (−1)"}
+                                    : "Wrong (âˆ’1)"}
                             </span>
                           </div>
                         </div>
@@ -2569,7 +2569,7 @@ export default function Home() {
                     }}
                     className="rounded-xl border border-slate-300 bg-white px-6 py-4 font-bold text-slate-700 hover:bg-slate-50"
                   >
-                    Review Mistakes in Notebook →
+                    Review Mistakes in Notebook â†’
                   </button>
                 )}
               </div>
@@ -2578,7 +2578,7 @@ export default function Home() {
 
           {!showTest && (
             <footer className="mt-12 border-t border-slate-200 pt-6 text-center text-xs text-slate-400">
-              CAT AI LAB · Your preparation, your progress.
+              CAT AI LAB Â· Your preparation, your progress.
             </footer>
           )}
         </section>
