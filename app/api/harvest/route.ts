@@ -24,13 +24,16 @@ const BANK_PATH = path.join(process.cwd(), "data", "verified_bank.json");
 const REDIS_KEY = "cat_ai_lab:verified_bank";
 const MAX_VAULT_SIZE = 250;
 
-const CAT_SECTIONS = [
-  "Arithmetic",
-  "Algebra",
-  "Geometry",
-  "Number System",
-  "Modern Mathematics",
-];
+// Official CAT QA weightage ratio (sums to 22 questions per mock)
+const SECTION_WEIGHTS: Record<string, number> = {
+  Arithmetic: 8,
+  Algebra: 5,
+  Geometry: 4,
+  "Number System": 3,
+  "Modern Mathematics": 2,
+};
+
+const CAT_SECTIONS = Object.keys(SECTION_WEIGHTS);
 
 function getRedisConfig(): { url: string; token: string } | null {
   const url =
@@ -171,14 +174,6 @@ function getBankStats(bank: StoredQuestion[]) {
 }
 
 function sampleBalancedMock(bank: StoredQuestion[]): StoredQuestion[] {
-  const targetMix: Record<string, number> = {
-    Arithmetic: 8,
-    Algebra: 5,
-    Geometry: 4,
-    "Number System": 3,
-    "Modern Mathematics": 2,
-  };
-
   const bySection: Record<string, StoredQuestion[]> = {
     Arithmetic: [],
     Algebra: [],
@@ -197,7 +192,7 @@ function sampleBalancedMock(bank: StoredQuestion[]): StoredQuestion[] {
   const selected: StoredQuestion[] = [];
   const usedIds = new Set<string>();
 
-  for (const [sec, needed] of Object.entries(targetMix)) {
+  for (const [sec, needed] of Object.entries(SECTION_WEIGHTS)) {
     const pool = bySection[sec] || [];
     for (const q of pool.slice(0, needed)) {
       selected.push(q);
@@ -302,13 +297,16 @@ export async function POST(request: Request) {
       });
     }
 
-    let weakestSection = CAT_SECTIONS[0];
-    let minCount = Infinity;
+    // Pick the section furthest behind its CAT exam weightage ratio (8:5:4:3:2)
+    let prioritySection = CAT_SECTIONS[0];
+    let lowestFillRatio = Infinity;
     for (const sec of CAT_SECTIONS) {
-      const c = stats.counts[sec] ?? 0;
-      if (c < minCount) {
-        minCount = c;
-        weakestSection = sec;
+      const currentCount = stats.counts[sec] ?? 0;
+      const weight = SECTION_WEIGHTS[sec] ?? 1;
+      const fillRatio = currentCount / weight;
+      if (fillRatio < lowestFillRatio) {
+        lowestFillRatio = fillRatio;
+        prioritySection = sec;
       }
     }
 
@@ -317,7 +315,7 @@ export async function POST(request: Request) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        topic: weakestSection,
+        topic: prioritySection,
         difficulty: "CAT Level",
         count: 1,
       }),
@@ -355,8 +353,8 @@ export async function POST(request: Request) {
       existingPrefixes.add(prefix);
       bank.push({
         id: `q_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-        section: weakestSection,
-        topic: q.topic || weakestSection,
+        section: prioritySection,
+        topic: q.topic || prioritySection,
         questionType: q.questionType === "TITA" ? "TITA" : "MCQ",
         question: q.question,
         options: q.options,
@@ -378,7 +376,7 @@ export async function POST(request: Request) {
       status: added > 0 ? "harvested" : "busy",
       harvested: added,
       persisted,
-      section: weakestSection,
+      section: prioritySection,
       total: updatedStats.total,
       counts: updatedStats.counts,
       stats: updatedStats,
