@@ -2623,6 +2623,9 @@ export default function Home() {
         </section>
       </div>
       )}
+          <footer className="mx-auto max-w-6xl px-4 pb-6 pt-2 text-right text-xs text-slate-400">
+        Built by Aakash
+      </footer>
     </main>
   );
 }

@@ -1166,6 +1166,11 @@ export default function VarcStudio() {
             </div>
           )}
         </div>
+
+        <div className="mt-8 flex items-center justify-between border-t border-slate-200/70 pt-4 text-xs text-slate-400">
+          <span>CAT VARC Reading &amp; RC Studio</span>
+          <span>Built by Aakash</span>
+        </div>
       </div>
     </div>
   );
