@@ -1,30 +1,10 @@
-import { GoogleGenAI } from "@google/genai";
 import { NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
 
-const GEMINI_MODELS = [
-  "gemini-3.5-flash-lite",
-  "gemini-3.8-flash",
-];
-
-const OPENROUTER_MODELS = [
-  "openrouter/free",
-];
-
-const SECTIONS = [
-  "Arithmetic",
-  "Algebra",
-  "Geometry",
-  "Number System",
-  "Modern Mathematics",
-] as const;
-
-type SectionName = (typeof SECTIONS)[number];
-
-export type StoredQuestion = {
+type StoredQuestion = {
   id: string;
-  section: SectionName;
+  section: string;
   topic: string;
   questionType: "MCQ" | "TITA";
   question: string;
@@ -40,15 +20,33 @@ export type StoredQuestion = {
   createdAt: string;
 };
 
-const BANK_DIR = path.join(process.cwd(), "data");
-const BANK_FILE = path.join(BANK_DIR, "verified_bank.json");
+const BANK_PATH = path.join(process.cwd(), "data", "verified_bank.json");
+const REDIS_KEY = "cat_ai_lab:verified_bank";
 
-function readBank(): StoredQuestion[] {
+const CAT_SECTIONS = [
+  "Arithmetic",
+  "Algebra",
+  "Geometry",
+  "Number System",
+  "Modern Mathematics",
+];
+
+function getRedisConfig(): { url: string; token: string } | null {
+  const url =
+    process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || "";
+  const token =
+    process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || "";
+
+  if (!url || !token) return null;
+  return { url, token };
+}
+
+function readLocalSeedBank(): StoredQuestion[] {
   try {
-    if (!fs.existsSync(BANK_FILE)) {
+    if (!fs.existsSync(BANK_PATH)) {
       return [];
     }
-    const raw = fs.readFileSync(BANK_FILE, "utf-8");
+    const raw = fs.readFileSync(BANK_PATH, "utf-8");
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
   } catch {
@@ -56,482 +54,264 @@ function readBank(): StoredQuestion[] {
   }
 }
 
-function writeBank(questions: StoredQuestion[]) {
+async function readBank(): Promise<StoredQuestion[]> {
+  const redis = getRedisConfig();
+  const localSeed = readLocalSeedBank();
+
+  if (!redis) {
+    return localSeed;
+  }
+
   try {
-    if (!fs.existsSync(BANK_DIR)) {
-      fs.mkdirSync(BANK_DIR, { recursive: true });
+    const res = await fetch(`${redis.url}/get/${REDIS_KEY}`, {
+      headers: { Authorization: `Bearer ${redis.token}` },
+      cache: "no-store",
+    });
+
+    if (!res.ok) return localSeed;
+
+    const data = await res.json();
+    if (!data?.result) {
+      if (localSeed.length > 0) {
+        await writeBank(localSeed);
+      }
+      return localSeed;
     }
-    fs.writeFileSync(BANK_FILE, JSON.stringify(questions, null, 2), "utf-8");
-  } catch (err) {
-    console.error("Failed to write verified_bank.json:", err);
+
+    const parsed =
+      typeof data.result === "string" ? JSON.parse(data.result) : data.result;
+
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      return parsed;
+    }
+
+    return localSeed;
+  } catch {
+    return localSeed;
   }
 }
 
-function getSectionCounts(bank: StoredQuestion[]): Record<SectionName, number> {
-  const counts: Record<SectionName, number> = {
+async function writeBank(questions: StoredQuestion[]): Promise<void> {
+  const redis = getRedisConfig();
+
+  if (redis) {
+    try {
+      await fetch(`${redis.url}/set/${REDIS_KEY}`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${redis.token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(JSON.stringify(questions)),
+      });
+    } catch (err) {
+      console.error("Redis write failed:", err);
+    }
+  }
+
+  try {
+    const dir = path.dirname(BANK_PATH);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    fs.writeFileSync(BANK_PATH, JSON.stringify(questions, null, 2), "utf-8");
+  } catch {
+    // Vercel filesystem is read-only; cloud Redis holds the persistent copy
+  }
+}
+
+function detectSection(topic: string): string {
+  const t = topic.toLowerCase();
+  if (t.includes("algebra")) return "Algebra";
+  if (t.includes("geometry")) return "Geometry";
+  if (t.includes("number")) return "Number System";
+  if (t.includes("modern")) return "Modern Mathematics";
+  return "Arithmetic";
+}
+
+function getBankStats(bank: StoredQuestion[]) {
+  const counts: Record<string, number> = {
     Arithmetic: 0,
     Algebra: 0,
     Geometry: 0,
     "Number System": 0,
     "Modern Mathematics": 0,
   };
+
   for (const q of bank) {
-    if (counts[q.section] !== undefined) {
-      counts[q.section] += 1;
-    }
+    const sec = detectSection(q.section || q.topic || "");
+    counts[sec] = (counts[sec] || 0) + 1;
   }
-  return counts;
+
+  return {
+    total: bank.length,
+    counts,
+    readyForMock: bank.length >= 22,
+  };
 }
 
-const questionSchema = {
-  type: "OBJECT",
-  properties: {
-    questions: {
-      type: "ARRAY",
-      items: {
-        type: "OBJECT",
-        properties: {
-          topic: { type: "STRING" },
-          questionType: { type: "STRING", enum: ["MCQ", "TITA"] },
-          question: { type: "STRING" },
-          scratchpad_math: { type: "STRING" },
-          verification: {
-            type: "OBJECT",
-            properties: {
-              expression: { type: "STRING" },
-              expected: { type: "STRING" },
-            },
-            required: ["expression", "expected"],
-          },
-          options: {
-            type: "OBJECT",
-            properties: {
-              A: { type: "STRING" },
-              B: { type: "STRING" },
-              C: { type: "STRING" },
-              D: { type: "STRING" },
-            },
-            required: ["A", "B", "C", "D"],
-          },
-          correctAnswer: { type: "STRING", enum: ["A", "B", "C", "D"] },
-          titaAnswer: { type: "STRING" },
-          explanation: { type: "STRING" },
-        },
-        required: [
-          "topic",
-          "questionType",
-          "question",
-          "scratchpad_math",
-          "verification",
-          "options",
-          "correctAnswer",
-          "titaAnswer",
-          "explanation",
-        ],
-      },
-    },
-  },
-  required: ["questions"],
-};
-
-function getApiKeys(envVarName: string): string[] {
-  const raw = process.env[envVarName] || "";
-  return raw
-    .split(",")
-    .map((k) => k.trim())
-    .filter((k) => k.length > 0);
-}
-
-function getSectionPrompt(section: SectionName, count: number): string {
-  const blueprints: Record<SectionName, { scope: string; chapters: string; example: string }> = {
-    Arithmetic: {
-      scope: "STRICTLY Arithmetic (Percentages, Profit & Loss, Dishonest Dealer, SI/CI, Ratio & Proportion, Mixtures & Alligation, Averages, Time Speed & Distance, Circular Tracks, Time & Work, Pipes & Cisterns).",
-      chapters: "Percentages | Profit & Loss | Simple & Compound Interest | Ratio & Proportion | Averages | Mixtures & Alligation | Time, Speed & Distance | Time & Work | Pipes & Cisterns | Partnership",
-      example: `"A dishonest milkman mixes water with pure milk in the ratio 1:4 and claims to sell at cost price, but his scale dispenses 850 ml instead of 1000 ml. If he gives a 10% discount on a 25% markup over pure milk cost, what is his overall profit percentage?"`,
-    },
-    Algebra: {
-      scope: "STRICTLY Algebra (Quadratic Equations & integer roots, Modulus & Inequalities, Logarithms, Functions & Graphs, AM-GM Maxima-Minima, Arithmetic & Geometric Progressions). NO Arithmetic word problems.",
-      chapters: "Linear & Quadratic Equations | Inequalities | Functions & Graphs | Logarithms | Sequences & Series",
-      example: `"The sum of the squares of the roots of x^2 - (k + 3)x + (2k + 1) = 0 is 29. If both roots are real and distinct, what is the sum of all possible integer values of k?"`,
-    },
-    Geometry: {
-      scope: "STRICTLY Geometry & Mensuration (Similar Triangles, Area Ratios, Inradius/Circumradius, Circles, Chords, Tangents, Cyclic Quadrilaterals, Polygons, 2D & 3D Mensuration). NO Arithmetic word problems.",
-      chapters: "Lines & Angles | Triangles | Circles | Quadrilaterals & Polygons | Mensuration (2D & 3D)",
-      example: `"In triangle ABC, points D and E lie on sides AB and AC such that AD:DB = 2:3 and AE:EC = 3:4. If the area of triangle ADE is 36 sq cm, what is the area of quadrilateral DBCE in sq cm?"`,
-    },
-    "Number System": {
-      scope: "STRICTLY Number System (Euler/Fermat Remainders, Divisibility Rules, Unit & Last Two Digits Cyclicity, Highest Power in Factorials, Number & Sum of Factors, HCF & LCM). NO Arithmetic word problems.",
-      chapters: "Divisibility Rules | Remainders | Factors & Multiples | Unit Digit & Last Two Digits | HCF & LCM",
-      example: `"How many positive integers n less than 500 leave a remainder of 4 when divided by 7, and a remainder of 3 when divided by 11?"`,
-    },
-    "Modern Mathematics": {
-      scope: "STRICTLY Modern Mathematics (Permutations & Combinations, Distribution of Identical/Distinct Objects, Derangements, Conditional Probability, 2-Set & 3-Set Venn Diagram Maxima-Minima). NO Arithmetic word problems.",
-      chapters: "Permutations & Combinations | Probability | Set Theory & Venn Diagrams",
-      example: `"In how many ways can 12 identical chocolates be distributed among 4 children such that each child receives at least 2 chocolates?"`,
-    },
+function sampleBalancedMock(bank: StoredQuestion[]): StoredQuestion[] {
+  const targetMix: Record<string, number> = {
+    Arithmetic: 8,
+    Algebra: 5,
+    Geometry: 4,
+    "Number System": 3,
+    "Modern Mathematics": 2,
   };
 
-  const bp = blueprints[section];
+  const bySection: Record<string, StoredQuestion[]> = {
+    Arithmetic: [],
+    Algebra: [],
+    Geometry: [],
+    "Number System": [],
+    "Modern Mathematics": [],
+  };
 
-  return `You are an IIM CAT Quantitative Aptitude paper setter. Generate ${count} original, genuine CAT 99-percentile questions strictly from ${section}.
+  const shuffled = [...bank].sort(() => Math.random() - 0.5);
 
-SUBJECT: ${section}
-SCOPE: ${bp.scope}
-ALLOWED CHAPTER NAMES FOR "topic" FIELD: ${bp.chapters}
-FORMAT MIX: Include 1 "TITA" (Type-In-The-Answer with clean integer titaAnswer) and ${Math.max(1, count - 1)} "MCQ" questions.
-
-EXAMPLE STYLE: ${bp.example}
-
-STRICT RULES:
-1. Set "topic" to one of the exact chapter names listed above.
-2. Solve concisely in "scratchpad_math" FIRST.
-3. "verification.expression" must use ONLY pure numbers and + - * / ** ( ) (no sqrt, round, abs, or letters).
-4. "verification.expected" must match the exact numerical value of "verification.expression" AND options[correctAnswer] (for MCQ) or titaAnswer (for TITA).
-5. Never use double quotes (") inside string values. Output ONLY valid raw JSON.`;
-}
-
-function evaluateMath(expression: string, expected: string): boolean {
-  try {
-    let cleanedExp = expected
-      .trim()
-      .replace(/^(rs\.?|inr|usd)\s*/i, "")
-      .replace(/[₹$,]/g, "")
-      .replace(
-        /\s*(years?|yrs?|months?|days?|hours?|hrs?|minutes?|mins?|seconds?|secs?|km\/hr|kmph|m\/s|km|meters?|m|sq\.?\s*cm|sq\.?\s*m|cm|mm|kg|grams?|g|litres?|liters?|l|ml|units?|ways?|integers?|solutions?|pairs?|profit|loss|discount|increase|decrease|more|less)\s*$/i,
-        ""
-      )
-      .trim();
-
-    let isPercent = false;
-    if (cleanedExp.endsWith("%")) {
-      isPercent = true;
-      cleanedExp = cleanedExp.slice(0, -1).trim();
-    }
-
-    if (!/^[0-9+\-*/().\s^]+$/.test(expression) || !/^[0-9+\-*/().\s^]+$/.test(cleanedExp)) {
-      return false;
-    }
-
-    const calcVal = Function(`"use strict"; return (${expression.replace(/\^/g, "**")});`)();
-    const expVal = Function(`"use strict"; return (${cleanedExp.replace(/\^/g, "**")});`)();
-
-    if (typeof calcVal !== "number" || typeof expVal !== "number" || !isFinite(calcVal) || !isFinite(expVal)) {
-      return false;
-    }
-
-    if (Math.abs(calcVal - expVal) < 1e-3) return true;
-    if (isPercent && Math.abs(calcVal - expVal / 100) < 1e-4) return true;
-    return false;
-  } catch {
-    return false;
+  for (const q of shuffled) {
+    const sec = detectSection(q.section || q.topic || "");
+    bySection[sec].push(q);
   }
-}
 
-function safeJsonParse(raw: string): any {
-  const withoutThink = raw.replace(/<think>[\s\S]*?<\/think>/gi, "");
-  const cleaned = withoutThink.replace(/```json/gi, "").replace(/```/g, "").trim();
-  try {
-    return JSON.parse(cleaned);
-  } catch {
-    const start = cleaned.indexOf("{");
-    const end = cleaned.lastIndexOf("}");
-    if (start === -1 || end <= start) throw new Error("Invalid JSON");
-    const slice = cleaned
-      .slice(start, end + 1)
-      .replace(/\\(?!["\\/bfnrtu])/g, "\\\\")
-      .replace(/[\u0000-\u0019]+/g, " ");
-    return JSON.parse(slice);
+  const selected: StoredQuestion[] = [];
+  const usedIds = new Set<string>();
+
+  for (const [sec, needed] of Object.entries(targetMix)) {
+    const pool = bySection[sec] || [];
+    for (const q of pool.slice(0, needed)) {
+      selected.push(q);
+      usedIds.add(q.id);
+    }
   }
-}
 
-async function fetchBatchFromAI(prompt: string): Promise<{ questions: any[]; provider: string }> {
-  const geminiKeys = getApiKeys("GEMINI_API_KEY");
-  const openRouterKeys = getApiKeys("OPENROUTER_API_KEY");
-  const errors: string[] = [];
-
-  for (let k = 0; k < geminiKeys.length; k++) {
-    for (const model of GEMINI_MODELS) {
-      try {
-        const ai = new GoogleGenAI({ apiKey: geminiKeys[k] });
-        const response = await ai.models.generateContent({
-          model,
-          contents: prompt,
-          config: {
-            responseMimeType: "application/json",
-            responseJsonSchema: questionSchema,
-            temperature: 0.45,
-          },
-        });
-        if (!response.text) throw new Error("Empty Gemini text");
-        const parsed = safeJsonParse(response.text);
-        if (Array.isArray(parsed?.questions) && parsed.questions.length > 0) {
-          return { questions: parsed.questions, provider: `Gemini (${model})` };
-        }
-      } catch (e) {
-        errors.push(e instanceof Error ? e.message : "Gemini error");
+  if (selected.length < 22) {
+    for (const q of shuffled) {
+      if (selected.length >= 22) break;
+      if (!usedIds.has(q.id)) {
+        selected.push(q);
+        usedIds.add(q.id);
       }
     }
   }
 
-  for (let k = 0; k < openRouterKeys.length; k++) {
-    for (const model of OPENROUTER_MODELS) {
-      try {
-        const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${openRouterKeys[k]}`,
-            "HTTP-Referer": "http://localhost:3000",
-            "X-Title": "CAT AI LAB Harvester",
-          },
-          body: JSON.stringify({
-            model,
-            messages: [
-              {
-                role: "system",
-                content:
-                  "You are an IIM CAT Quant paper setter. Output ONLY valid raw JSON matching the requested schema.",
-              },
-              { role: "user", content: prompt },
-            ],
-            temperature: 0.4,
-          }),
-          signal: AbortSignal.timeout(90000),
-        });
-
-        if (!res.ok) throw new Error(`OpenRouter status ${res.status}`);
-        const data = await res.json();
-        const msg = data.choices?.[0]?.message;
-        const text =
-          (typeof msg?.content === "string" && msg.content.trim().length > 0
-            ? msg.content
-            : typeof msg?.reasoning === "string"
-              ? msg.reasoning
-              : "") || "";
-        if (!text.trim()) throw new Error("Empty OpenRouter content");
-        const parsed = safeJsonParse(text);
-        if (Array.isArray(parsed?.questions) && parsed.questions.length > 0) {
-          return {
-            questions: parsed.questions,
-            provider: `OpenRouter (${data.model || model})`,
-          };
-        }
-      } catch (e) {
-        errors.push(e instanceof Error ? e.message : "OpenRouter error");
-      }
-    }
-  }
-
-  throw new Error(errors.slice(0, 2).join(" | ") || "All AI providers busy");
+  return selected.slice(0, 22);
 }
 
-// GET: Returns bank stats or fetches instant questions for a test
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const mode = searchParams.get("mode") || "stats";
-  const bank = readBank();
-  const counts = getSectionCounts(bank);
+  const bank = await readBank();
 
-  if (mode === "stats") {
+  if (mode === "mock") {
+    if (bank.length < 22) {
+      return NextResponse.json(
+        {
+          error: `Vault currently has ${bank.length}/22 verified questions. Keep harvesting or generate live.`,
+          stats: getBankStats(bank),
+        },
+        { status: 400 }
+      );
+    }
+
+    const mockQuestions = sampleBalancedMock(bank);
     return NextResponse.json({
-      total: bank.length,
-      counts,
+      questions: mockQuestions,
+      provider: "Verified Question Vault (Cloud Synced)",
+      stats: getBankStats(bank),
     });
   }
 
-  if (mode === "fetch") {
-    const practice = searchParams.get("practice") || "Full Quant";
-    const count = Math.min(50, Math.max(1, Number(searchParams.get("count") || 5)));
-    const excludeRaw = searchParams.get("exclude") || "";
-    const excludedIds = new Set(excludeRaw.split(",").filter(Boolean));
-
-    const unseen = bank.filter((q) => !excludedIds.has(q.id));
-    const pool = unseen.length >= count ? unseen : bank;
-
-    if (practice.toLowerCase() === "full quant") {
-      const weights: Array<{ section: SectionName; target: number }> =
-        count === 22
-          ? [
-              { section: "Arithmetic", target: 8 },
-              { section: "Algebra", target: 5 },
-              { section: "Geometry", target: 4 },
-              { section: "Number System", target: 3 },
-              { section: "Modern Mathematics", target: 2 },
-            ]
-          : [
-              { section: "Arithmetic", target: Math.max(1, Math.round(count * 0.36)) },
-              { section: "Algebra", target: Math.max(1, Math.round(count * 0.23)) },
-              { section: "Geometry", target: Math.max(1, Math.round(count * 0.18)) },
-              { section: "Number System", target: Math.max(1, Math.round(count * 0.14)) },
-              {
-                section: "Modern Mathematics",
-                target: Math.max(
-                  1,
-                  count -
-                    Math.round(count * 0.36) -
-                    Math.round(count * 0.23) -
-                    Math.round(count * 0.18) -
-                    Math.round(count * 0.14)
-                ),
-              },
-            ];
-
-      const selected: StoredQuestion[] = [];
-      const usedIds = new Set<string>();
-
-      for (const w of weights) {
-        const secPool = pool
-          .filter((q) => q.section === w.section)
-          .sort(() => Math.random() - 0.5);
-        for (const q of secPool.slice(0, w.target)) {
-          selected.push(q);
-          usedIds.add(q.id);
-        }
-      }
-
-      if (selected.length < count) {
-        const extras = pool
-          .filter((q) => !usedIds.has(q.id))
-          .sort(() => Math.random() - 0.5);
-        selected.push(...extras.slice(0, count - selected.length));
-      }
-
-      return NextResponse.json({
-        questions: selected.slice(0, count),
-        totalInBank: bank.length,
-        counts,
-      });
-    }
-
-    if (practice.startsWith("Full ")) {
-      const secName = practice.replace("Full ", "").trim();
-      const matched = pool
-        .filter((q) => q.section.toLowerCase() === secName.toLowerCase())
-        .sort(() => Math.random() - 0.5);
-
-      return NextResponse.json({
-        questions: matched.slice(0, count),
-        totalInBank: bank.length,
-        counts,
-      });
-    }
-
-    const chapterMatched = pool
-      .filter((q) => q.topic.toLowerCase().includes(practice.toLowerCase()))
-      .sort(() => Math.random() - 0.5);
-
-    return NextResponse.json({
-      questions: chapterMatched.slice(0, count),
-      totalInBank: bank.length,
-      counts,
-    });
-  }
-
-  return NextResponse.json({ total: bank.length, counts });
+  return NextResponse.json({
+    stats: getBankStats(bank),
+    cloudConnected: Boolean(getRedisConfig()),
+  });
 }
 
-// POST: Quietly harvests 3 verified questions for the section with the fewest questions
-export async function POST() {
+export async function POST(request: Request) {
   try {
-    const bank = readBank();
-    const counts = getSectionCounts(bank);
+    const bank = await readBank();
+    const stats = getBankStats(bank);
 
-    const minCount = Math.min(...SECTIONS.map((s) => counts[s]));
-    if (minCount >= 50) {
-      return NextResponse.json({
-        status: "capped",
-        message: "Verified bank has reached 250+ questions across all 5 sections.",
-        total: bank.length,
-        counts,
-      });
+    let weakestSection = CAT_SECTIONS[0];
+    let minCount = Infinity;
+    for (const sec of CAT_SECTIONS) {
+      const c = stats.counts[sec] ?? 0;
+      if (c < minCount) {
+        minCount = c;
+        weakestSection = sec;
+      }
     }
 
-    const targetSection = SECTIONS.reduce(
-      (lowest, curr) => (counts[curr] < counts[lowest] ? curr : lowest),
-      SECTIONS[0]
-    );
+    const origin = new URL(request.url).origin;
+    const genRes = await fetch(`${origin}/api/generate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        topic: weakestSection,
+        difficulty: "CAT Level",
+        count: 1,
+      }),
+    });
 
-    const prompt = getSectionPrompt(targetSection, 3);
-    const { questions: rawList, provider } = await fetchBatchFromAI(prompt);
+    const genData = await genRes.json();
 
-    const existingSnippets = new Set(
-      bank.map((q) => q.question.trim().toLowerCase().slice(0, 80))
+    if (!genRes.ok || !Array.isArray(genData.questions) || genData.questions.length === 0) {
+      return NextResponse.json(
+        {
+          harvested: 0,
+          message: genData.error || "Batch skipped during verification.",
+          stats,
+        },
+        { status: 200 }
+      );
+    }
+
+    const existingPrefixes = new Set(
+      bank.map((q) => q.question.toLowerCase().replace(/\s+/g, " ").slice(0, 75))
     );
 
     let added = 0;
+    for (const q of genData.questions) {
+      const prefix = String(q.question || "")
+        .toLowerCase()
+        .replace(/\s+/g, " ")
+        .slice(0, 75);
 
-    for (const item of rawList) {
-      const qText = String(item?.question ?? "").trim();
-      const snippet = qText.toLowerCase().slice(0, 80);
-      if (qText.length < 70 || existingSnippets.has(snippet)) continue;
+      if (!prefix || existingPrefixes.has(prefix)) continue;
 
-      const qType: "MCQ" | "TITA" =
-        String(item?.questionType ?? "MCQ").toUpperCase() === "TITA" ? "TITA" : "MCQ";
-
-      const options = {
-        A: String(item?.options?.A ?? "").trim(),
-        B: String(item?.options?.B ?? "").trim(),
-        C: String(item?.options?.C ?? "").trim(),
-        D: String(item?.options?.D ?? "").trim(),
-      };
-
-      const ansLetter = String(item?.correctAnswer ?? "A").trim().toUpperCase();
-      if (!["A", "B", "C", "D"].includes(ansLetter)) continue;
-
-      const titaVal = String(item?.titaAnswer ?? item?.verification?.expected ?? "").trim();
-      if (qType === "TITA" && !/^-?\d+$/.test(titaVal)) continue;
-
-      const expr = String(item?.verification?.expression ?? "").trim();
-      const exp = String(item?.verification?.expected ?? "").trim();
-      const targetCheck = qType === "TITA" ? titaVal : options[ansLetter as "A" | "B" | "C" | "D"];
-
-      if (!evaluateMath(expr, exp) || !evaluateMath(expr, targetCheck)) {
-        continue;
-      }
-
-      if (qType === "MCQ") {
-        const distinct = new Set([options.A, options.B, options.C, options.D]);
-        if (distinct.size < 4) continue;
-      }
-
+      existingPrefixes.add(prefix);
       bank.push({
         id: `q_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-        section: targetSection,
-        topic: String(item?.topic ?? targetSection).trim() || targetSection,
-        questionType: qType,
-        question: qText,
-        options,
-        correctAnswer: ansLetter as "A" | "B" | "C" | "D",
-        titaAnswer: titaVal,
-        explanation: String(item?.explanation ?? "").trim(),
+        section: weakestSection,
+        topic: q.topic || weakestSection,
+        questionType: q.questionType === "TITA" ? "TITA" : "MCQ",
+        question: q.question,
+        options: q.options,
+        correctAnswer: q.correctAnswer,
+        titaAnswer: q.titaAnswer,
+        explanation: q.explanation,
         createdAt: new Date().toISOString(),
       });
-
-      existingSnippets.add(snippet);
       added += 1;
     }
 
     if (added > 0) {
-      writeBank(bank);
+      await writeBank(bank);
     }
 
-    const updatedCounts = getSectionCounts(bank);
-
     return NextResponse.json({
-      status: "harvested",
-      section: targetSection,
-      added,
-      provider,
-      total: bank.length,
-      counts: updatedCounts,
+      harvested: added,
+      section: weakestSection,
+      stats: getBankStats(bank),
     });
   } catch (error) {
     return NextResponse.json(
       {
-        status: "busy",
-        message: error instanceof Error ? error.message : "Provider busy, will retry quietly.",
+        harvested: 0,
+        error: error instanceof Error ? error.message : "Harvest cycle failed.",
       },
-      { status: 200 }
+      { status: 500 }
     );
   }
 }
