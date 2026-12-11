@@ -1308,6 +1308,42 @@ export default function Home() {
 
   return (
     <main className="min-h-screen bg-[#f5f7fb] text-slate-900">
+
+      <div className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 px-4 py-2.5 backdrop-blur">
+        <div className="mx-auto flex max-w-7xl items-center justify-between">
+          <span className="text-sm font-black tracking-wide text-slate-900">
+            CAT <span className="text-blue-600">AI</span> LAB
+          </span>
+          <div className="flex rounded-xl bg-slate-100 p-1">
+            <button
+              type="button"
+              onClick={() => setActiveLab("quant")}
+              className={
+                activeLab === "quant"
+                  ? "rounded-lg bg-blue-600 px-4 py-1.5 text-xs font-extrabold text-white"
+                  : "rounded-lg px-4 py-1.5 text-xs font-extrabold text-slate-600"
+              }
+            >
+              Quant Lab (QA)
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveLab("varc")}
+              className={
+                activeLab === "varc"
+                  ? "rounded-lg bg-indigo-600 px-4 py-1.5 text-xs font-extrabold text-white"
+                  : "rounded-lg px-4 py-1.5 text-xs font-extrabold text-slate-600"
+              }
+            >
+              VARC Reading &amp; RC Studio
+            </button>
+          </div>
+        </div>
+      </div>
+      {activeLab === "varc" ? (
+        <VarcStudio />
+      ) : (
+
       <div className="flex min-h-screen">
         {/* Sidebar */}
         <aside className="hidden w-64 shrink-0 flex-col bg-[#101a32] p-6 text-white md:flex">
