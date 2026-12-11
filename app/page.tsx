@@ -1,5 +1,6 @@
-import VarcStudio from "../components/VarcStudio";
 "use client";
+
+import VarcStudio from "../components/VarcStudio";
 
 import { useEffect, useMemo, useState } from "react";
 
@@ -2621,7 +2622,7 @@ export default function Home() {
           )}
         </section>
       </div>
+      )}
     </main>
   );
 }
-
