@@ -1,4 +1,5 @@
-﻿"use client";
+﻿import VarcStudio from "../components/VarcStudio";
+"use client";
 
 import { useEffect, useMemo, useState } from "react";
 
@@ -657,6 +658,7 @@ function CatCalculator({ onClose }: { onClose: () => void }) {
 }
 
 export default function Home() {
+  const [activeLab, setActiveLab] = useState<"quant" | "varc">("quant");
   const [activeNav, setActiveNav] = useState<"dashboard" | "performance" | "mistakes">("dashboard");
   const [selected, setSelected] = useState("Arithmetic");
   const [showChapters, setShowChapters] = useState(false);
@@ -2586,3 +2588,4 @@ export default function Home() {
     </main>
   );
 }
+
