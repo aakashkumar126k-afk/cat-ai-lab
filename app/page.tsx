@@ -1,4 +1,4 @@
-﻿import VarcStudio from "../components/VarcStudio";
+import VarcStudio from "../components/VarcStudio";
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
