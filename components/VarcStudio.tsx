@@ -736,228 +736,437 @@ export default function VarcStudio() {
         ? bookmarks
         : [];
 
-  const filteredList =
-    categoryFilter === "All"
-      ? displayedList
-      : displayedList.filter((item) => item.category === categoryFilter);
+  const filteredList = displayedList.filter((e) => {
+    const matchesCategory = categoryFilter === "All" || e.category === categoryFilter;
+    if (!matchesCategory) return false;
+    if (lengthFilter === "short") return e.wordCount >= 600 && e.wordCount < 900;
+    if (lengthFilter === "medium") return e.wordCount >= 900 && e.wordCount <= 1200;
+    if (lengthFilter === "long") return e.wordCount > 1200 && e.wordCount <= 1500;
+    return true;
+  });
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6">
-      {/* Hero Control Banner */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="min-h-screen bg-[#f4f6fb] text-slate-900">
+      <div className="mx-auto max-w-6xl px-4 py-7 sm:px-6 lg:px-8">
+        {/* Top Workspace Header */}
+        <div className="mb-6 flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs lg:flex-row lg:items-center">
           <div>
-            <span className="rounded-full bg-indigo-100 px-3 py-1 text-xs font-bold text-indigo-800">
-              CAT &amp; Upper-Level Reading Gym
-            </span>
-            <h1 className="mt-2 text-2xl font-extrabold text-slate-900">
-              VARC Reading Studio &amp; Unread RC Engine
+            <div className="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
+              <span>CAT VARC</span>
+              <span>•</span>
+              <span>Reading &amp; RC Studio</span>
+            </div>
+            <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">
+              Long-Form Passages &amp; RC Practice
             </h1>
-            <p className="mt-1 text-sm text-slate-600">
-              Curated from Aeon, Guardian Long Read, Quanta, Nautilus, JSTOR Daily,
-              Smithsonian &amp; Project Syndicate. Refreshes every 48 hours.
+            <p className="mt-1 text-sm text-slate-500">
+              600–1,500 word editorial passages with live comprehension tracking, selection explainer, and timed 4-passage RC sets.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             <button
+              type="button"
               onClick={() => loadVault(true)}
               disabled={refreshingQueue}
-              className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
             >
-              {refreshingQueue ? "Fetching Fresh Essays..." : "Refresh Queue Now"}
+              {refreshingQueue ? "Refreshing..." : "Refresh Essays"}
             </button>
-
             <button
+              type="button"
               onClick={startUnreadRcTest}
               disabled={generatingTest || queue.length < 4}
-              className="rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-50"
+              className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {generatingTest
-                ? "Building 4-RC CAT Test..."
-                : "Start 4-RC Sectional from Unread (16 Qs)"}
+              {generatingTest ? "Building RC Set..." : "Start 4-RC Mock (40m)"}
             </button>
           </div>
         </div>
 
-        {/* Sub-Tabs + 48h Timer */}
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-          <div className="flex flex-wrap gap-2">
-            <button
-              onClick={() => setSubTab("queue")}
-              className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
-                subTab === "queue"
-                  ? "bg-slate-900 text-white"
-                  : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-              }`}
-            >
-              48-Hr Reading Queue ({queue.length})
-            </button>
-            <button
-              onClick={() => setSubTab("bookmarks")}
-              className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
-                subTab === "bookmarks"
-                  ? "bg-slate-900 text-white"
-                  : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-              }`}
-            >
-              Bookmarked ({bookmarks.length})
-            </button>
-            <button
-              onClick={() => setSubTab("archive")}
-              className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
-                subTab === "archive"
-                  ? "bg-slate-900 text-white"
-                  : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-              }`}
-            >
-              Read Archive ({readHistory.length})
-            </button>
+        {/* Clean Summary Strip (Quant-style metrics) */}
+        <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
+            <div className="text-xs font-medium text-slate-500">Unread Queue</div>
+            <div className="mt-1 text-2xl font-bold text-slate-900">{queue.length}</div>
+            <div className="mt-0.5 text-[11px] text-slate-400">600–1,500 words</div>
           </div>
-
-          <span className="text-xs font-semibold text-slate-500">
-            Next Auto-Rotation in ~{hoursLeft}h
-          </span>
-        </div>
-      </div>
-
-      {/* Category Filter Pills (for Queue & Bookmarks) */}
-      {subTab !== "archive" && (
-        <div className="mt-4 flex flex-wrap gap-2">
-          {[
-            "All",
-            "Philosophy & Ethics",
-            "Economics & Policy",
-            "Science & Tech",
-            "Sociology & Culture",
-            "Literature & History",
-          ].map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setCategoryFilter(cat)}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-                categoryFilter === cat
-                  ? "bg-indigo-600 text-white"
-                  : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* Content Grid */}
-      {loadingVault ? (
-        <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm font-semibold text-slate-500">
-          Curating fresh CAT-level essays from your sources...
-        </div>
-      ) : subTab === "archive" ? (
-        <div className="mt-5 space-y-4">
-          {readHistory.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-              No essays marked as read yet. Open any essay from the queue and click
-              &ldquo;Mark as Read&rdquo; to save its crisp takeaway here.
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
+            <div className="text-xs font-medium text-slate-500">Saved Bookmarks</div>
+            <div className="mt-1 text-2xl font-bold text-indigo-600">{bookmarks.length}</div>
+            <div className="mt-0.5 text-[11px] text-slate-400">Revisit anytime</div>
+          </div>
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
+            <div className="text-xs font-medium text-slate-500">Completed Reads</div>
+            <div className="mt-1 text-2xl font-bold text-emerald-600">{readHistory.length}</div>
+            <div className="mt-0.5 text-[11px] text-slate-400">
+              {readHistory.length > 0
+                ? `Avg ${Math.round(readHistory.reduce((acc, r) => acc + (r.wpm || 0), 0) / readHistory.length)} WPM`
+                : "No reads logged yet"}
             </div>
-          ) : (
-            readHistory.map((item) => (
-              <div
-                key={item.id}
-                className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span
-                    className={`rounded-full border px-3 py-0.5 text-xs font-bold ${
-                      CATEGORY_COLORS[item.category] ||
-                      "bg-slate-100 text-slate-700"
+          </div>
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
+            <div className="text-xs font-medium text-slate-500">Next Auto-Refresh</div>
+            <div className="mt-1 text-lg font-bold text-slate-900">{hoursLeft}h left</div>
+            <div className="mt-0.5 text-[11px] text-slate-400">Retired items: {readHistory.length + bookmarks.length}</div>
+          </div>
+        </div>
+
+        {activeEssay && (() => {
+          const essay: VarcEssay = activeEssay;
+          return (
+          /* Clean Focused Reader View */
+          <div className="grid gap-6 lg:grid-cols-12">
+            <article className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs sm:p-8 lg:col-span-8">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                <button
+                  type="button"
+                  onClick={() => setActiveEssay(null)}
+                  className="rounded-xl border border-slate-200 px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  ← Back to Essays
+                </button>
+
+                <div className="flex items-center gap-3 text-xs text-slate-500">
+                  <span className="font-mono font-semibold text-slate-800">
+                    {Math.floor(readSeconds / 60)}:{String(readSeconds % 60).padStart(2, "0")}
+                  </span>
+                  <span>•</span>
+                  <span>{essay.wordCount} words</span>
+                  <span>•</span>
+                  <span>~{Math.max(3, Math.round(essay.wordCount / 210))} min read</span>
+                </div>
+              </div>
+
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <span
+                  className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                    CATEGORY_COLORS[essay.category] || "bg-slate-100 text-slate-700"
+                  }`}
+                >
+                  {essay.category}
+                </span>
+
+                <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setFontScale("sm")}
+                    className={
+                      fontScale === "sm"
+                        ? "rounded-md bg-white px-2.5 py-1 font-bold text-slate-900 shadow-2xs"
+                        : "px-2.5 py-1 text-slate-600 hover:text-slate-900"
+                    }
+                  >
+                    A-
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFontScale("md")}
+                    className={
+                      fontScale === "md"
+                        ? "rounded-md bg-white px-2.5 py-1 font-bold text-slate-900 shadow-2xs"
+                        : "px-2.5 py-1 text-slate-600 hover:text-slate-900"
+                    }
+                  >
+                    A
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFontScale("lg")}
+                    className={
+                      fontScale === "lg"
+                        ? "rounded-md bg-white px-2.5 py-1 font-bold text-slate-900 shadow-2xs"
+                        : "px-2.5 py-1 text-slate-600 hover:text-slate-900"
+                    }
+                  >
+                    A+
+                  </button>
+                </div>
+              </div>
+
+              <h2 className="mb-2 text-2xl font-bold leading-snug text-slate-900 sm:text-3xl">
+                {essay.title}
+              </h2>
+              <p className="mb-6 text-xs font-medium text-slate-400">
+                Source: {essay.source}
+              </p>
+
+              <div className="mx-auto max-w-[68ch]">
+                {essay.excerpt.split(/\n+/).map((para: string, idx: number) => (
+                  <p
+                    key={idx}
+                    className={`mb-5 leading-[1.9] text-slate-700 ${
+                      fontScale === "sm"
+                        ? "text-[15px]"
+                        : fontScale === "lg"
+                        ? "text-[18px]"
+                        : "text-[16.5px]"
                     }`}
                   >
-                    {item.category}
-                  </span>
-                  <span className="text-xs font-bold text-emerald-700">
-                    {item.wpm} WPM &bull; Tone: {item.tone} &bull; {item.source}
-                  </span>
-                </div>
-                <h3 className="mt-2 text-base font-extrabold text-slate-900">
-                  {item.title}
-                </h3>
-                <p className="mt-2 text-sm font-semibold text-slate-800">
-                  Thesis:{" "}
-                  <span className="font-normal text-slate-700">{item.thesis}</span>
-                </p>
-                <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-slate-600">
-                  {item.keyArguments.map((arg, idx) => (
-                    <li key={idx}>{arg}</li>
-                  ))}
-                </ul>
+                    <span className="mr-2.5 select-none font-mono text-xs text-slate-400">
+                      P{idx + 1}
+                    </span>
+                    {para}
+                  </p>
+                ))}
               </div>
-            ))
-          )}
-        </div>
-      ) : (
-        <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
-          {filteredList.length === 0 ? (
-            <div className="col-span-full rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-              No essays in this category right now. Switch to &ldquo;All&rdquo; or
-              click &ldquo;Refresh Queue Now&rdquo;.
-            </div>
-          ) : (
-            filteredList.map((essay) => {
-              const isBookmarked = bookmarkedIds.has(essay.id);
-              return (
-                <div
-                  key={essay.id}
-                  className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-indigo-300"
+
+              <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5">
+                <button
+                  type="button"
+                  onClick={() => toggleBookmark(essay)}
+                  className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
                 >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className={`rounded-full border px-3 py-0.5 text-xs font-bold ${
-                          CATEGORY_COLORS[essay.category] ||
-                          "bg-slate-100 text-slate-700"
-                        }`}
-                      >
-                        {essay.category}
-                      </span>
-                      <span className="text-xs font-semibold text-slate-400">
-                        {essay.source} &bull; {essay.wordCount} words &bull; ~{Math.max(3, Math.round(essay.wordCount / 210))} min read
-                      </span>
-                    </div>
+                  {bookmarkedIds.has(essay.id) ? "Bookmarked" : "Bookmark Essay"}
+                </button>
 
-                    <h3 className="mt-3 text-lg font-extrabold leading-snug text-slate-900">
-                      {essay.title}
-                    </h3>
+                <button
+                  type="button"
+                  onClick={handleMarkAsRead}
+                  disabled={markingRead}
+                  className="rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                >
+                  {markingRead ? "Analyzing Reading..." : "Mark Read & Extract Arguments"}
+                </button>
+              </div>
+            </article>
 
-                    <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-600">
-                      {essay.excerpt}
-                    </p>
-                  </div>
+            {/* Right Side Helper: Selection Explainer & Reading Summary */}
+            <aside className="space-y-4 lg:col-span-4">
+              <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
+                <h3 className="text-sm font-bold text-slate-900">Passage Word / Line Explainer</h3>
+                <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                  Highlight any phrase in the passage to inspect its contextual meaning and logical role.
+                </p>
 
-                  <div className="mt-5 flex items-center justify-between border-t pt-3.5">
-                    <button
-                      onClick={() => openReader(essay)}
-                      className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800"
-                    >
-                      Read Essay &rarr;
-                    </button>
-
-                    <button
-                      onClick={() => toggleBookmark(essay)}
-                      className={`rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
-                        isBookmarked
-                          ? "border-amber-400 bg-amber-50 text-amber-800"
-                          : "border-slate-200 text-slate-600 hover:bg-slate-50"
-                      }`}
-                    >
-                      {isBookmarked ? "Bookmarked" : "Bookmark"}
-                    </button>
-                  </div>
+                <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
+                  {selectedSnippet ? (
+                    <span className="italic">&ldquo;{selectedSnippet}&rdquo;</span>
+                  ) : (
+                    <span className="text-slate-400">No text highlighted yet...</span>
+                  )}
                 </div>
-              );
-            })
+
+                <button
+                  type="button"
+                  onClick={handleTextSelection}
+                  disabled={!selectedSnippet || explainerLoading}
+                  className="mt-3 w-full rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+                >
+                  {explainerLoading ? "Explaining..." : "Explain Selection"}
+                </button>
+
+                {explainerResult && (
+                  <div className="mt-4 space-y-2 rounded-xl border border-indigo-100 bg-indigo-50/50 p-3.5 text-xs text-slate-700">
+                    <div className="font-bold text-indigo-950">{explainerResult.simpleMeaning}</div>
+                    <p className="leading-relaxed">{explainerResult.easySynonymsOrTakeaway}</p>
+                    
+                  </div>
+                )}
+              </div>
+
+              {justCompletedSummary && (
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5 text-xs text-slate-800">
+                  <div className="text-sm font-bold text-emerald-950">Reading Logged</div>
+                  <p className="mt-1 text-slate-700">
+                    Speed: <span className="font-semibold">{justCompletedSummary.wpm} WPM</span> • Tone:{" "}
+                    <span className="font-semibold">{justCompletedSummary.tone}</span>
+                  </p>
+                  <p className="mt-2 leading-relaxed">
+                    <span className="font-semibold">Core Thesis:</span> {justCompletedSummary.thesis}
+                  </p>
+                  {Array.isArray(justCompletedSummary.keyArguments) &&
+                    justCompletedSummary.keyArguments.length > 0 && (
+                      <ul className="mt-2 list-disc space-y-1 pl-4 text-slate-700">
+                        {justCompletedSummary.keyArguments.map((arg, i) => (
+                          <li key={i}>{arg}</li>
+                        ))}
+                      </ul>
+                    )}
+                </div>
+              )}
+            </aside>
+          </div>
+          );
+        })()}
+        /* Main Browser View: Sub-tabs + Filters + Essay Grid */
+          <div className="space-y-5">
+            <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+                <div className="flex items-center gap-1.5 rounded-xl bg-slate-100 p-1">
+                  {(
+                    [
+                      { id: "queue", label: `Queue (${queue.length})` },
+                      { id: "bookmarks", label: `Bookmarks (${bookmarks.length})` },
+                      { id: "archive", label: `Read Archive (${readHistory.length})` },
+                    ] as const
+                  ).map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setSubTab(tab.id)}
+                      className={
+                        subTab === tab.id
+                          ? "rounded-lg bg-white px-3.5 py-1.5 text-xs font-bold text-slate-900 shadow-2xs"
+                          : "rounded-lg px-3.5 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900"
+                      }
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Word Length Filter Pills */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(
+                    [
+                      { id: "all", label: "All Lengths" },
+                      { id: "short", label: "600–900w" },
+                      { id: "medium", label: "900–1,200w" },
+                      { id: "long", label: "1,200–1,500w" },
+                    ] as const
+                  ).map((len) => (
+                    <button
+                      key={len.id}
+                      type="button"
+                      onClick={() => setLengthFilter(len.id)}
+                      className={
+                        lengthFilter === len.id
+                          ? "rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white"
+                          : "rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                      }
+                    >
+                      {len.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Category Filter Strip */}
+              <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
+                {["All", ...Object.keys(CATEGORY_COLORS)].map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setCategoryFilter(cat)}
+                    className={
+                      categoryFilter === cat
+                        ? "rounded-full bg-slate-900 px-3.5 py-1 text-xs font-semibold text-white"
+                        : "rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100"
+                    }
+                  >
+                    {cat}
+                  </button>
+                ))}
+
+                {(categoryFilter !== "All" || lengthFilter !== "all") && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCategoryFilter("All");
+                      setLengthFilter("all");
+                    }}
+                    className="ml-auto text-xs font-semibold text-indigo-600 hover:underline"
+                  >
+                    Reset Filters
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {loadingVault ? (
+              <div className="rounded-2xl border border-slate-200/90 bg-white p-10 text-center text-sm text-slate-500">
+                Loading 600–1,500 word CAT reading passages...
+              </div>
+            ) : filteredList.length === 0 ? (
+              <div className="rounded-2xl border border-slate-200/90 bg-white p-10 text-center">
+                <p className="text-sm font-medium text-slate-700">
+                  No essays match the active category or length filter.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCategoryFilter("All");
+                    setLengthFilter("all");
+                  }}
+                  className="mt-3 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white"
+                >
+                  Show All Passages
+                </button>
+              </div>
+            ) : (
+              <div className="grid gap-4 md:grid-cols-2">
+                {filteredList.map((essay: VarcEssay | ReadEssayRecord) => {
+                  const isBookmarked = bookmarkedIds.has(essay.id);
+                  const readMins = Math.max(3, Math.round(essay.wordCount / 210));
+                  const rec = essay as ReadEssayRecord;
+
+                  return (
+                    <div
+                      key={essay.id}
+                      className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs transition hover:border-slate-300"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                              CATEGORY_COLORS[essay.category] || "bg-slate-100 text-slate-700"
+                            }`}
+                          >
+                            {essay.category}
+                          </span>
+                          <span className="text-xs font-medium text-slate-500">
+                            {essay.wordCount} words • ~{readMins} min read
+                          </span>
+                        </div>
+
+                        <h3 className="mt-3 text-lg font-bold leading-snug text-slate-900">
+                          {essay.title}
+                        </h3>
+                        <p className="mt-1 text-xs text-slate-400">{essay.source}</p>
+
+                        <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-slate-600">
+                          {essay.excerpt}
+                        </p>
+
+                        {subTab === "archive" && rec.thesis && (
+                          <div className="mt-3 rounded-xl bg-slate-50 p-3 text-xs text-slate-700">
+                            <span className="font-semibold">Thesis:</span> {rec.thesis}{" "}
+                            {rec.wpm ? `(${rec.wpm} WPM)` : ""}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="mt-5 flex items-center justify-between gap-2 border-t border-slate-100 pt-3.5">
+                        <button
+                          type="button"
+                          onClick={() => openReader(essay)}
+                          className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800"
+                        >
+                          Read Essay →
+                        </button>
+
+                        {subTab !== "archive" && (
+                          <button
+                            type="button"
+                            onClick={() => toggleBookmark(essay)}
+                            className={
+                              isBookmarked
+                                ? "rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700"
+                                : "rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                            }
+                          >
+                            {isBookmarked ? "Saved" : "Save"}
+                          </button>
+                        )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           )}
         </div>
-      )}
+      </div>
     </div>
   );
 }
