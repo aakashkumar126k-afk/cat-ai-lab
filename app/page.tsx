@@ -472,7 +472,23 @@ function isQuestionAttempted(
   titaAnswers: Record<number, string>
 ): boolean {
   if (q.questionType === "TITA") {
-    return (titaAnswers[idx] ?? "").trim().length > 0;
+      async function openVaultInspector() {
+    setVaultInspectorOpen(true);
+    setLoadingVaultList(true);
+    try {
+      const res = await fetch("/api/harvest?mode=fetch&count=500", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        setVaultQuestionsList(Array.isArray(data.questions) ? data.questions : []);
+      }
+    } catch {
+      setVaultQuestionsList([]);
+    } finally {
+      setLoadingVaultList(false);
+    }
+  }
+
+return (titaAnswers[idx] ?? "").trim().length > 0;
   }
   return answers[idx] !== undefined;
 }
@@ -815,6 +831,28 @@ export default function Home() {
   const [autoHarvest, setAutoHarvest] = useState(true);
   const [isHarvestingNow, setIsHarvestingNow] = useState(false);
   const [harvestLog, setHarvestLog] = useState<string>("Ready to harvest in background");
+
+  const [vaultInspectorOpen, setVaultInspectorOpen] = useState(false);
+  const [vaultQuestionsList, setVaultQuestionsList] = useState<any[]>([]);
+  const [loadingVaultList, setLoadingVaultList] = useState(false);
+
+  const openVaultInspector = async () => {
+    setVaultInspectorOpen(true);
+    setLoadingVaultList(true);
+    try {
+      const r = await fetch("/api/harvest?mode=fetch&count=500", { cache: "no-store" });
+      if (r.ok) {
+        const d = await r.json();
+        setVaultQuestionsList(Array.isArray(d.questions) ? d.questions : []);
+      } else {
+        setVaultQuestionsList([]);
+      }
+    } catch {
+      setVaultQuestionsList([]);
+    } finally {
+      setLoadingVaultList(false);
+    }
+  };
   const [bankStats, setBankStats] = useState<BankStats>({
     total: 0,
     counts: {
@@ -911,7 +949,7 @@ export default function Home() {
       triggerSingleHarvest();
     }, 50000);
 
-    return () => {
+return () => {
       window.clearTimeout(initialTimer);
       window.clearInterval(interval);
     };
@@ -953,6 +991,15 @@ export default function Home() {
   const incorrectCount = attempted - correctCount;
   const catScore = correctCount * 3 - mcqWrongCount * 1;
   const maxScore = sessionQuestionCount * 3;
+  const sheetSyncStatus = useAutoLogMockToSheet({
+    submitted: Boolean(submitted),
+    mockTitle: activeLab === "varc" ? "CAT VARC Studio Mock" : "CAT Quant Mock",
+    sectionsLabel: activeLab === "varc" ? "VARC" : "QA",
+    score: catScore,
+    maxScore: maxScore,
+    correctCount: correctCount,
+    wrongCount: mcqWrongCount,
+  });
   const accuracy = attempted ? Math.round((correctCount / attempted) * 100) : 0;
 
   const percentileInsight = useMemo(
@@ -1085,7 +1132,64 @@ export default function Home() {
       }
     }
 
-    setActiveQuestions(questionsList);
+    let freshList = questionsList;
+    try {
+      const storageKey = "cat_used_question_prefixes_v1";
+      const prevRaw = localStorage.getItem(storageKey);
+      const prevList: string[] = prevRaw ? JSON.parse(prevRaw) : [];
+      const seenSet = new Set(prevList);
+      const filtered = questionsList.filter((q) => {
+        const p = String(q.question || "").toLowerCase().replace(/\s+/g, " ").slice(0, 75);
+        return !p || !seenSet.has(p);
+      });
+      if (filtered.length >= Math.min(5, questionsList.length)) {
+        freshList = filtered;
+      }
+      const nextSet = new Set(prevList);
+      freshList.forEach((q) => {
+        const p = String(q.question || "").toLowerCase().replace(/\s+/g, " ").slice(0, 75);
+        if (p) nextSet.add(p);
+      });
+      localStorage.setItem(storageKey, JSON.stringify([...nextSet].slice(-1500)));
+    } catch {}
+
+    setActiveQuestions(freshList);
+    try {
+      const storageKey = "cat_used_question_prefixes_v1";
+      const prevRaw = localStorage.getItem(storageKey);
+      const prevList: string[] = prevRaw ? JSON.parse(prevRaw) : [];
+      const nextSet = new Set(prevList);
+      questionsList.forEach((q) => {
+        const p = String(q.question || "").toLowerCase().replace(/\s+/g, " ").slice(0, 75);
+        if (p) nextSet.add(p);
+      });
+      localStorage.setItem(storageKey, JSON.stringify([...nextSet].slice(-1500)));
+    } catch {}
+    if (source === "Verified Vault (Instant)" && questionsList.length > 0) {
+      const consumedIds = freshList.map((q) => q.id).filter(Boolean);
+      const consumedQs = freshList.map((q) => ({ id: q.id, question: q.question }));
+      setBankStats((prev) => {
+        const nextTotal = Math.max(0, (prev?.total ?? 0) - questionsList.length);
+        return { ...prev, total: nextTotal, readyForMock: nextTotal >= 22 };
+      });
+      fetch("/api/harvest", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: "consume", ids: consumedIds, questions: consumedQs }),
+      })
+        .then((r) => r.json())
+        .then((d) => {
+          if (d && typeof d.total === "number") {
+            setBankStats((prev) => ({
+              ...prev,
+              total: d.total,
+              counts: d.counts || prev?.counts,
+              readyForMock: d.total >= 22,
+            }));
+          }
+        })
+        .catch(() => {});
+    }
     setQuestionSource(source);
     setIsFullMockMode(fullMock);
     setCurrentIndex(0);
@@ -1205,7 +1309,12 @@ export default function Home() {
 
   async function tryFetchFromVault(practice: string, count: number): Promise<Question[] | null> {
     try {
-      const excludeParam = attemptedIds.slice(-200).join(",");
+      let seenPrefixes: string[] = [];
+      try {
+        const raw = localStorage.getItem("cat_used_question_prefixes_v1");
+        if (raw) seenPrefixes = JSON.parse(raw);
+      } catch {}
+      const excludeParam = [...attemptedIds.slice(-200), ...seenPrefixes.slice(-300)].join(",");
       const res = await fetch(
         `/api/harvest?mode=fetch&practice=${encodeURIComponent(practice)}&count=${count}&exclude=${encodeURIComponent(excludeParam)}`
       );
@@ -1596,7 +1705,8 @@ export default function Home() {
             >
               Physical Mock (40m/Sec)
             </button>
-          </div>
+          
+      <button type="button" onClick={openVaultInspector} className="mt-2 inline-flex items-center gap-1 rounded-lg border border-indigo-500/40 bg-indigo-500/10 px-2.5 py-1 text-xs font-medium text-indigo-300 hover:bg-indigo-500/20">Inspect Saved Questions ({bankStats?.total ?? 0})</button></div>
         </div>
       </div>
       {activeLab === "varc" ? (
@@ -2899,7 +3009,55 @@ export default function Home() {
             </footer>
           )}
         </section>
-      </div>
+      
+      {vaultInspectorOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+          <div className="flex max-h-[85vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 text-slate-100 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
+              <div>
+                <h3 className="text-base font-semibold">Saved Vault Questions ({vaultQuestionsList.length})</h3>
+                <p className="text-xs text-slate-400">Live questions currently stored in your vault</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={openVaultInspector} className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs hover:bg-slate-800">Refresh</button>
+                <button type="button" onClick={() => setVaultInspectorOpen(false)} className="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium hover:bg-slate-700">Close</button>
+              </div>
+            </div>
+            <div className="flex-1 space-y-3 overflow-y-auto p-5">
+              {loadingVaultList ? (
+                <p className="text-sm text-slate-400">Loading saved questions...</p>
+              ) : vaultQuestionsList.length === 0 ? (
+                <p className="text-sm text-slate-400">No questions currently stored in the vault.</p>
+              ) : (
+                vaultQuestionsList.map((q: any, idx: number) => (
+                  <div key={q.id || idx} className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 text-sm">
+                    <div className="mb-1 flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                      <span className="font-semibold text-indigo-300">#{idx + 1}</span>
+                      <span>ID: {q.id || "—"}</span>
+                      <span>•</span>
+                      <span>{q.section || q.topic || "General"}</span>
+                    </div>
+                    <p className="whitespace-pre-wrap font-medium text-slate-100">{q.question || q.prompt || JSON.stringify(q)}</p>
+                    {q.options && (
+                      <div className="mt-2 grid grid-cols-1 gap-1 text-xs text-slate-300 sm:grid-cols-2">
+                        {Object.entries(q.options).map(([k, v]) => (
+                          <div key={k} className="rounded bg-slate-900 px-2.5 py-1">
+                            <span className="font-semibold text-amber-300">{k}:</span> {String(v)}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <p className="mt-2 text-xs text-emerald-400">
+                      Answer: {q.correctAnswer || q.answer || q.titaAnswer || "—"}
+                    </p>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+</div>
       )}
           <footer className="mx-auto max-w-6xl px-4 pb-6 pt-2 text-right text-xs text-slate-400">
         Built by Aakash
