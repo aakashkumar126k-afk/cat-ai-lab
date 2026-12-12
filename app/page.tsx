@@ -818,6 +818,9 @@ export default function Home() {
 
   const [vaultInspectorOpen, setVaultInspectorOpen] = useState(false);
   const [vaultQuestionsList, setVaultQuestionsList] = useState<any[]>([]);
+  const [vaultSortBy, setVaultSortBy] = useState<"id" | "topic" | "question">("id");
+  const [vaultCompact, setVaultCompact] = useState<boolean>(true);
+  const [vaultCopiedStatus, setVaultCopiedStatus] = useState<string>("");
   const [loadingVaultList, setLoadingVaultList] = useState(false);
 
   const openVaultInspector = async () => {
@@ -2994,6 +2997,9 @@ return () => {
           )}
         </section>
       
+      
+
+
       {vaultInspectorOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
           <div className="flex max-h-[85vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 text-slate-100 shadow-2xl">
