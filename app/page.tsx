@@ -2222,6 +2222,22 @@ export default function Home() {
                   >
                     🧮 {showCalculator ? "Hide Calculator" : "CAT Calculator"}
                   </button>
+<div className="flex flex-wrap items-center gap-2">
+  <button
+    type="button"
+    onClick={handleCopyAllQuestions}
+    className="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100"
+  >
+    {copiedAllQuestions ? "Copied All + Key!" : "Copy All + Key"}
+  </button>
+  <button
+    type="button"
+    onClick={handleDownloadMockPdf}
+    className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700 hover:bg-blue-100"
+  >
+    Download PDF (Key)
+  </button>
+</div>
 
                   <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-center">
                     <p className="text-[11px] font-semibold uppercase text-slate-400">
