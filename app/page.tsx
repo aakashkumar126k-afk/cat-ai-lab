@@ -790,7 +790,85 @@ function CatCalculator({ onClose }: { onClose: () => void }) {
   );
   }
 
+
+function sortVaultQuestionsList(items: any[], sortBy: "id" | "topic" | "question") {
+  return [...items].sort((a: any, b: any) => {
+    if (sortBy === "topic") {
+      return String(a?.topic || a?.section || "").localeCompare(String(b?.topic || b?.section || ""));
+    }
+    if (sortBy === "question") {
+      return String(a?.question || "").localeCompare(String(b?.question || ""));
+    }
+    return String(a?.id || "").localeCompare(String(b?.id || ""));
+  });
+}
+
+function formatVaultQuestionsText(items: any[]) {
+  return items
+    .map((q: any, i: number) => {
+      const topic = q?.topic || q?.section || "General";
+      const opts = Array.isArray(q?.options)
+        ? q.options.map((o: any, idx: number) => "  " + String.fromCharCode(65 + idx) + ". " + o).join("\n")
+        : "";
+      const ans =
+        q?.answer !== undefined && q?.answer !== null
+          ? "Answer: " + q.answer
+          : q?.titaAnswer
+          ? "Answer: " + q.titaAnswer
+          : "";
+      return "#" + (i + 1) + " [" + topic + "] (" + (q?.id || "Q") + ")\n" + (q?.question || "") + (opts ? "\n" + opts : "") + (ans ? "\n" + ans : "");
+    })
+    .join("\n\n----------------------------------------\n\n");
+}
+
+function exportVaultQuestionsPdf(items: any[], sortBy: string) {
+  const rowsHtml = items
+    .map((q: any, i: number) => {
+      const topic = String(q?.topic || q?.section || "General");
+      const qText = String(q?.question || "");
+      const opts = Array.isArray(q?.options)
+        ? q.options.map((o: any, idx: number) => "<li><strong>" + String.fromCharCode(65 + idx) + ".</strong> " + String(o) + "</li>").join("")
+        : "";
+      const ans =
+        q?.answer !== undefined && q?.answer !== null
+          ? String(q.answer)
+          : String(q?.titaAnswer || "");
+      return (
+        '<div style="margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid #cbd5e1;break-inside:avoid;">' +
+        '<div style="font-size:12px;color:#475569;font-weight:700;">#' + (i + 1) + " • " + topic + " • ID: " + String(q?.id || "") + "</div>" +
+        '<div style="font-size:14px;color:#0f172a;margin:4px 0;font-weight:600;">' + qText + "</div>" +
+        (opts ? '<ul style="margin:4px 0 6px 18px;padding:0;font-size:12.5px;color:#1e293b;">' + opts + "</ul>" : "") +
+        (ans ? '<div style="font-size:12px;color:#047857;font-weight:700;">Answer: ' + ans + "</div>" : "") +
+        "</div>"
+      );
+    })
+    .join("");
+
+  const win = window.open("", "_blank", "width=900,height=700");
+  if (!win) return;
+  win.document.write(
+    "<html><head><title>CAT AI Lab - Saved Vault Questions (" +
+      items.length +
+      ")</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#0f172a;}h1{font-size:20px;margin-bottom:4px;}p.meta{font-size:12px;color:#64748b;margin-bottom:20px;}@media print{.no-print{display:none;}}</style></head><body>" +
+      '<div class="no-print" style="margin-bottom:16px;"><button onclick="window.print()" style="padding:8px 14px;background:#1d4ed8;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:700;">Save / Print PDF</button></div>' +
+      "<h1>CAT AI Lab — Saved Vault Questions (" +
+      items.length +
+      ")</h1>" +
+      '<p class="meta">Sorted by: ' +
+      sortBy.toUpperCase() +
+      " • Exported on " +
+      new Date().toLocaleString() +
+      "</p>" +
+      rowsHtml +
+      "</body></html>"
+  );
+  win.document.close();
+  win.focus();
+  setTimeout(() => win.print(), 250);
+}
+
 export default function Home() {
+
   const [activeLab, setActiveLab] = useState<"quant" | "varc" | "book-vault" | "physical-mock">("quant");
   const [activeNav, setActiveNav] = useState<"dashboard" | "performance" | "mistakes">("dashboard");
   const [selected, setSelected] = useState("Arithmetic");
@@ -820,6 +898,20 @@ export default function Home() {
   const [vaultQuestionsList, setVaultQuestionsList] = useState<any[]>([]);
   const [vaultSortBy, setVaultSortBy] = useState<"id" | "topic" | "question">("id");
   const [vaultCompact, setVaultCompact] = useState<boolean>(true);
+  const [vaultCopiedMsg, setVaultCopiedMsg] = useState<string>("");
+  const sortedVaultQuestions = sortVaultQuestionsList(vaultQuestionsList, vaultSortBy);
+  async function handleCopyVaultAll() {
+    try {
+      await navigator.clipboard.writeText(formatVaultQuestionsText(sortedVaultQuestions));
+      setVaultCopiedMsg("Copied " + sortedVaultQuestions.length + " Qs!");
+      setTimeout(() => setVaultCopiedMsg(""), 2500);
+    } catch {
+      setVaultCopiedMsg("Copy failed");
+    }
+  }
+  function handleDownloadVaultPdf() {
+    exportVaultQuestionsPdf(sortedVaultQuestions, vaultSortBy);
+  }
   const [vaultCopiedStatus, setVaultCopiedStatus] = useState<string>("");
   const [loadingVaultList, setLoadingVaultList] = useState(false);
 
@@ -2675,6 +2767,7 @@ return () => {
                         <span>Answered</span>
                       </div>
                       <div className="flex items-center gap-2">
+              <select value={vaultSortBy} onChange={(e) => setVaultSortBy(e.target.value as any)} className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-200"><option value="id">Sort: ID</option><option value="topic">Sort: Topic</option><option value="question">Sort: Question (A–Z)</option></select><button type="button" onClick={() => setVaultCompact((v) => !v)} className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700">{vaultCompact ? "Compact: ON" : "Detailed"}</button><button type="button" onClick={handleCopyVaultAll} className="rounded-lg border border-blue-500/40 bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700">{vaultCopiedMsg || "Copy All"}</button><button type="button" onClick={handleDownloadVaultPdf} className="rounded-lg border border-emerald-500/40 bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700">Download PDF</button>
                         <span className="flex h-6 w-6 items-center justify-center rounded-md bg-red-500 font-bold text-white">
                           {notAnsweredVisitedCount}
                         </span>
@@ -3019,7 +3112,7 @@ return () => {
               ) : vaultQuestionsList.length === 0 ? (
                 <p className="text-sm text-slate-400">No questions currently stored in the vault.</p>
               ) : (
-                vaultQuestionsList.map((q: any, idx: number) => (
+                sortedVaultQuestions.map((q: any, idx: number) => (
                   <div key={q.id || idx} className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 text-sm">
                     <div className="mb-1 flex flex-wrap items-center gap-2 text-xs text-slate-400">
                       <span className="font-semibold text-indigo-300">#{idx + 1}</span>
