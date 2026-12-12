@@ -98,234 +98,257 @@ const chaptersByCategory: Record<string, string[]> = {
 };
 
 const questionBank: Question[] = [
+  // [MODERATE 1/8]
   {
     id: 1,
     category: "Arithmetic",
-    topic: "Mixtures & Replacement",
+    topic: "Time & Work",
     questionType: "MCQ",
-    question: "A vessel contains 18 L of 30% acid solution mixed with 12 L of 55% acid solution. Next, 6 L of this mixture is drawn off and replaced with 6 L of pure acid. What is the final percentage of acid in the mixture?",
-    options: ["48%", "50%", "52%", "54%"],
-    answer: 2,
-    explanation: "Initial acid = 0.30*18 + 0.55*12 = 5.4 + 6.6 = 12 L in 30 L. Removing 6 L (one-fifth) leaves 12*(4/5) = 9.6 L acid; adding 6 L pure acid gives 15.6 L in 30 L, which is 52%.",
+    question: "Pipe A fills a tank in 12 hours and Pipe B fills it in 18 hours, while Pipe C empties the full tank in 24 hours. All three are opened together for 6 hours, after which Pipe C is closed. How many more hours are required to fill the tank completely?",
+    options: ["1.5", "2", "2.5", "3"],
+    answer: 3,
+    explanation: "Taking capacity as 72 units, rates are A = +6, B = +4, C = -3 units/h. In 6 hours, net filled = 6 * (6 + 4 - 3) = 42 units. Remaining 30 units are filled by A and B at 10 units/h in 30/10 = 3 hours."
   },
+  // [MODERATE 2/8]
   {
     id: 2,
     category: "Arithmetic",
-    topic: "Time, Speed & Distance",
+    topic: "Profit, Loss & Discount",
     questionType: "TITA",
-    question: "Train X leaves station A toward B at 54 km/h at 7:00 AM, and Train Y leaves station B toward A at 72 km/h at 8:00 AM. If A and B are 432 km apart, how many hours after 7:00 AM do the two trains meet?",
-    options: ["3", "4", "5", "6"],
-    answer: 1,
-    titaAnswer: "4",
-    explanation: "By 8:00 AM (1 hour), Train X covers 54 km, leaving 432 - 54 = 378 km. Relative speed is 54 + 72 = 126 km/h, so they meet in 378/126 = 3 more hours, i.e., 4 hours after 7:00 AM.",
+    question: "A trader marks goods 40% above cost price and grants a 15% discount, while using a faulty balance that delivers 800 g instead of 1 kg. What is his actual percentage profit?",
+    options: ["42", "45", "48.75", "52"],
+    answer: 2,
+    titaAnswer: "48.75",
+    explanation: "Actual cost of 800 g = Rs. 800. Selling price of 1 kg = 1400 * 0.85 = Rs. 1190. Profit = 390 on 800, which is 48.75%."
   },
+  // [MODERATE 3/8]
   {
     id: 3,
     category: "Arithmetic",
-    topic: "Percentages & Successive Change",
+    topic: "Averages & Weighted Mean",
     questionType: "MCQ",
-    question: "A salary is first raised by 25%, then reduced by x%, and finally raised by 20%. If the net overall increase over the original salary is 20%, what is the value of x?",
-    options: ["15", "18", "20", "24"],
-    answer: 2,
-    explanation: "Net multiplier = 1.25 * (1 - x/100) * 1.20 = 1.5 * (1 - x/100) = 1.20. Solving gives 1 - x/100 = 0.8, so x = 20.",
+    question: "The average score of a class of 40 students in an exam is 64. When the top 5 scores and the lowest 5 scores are excluded, the average of the remaining 30 students becomes 65. If the average of the lowest 5 scores is 44, what is the average of the top 5 scores?",
+    options: ["76", "78", "80", "82"],
+    answer: 1,
+    explanation: "Total score of 40 students = 40 * 64 = 2560. Middle 30 students total = 30 * 65 = 1950, so top 5 + bottom 5 = 2560 - 1950 = 610. Since bottom 5 total = 5 * 44 = 220, top 5 total = 610 - 220 = 390, giving average 390 / 5 = 78."
   },
+  // [MODERATE 4/8]
   {
     id: 4,
-    category: "Arithmetic",
-    topic: "Time & Work",
-    questionType: "TITA",
-    question: "A, B, and C can complete a job alone in 15, 20, and 30 days respectively. All three start together; A leaves after 4 days, and B leaves 2 days before completion. In how many total days is the work finished?",
-    options: ["8", "9", "10", "12"],
-    answer: 2,
-    titaAnswer: "10",
-    explanation: "Taking total work as 60 units, daily efficiencies are A = 4, B = 3, C = 2. In the first 4 days all three do 4*9 = 36 units, and in the last 2 days C alone does 2*2 = 4 units. The remaining 20 units are done by B and C together in 20/5 = 4 days, giving 4 + 4 + 2 = 10 days total.",
-  },
-  {
-    id: 5,
-    category: "Arithmetic",
-    topic: "Profit, Loss & Discount",
-    questionType: "MCQ",
-    question: "A merchant marks an article 50% above its cost price and gives two successive discounts of 20% and 10%. If the net profit earned is Rs. 120, what is the cost price (in Rs.) of the article?",
-    options: ["1200", "1500", "1600", "1800"],
-    answer: 1,
-    explanation: "Let CP = 100k, so MP = 150k. After a 20% discount (120k) and a 10% discount, SP = 108k. Profit = 8k = 120 => k = 15, so CP = 1500.",
-  },
-  {
-    id: 6,
-    category: "Arithmetic",
-    topic: "Averages",
-    questionType: "MCQ",
-    question: "The average weight of 20 students in a group is 50 kg. Two students weighing 58 kg and 64 kg leave, and one new student joins, making the average weight of the remaining 19 students 49 kg. What is the weight (in kg) of the new student?",
-    options: ["49", "53", "57", "61"],
-    answer: 1,
-    explanation: "Initial total weight = 20 * 50 = 1000 kg. After two students (total 122 kg) leave, weight is 878 kg. New total for 19 students = 19 * 49 = 931 kg, so the new student weighs 931 - 878 = 53 kg.",
-  },
-  {
-    id: 7,
-    category: "Arithmetic",
-    topic: "Boats & Streams",
-    questionType: "MCQ",
-    question: "A boat travels 24 km upstream and 24 km downstream in 5 hours. On another day with the same stream speed, it travels 40 km upstream and 36 km downstream in 8 hours. What is the speed (in km/h) of the boat in still water?",
-    options: ["8", "10", "12", "14"],
-    answer: 1,
-    explanation: "Let upstream speed be u and downstream speed be d. Then 24/u + 24/d = 5 and 40/u + 36/d = 8. Dividing the second by 2 gives 20/u + 18/d = 4; solving with the first yields u = 8 km/h and d = 12 km/h, so still-water speed = (8 + 12)/2 = 10 km/h.",
-  },
-  {
-    id: 8,
-    category: "Algebra",
-    topic: "Quadratic Equations",
-    questionType: "TITA",
-    question: "If a and b are the roots of x^2 - 5x + 3 = 0, what is the value of (a^3 + b^3 - 15)?",
-    options: ["55", "65", "75", "85"],
-    answer: 1,
-    titaAnswer: "65",
-    explanation: "Here a + b = 5 and ab = 3. Using a^3 + b^3 = (a + b)^3 - 3ab(a + b), we get 125 - 3*3*5 = 80. Subtracting 15 gives 65.",
-  },
-  {
-    id: 9,
     category: "Algebra",
     topic: "Progressions & Series",
     questionType: "MCQ",
-    question: "In an arithmetic progression, the 4th term is 11 and the 10th term is 29. What is the sum of the first 12 terms of this progression?",
-    options: ["198", "210", "222", "234"],
-    answer: 2,
-    explanation: "Subtracting a + 3d = 11 from a + 9d = 29 gives 6d = 18 => d = 3 and a = 2. Sum of first 12 terms = (12/2)*(2*2 + 11*3) = 6 * 37 = 222.",
+    question: "The sum of the first n terms of an arithmetic progression is S_n = 3n^2 + 5n. Which term of this progression is equal to 122?",
+    options: ["19th", "20th", "21st", "22nd"],
+    answer: 1,
+    explanation: "T_n = S_n - S_{n-1} = (3n^2 + 5n) - [3(n-1)^2 + 5(n-1)] = 6n + 2. Setting 6n + 2 = 122 gives 6n = 120 => n = 20."
   },
+  // [MODERATE 5/8]
   {
-    id: 10,
+    id: 5,
     category: "Algebra",
     topic: "Inequalities & Modulus",
-    questionType: "MCQ",
-    question: "How many integer values of x satisfy the inequality |2x - 5| < 9?",
-    options: ["7", "8", "9", "10"],
-    answer: 1,
-    explanation: "|2x - 5| < 9 means -9 < 2x - 5 < 9 => -4 < 2x < 14 => -2 < x < 7. The integers in this range are -1, 0, 1, 2, 3, 4, 5, 6, which is 8 values.",
-  },
-  {
-    id: 11,
-    category: "Algebra",
-    topic: "Logarithms",
     questionType: "TITA",
-    question: "If log_2(x) + log_4(x) + log_8(x) = 11 for x > 0, find the value of x.",
-    options: ["32", "64", "128", "256"],
-    answer: 1,
-    titaAnswer: "64",
-    explanation: "Converting to base 2: log_2(x) + (1/2)log_2(x) + (1/3)log_2(x) = (11/6)log_2(x) = 11. Thus log_2(x) = 6, giving x = 2^6 = 64.",
-  },
-  {
-    id: 12,
-    category: "Algebra",
-    topic: "Functions",
-    questionType: "MCQ",
-    question: "A function f satisfies f(2x + 1) = 4x^2 + 8x + 7 for all real x. What is the value of f(5)?",
-    options: ["27", "33", "39", "45"],
+    question: "How many integer values of x satisfy |x - 2| + |x - 7| <= 7?",
+    options: ["6", "7", "8", "9"],
     answer: 2,
-    explanation: "Setting 2x + 1 = 5 gives x = 2. Substituting x = 2 into 4x^2 + 8x + 7 gives 4(4) + 8(2) + 7 = 16 + 16 + 7 = 39.",
+    titaAnswer: "8",
+    explanation: "Minimum value of |x - 2| + |x - 7| is 5 on [2, 7]. For x > 7, (x - 2) + (x - 7) <= 7 => 2x <= 16 => x <= 8. By symmetry, x >= 1. Integers in [1, 8] are 1, 2, 3, 4, 5, 6, 7, 8 (8 integers)."
   },
+  // [MODERATE 6/8]
   {
-    id: 13,
-    category: "Number System",
-    topic: "Remainders",
-    questionType: "TITA",
-    question: "What is the remainder when 3^40 is divided by 11?",
-    options: ["1", "3", "4", "9"],
-    answer: 0,
-    titaAnswer: "1",
-    explanation: "By Fermat's Little Theorem, since 11 is prime and gcd(3, 11) = 1, 3^10 leaves remainder 1 when divided by 11. Hence 3^40 = (3^10)^4 leaves remainder 1.",
-  },
-  {
-    id: 14,
-    category: "Number System",
-    topic: "Factors & Divisibility",
-    questionType: "MCQ",
-    question: "How many distinct positive factors does the number 720 have?",
-    options: ["24", "28", "30", "36"],
-    answer: 2,
-    explanation: "Prime factorization of 720 is 2^4 * 3^2 * 5^1. Total positive factors = (4 + 1)(2 + 1)(1 + 1) = 5 * 3 * 2 = 30.",
-  },
-  {
-    id: 15,
-    category: "Number System",
-    topic: "LCM & HCF",
-    questionType: "MCQ",
-    question: "The LCM of two positive integers is 180 and their HCF is 6. If one of the numbers is 36, what is the other number?",
-    options: ["24", "30", "36", "45"],
-    answer: 1,
-    explanation: "Using the property that LCM * HCF equals the product of the two numbers: 180 * 6 = 36 * other => other = 1080 / 36 = 30.",
-  },
-  {
-    id: 16,
-    category: "Number System",
-    topic: "Unit Digit",
-    questionType: "TITA",
-    question: "What is the unit digit of (7^83 + 3^57)?",
-    options: ["0", "2", "6", "8"],
-    answer: 2,
-    titaAnswer: "6",
-    explanation: "Powers of 7 cycle every 4 terms (7, 9, 3, 1); 83 mod 4 = 3 gives unit digit 3. Powers of 3 cycle every 4 terms (3, 9, 7, 1); 57 mod 4 = 1 gives unit digit 3. Sum has unit digit 3 + 3 = 6.",
-  },
-  {
-    id: 17,
+    id: 6,
     category: "Geometry",
     topic: "Triangles & Similarity",
     questionType: "MCQ",
-    question: "In triangle ABC, line segment DE is parallel to BC with D on AB and E on AC. If AD : DB = 3 : 2 and the area of triangle ADE is 27 sq cm, what is the area (in sq cm) of quadrilateral DBCE?",
-    options: ["36", "45", "48", "75"],
-    answer: 2,
-    explanation: "Since DE is parallel to BC, triangle ADE is similar to triangle ABC with side ratio AD/AB = 3/5. Area ratio is (3/5)^2 = 9/25, so Area(ABC) = 27 * (25/9) = 75 sq cm, and Area(DBCE) = 75 - 27 = 48 sq cm.",
+    question: "In triangle ABC, internal angle bisector AD meets BC at D. If AB = 12 cm, AC = 18 cm, and BC = 20 cm, what is the length (in cm) of BD?",
+    options: ["6", "8", "10", "12"],
+    answer: 1,
+    explanation: "By the Angle Bisector Theorem, BD / DC = AB / AC = 12 / 18 = 2 / 3. Since BD + DC = 20, BD = (2/5) * 20 = 8 cm."
   },
+  // [MODERATE 7/8]
   {
-    id: 18,
+    id: 7,
     category: "Geometry",
     topic: "Circles & Chords",
     questionType: "TITA",
-    question: "In a circle of radius 13 cm, two parallel chords on opposite sides of the center have lengths 10 cm and 24 cm. What is the distance (in cm) between the two chords?",
-    options: ["7", "12", "17", "19"],
+    question: "Two chords AB and CD of a circle intersect internally at point P. If AP = 6 cm, PB = 8 cm, and CP = 4 cm, what is the length (in cm) of chord CD?",
+    options: ["12", "14", "16", "18"],
     answer: 2,
-    titaAnswer: "17",
-    explanation: "Perpendicular distance from center to chord of length 10 cm is sqrt(13^2 - 5^2) = 12 cm, and to chord of length 24 cm is sqrt(13^2 - 12^2) = 5 cm. Since they lie on opposite sides of the center, distance between them = 12 + 5 = 17 cm.",
+    titaAnswer: "16",
+    explanation: "By the Intersecting Chords Theorem, AP * PB = CP * PD => 6 * 8 = 4 * PD => PD = 12 cm. Total length CD = CP + PD = 4 + 12 = 16 cm."
   },
+  // [MODERATE 8/8]
   {
-    id: 19,
+    id: 8,
+    category: "Number System",
+    topic: "Divisibility & Digits",
+    questionType: "MCQ",
+    question: "If the seven-digit number 54x29y2 is divisible by 72, what is the maximum possible value of (2x + 3y)?",
+    options: ["31", "34", "37", "40"],
+    answer: 2,
+    explanation: "Divisibility by 8 requires 9y2 to be divisible by 8, which holds for y = 1, 5, or 9. Choosing y = 9 to maximize (2x + 3y), divisibility by 9 requires 5 + 4 + x + 2 + 9 + 9 + 2 = 31 + x to be divisible by 9, giving x = 5. Hence 2(5) + 3(9) = 37."
+  },
+  // [MODERATE-DIFFICULT 1/6]
+  {
+    id: 9,
+    category: "Arithmetic",
+    topic: "Mixtures & Replacement",
+    questionType: "MCQ",
+    question: "A container holds 60 litres of a milk-water mixture in the ratio 3 : 2. First, 15 litres of the mixture is removed and replaced with pure water. Next, 12 litres of the new mixture is removed and replaced with pure milk. What is the final ratio of milk to water?",
+    options: ["11 : 14", "13 : 12", "14 : 11", "27 : 23"],
+    answer: 2,
+    explanation: "Initially milk = 36 L and water = 24 L. Removing 15 L (one-fourth) leaves 27 L milk and 18 L water; adding 15 L water gives 27 L milk and 33 L water. Removing 12 L (one-fifth) leaves 21.6 L milk and 26.4 L water; adding 12 L milk gives 33.6 L milk and 26.4 L water, so milk : water = 33.6 : 26.4 = 14 : 11."
+  },
+  // [MODERATE-DIFFICULT 2/6]
+  {
+    id: 10,
+    category: "Arithmetic",
+    topic: "Time, Speed & Distance",
+    questionType: "TITA",
+    question: "A man rows 30 km upstream and 44 km downstream in 10 hours. In another trip, he rows 40 km upstream and 55 km downstream in 13 hours. Find the speed (in km/h) of the boat in still water.",
+    options: ["6", "8", "10", "12"],
+    answer: 1,
+    titaAnswer: "8",
+    explanation: "Let upstream speed = u and downstream speed = d. Solving 30/u + 44/d = 10 and 40/u + 55/d = 13 gives 1/u = 1/5 (u = 5 km/h) and 1/d = 1/11 (d = 11 km/h). Still-water speed = (5 + 11)/2 = 8 km/h."
+  },
+  // [MODERATE-DIFFICULT 3/6]
+  {
+    id: 11,
+    category: "Algebra",
+    topic: "Quadratic Equations & Roots",
+    questionType: "MCQ",
+    question: "If alpha and beta are the roots of x^2 - 5x + 2 = 0, what is the value of (alpha^4 + beta^4)?",
+    options: ["417", "425", "433", "441"],
+    answer: 2,
+    explanation: "Here alpha + beta = 5 and alpha*beta = 2, so alpha^2 + beta^2 = 25 - 4 = 21. Squaring again gives alpha^4 + beta^4 = 21^2 - 2*(2^2) = 441 - 8 = 433."
+  },
+  // [MODERATE-DIFFICULT 4/6]
+  {
+    id: 12,
     category: "Geometry",
     topic: "Mensuration 3D",
     questionType: "MCQ",
-    question: "A solid metallic cone of base radius 6 cm and height 12 cm is melted and recast into solid spheres each of radius 3 cm. How many complete spheres can be formed?",
-    options: ["2", "3", "4", "6"],
+    question: "A solid metallic sphere of radius 6 cm is melted and drawn into a uniform cylindrical wire of diameter 4 mm. What is the length (in metres) of the wire?",
+    options: ["36", "54", "72", "90"],
     answer: 2,
-    explanation: "Volume of the cone = (1/3) * pi * 6^2 * 12 = 144*pi cubic cm. Volume of each sphere = (4/3) * pi * 3^3 = 36*pi cubic cm. Number of spheres = 144*pi / 36*pi = 4.",
+    explanation: "Sphere volume = (4/3) * pi * 6^3 = 288*pi cm^3. Wire radius = 2 mm = 0.2 cm, cross-section area = pi * (0.2)^2 = 0.04*pi cm^2. Length = 288*pi / (0.04*pi) = 7200 cm = 72 metres."
   },
+  // [MODERATE-DIFFICULT 5/6]
   {
-    id: 20,
-    category: "Geometry",
-    topic: "Polygons",
+    id: 13,
+    category: "Number System",
+    topic: "Factorials & Highest Power",
     questionType: "TITA",
-    question: "Each interior angle of a regular polygon measures 150 degrees. How many sides does the polygon have?",
-    options: ["8", "10", "12", "15"],
+    question: "What is the highest power of 12 that divides 100! completely?",
+    options: ["44", "46", "48", "50"],
     answer: 2,
-    titaAnswer: "12",
-    explanation: "Each exterior angle of the regular polygon is 180 - 150 = 30 degrees. Since the sum of exterior angles is always 360 degrees, the number of sides is 360 / 30 = 12.",
+    titaAnswer: "48",
+    explanation: "12 = 2^2 * 3. Exponent of 3 in 100! = floor(100/3) + floor(100/9) + floor(100/27) + floor(100/81) = 33 + 11 + 3 + 1 = 48. Exponent of 2 in 100! = 50 + 25 + 12 + 6 + 3 + 1 = 97, giving floor(97/2) = 48 powers of 4. Thus highest power of 12 is min(48, 48) = 48."
   },
+  // [MODERATE-DIFFICULT 6/6]
   {
-    id: 21,
+    id: 14,
     category: "Modern Mathematics",
     topic: "Permutations & Combinations",
     questionType: "MCQ",
-    question: "In how many ways can a committee of 4 members be selected from 6 men and 5 women so that it includes at least 2 women?",
-    options: ["165", "210", "215", "230"],
-    answer: 2,
-    explanation: "Valid combinations of (women, men) are (2, 2), (3, 1), and (4, 0): C(5,2)*C(6,2) + C(5,3)*C(6,1) + C(5,4)*C(6,0) = 10*15 + 10*6 + 5*1 = 150 + 60 + 5 = 215.",
+    question: "How many 4-digit even numbers greater than 4,000 can be formed using the digits 1, 2, 3, 4, 5, 6 without repetition?",
+    options: ["72", "84", "96", "108"],
+    answer: 1,
+    explanation: "Thousands digit can be 4, 5, or 6. Case 1: Thousands digit is 4 or 6 (2 choices) -> units digit must be from remaining {2, 4, 6} (2 choices) -> middle two digits in 4*3 = 12 ways => 2 * 2 * 12 = 48. Case 2: Thousands digit is 5 (1 choice) -> units digit in {2, 4, 6} (3 choices) -> middle two in 4*3 = 12 ways => 1 * 3 * 12 = 36. Total = 48 + 36 = 84."
   },
+  // [DIFFICULT 1/5]
+  {
+    id: 15,
+    category: "Arithmetic",
+    topic: "Relative Motion & Meetings",
+    questionType: "TITA",
+    question: "Two ferries start simultaneously from opposite banks of a 1,200 m wide river at constant speeds. They first meet 480 m from Bank A, continue to the opposite banks, turn around without delay, and meet a second time. How many metres from Bank B do they meet the second time?",
+    options: ["240", "360", "480", "720"],
+    answer: 0,
+    titaAnswer: "240",
+    explanation: "At the first meeting, Ferry A covers 480 m and Ferry B covers 720 m, so speed ratio A : B = 2 : 3. By the second meeting, combined distance is 3 * 1200 = 3600 m; Ferry B travels (3/5)*3600 = 2160 m = 1200 + 960 m, which is 1200 - 960 = 240 m from Bank B."
+  },
+  // [DIFFICULT 2/5]
+  {
+    id: 16,
+    category: "Arithmetic",
+    topic: "Time & Work (Alternating Efficiency)",
+    questionType: "MCQ",
+    question: "Working alone, A can complete a task in 16 days and B in 24 days. They work on alternate days starting with B on Day 1. On which day will the task be completed?",
+    options: ["19th day", "20th day", "21st day", "22nd day"],
+    answer: 1,
+    explanation: "Total work = 48 units; A = 3 units/day, B = 2 units/day. In each 2-day cycle (B then A), 2 + 3 = 5 units are done. After 9 cycles (18 days), 45 units are done. On Day 19, B does 2 units (47 total). On Day 20, A finishes the remaining 1 unit, completing the task on the 20th day."
+  },
+  // [DIFFICULT 3/5]
+  {
+    id: 17,
+    category: "Algebra",
+    topic: "Logarithms & Equations",
+    questionType: "TITA",
+    question: "Find the product of all positive real roots x of (log_3(x))^2 - 4*log_3(x) + 3 = 0.",
+    options: ["27", "54", "81", "243"],
+    answer: 2,
+    titaAnswer: "81",
+    explanation: "Let y = log_3(x). Then y^2 - 4y + 3 = 0 => (y - 1)(y - 3) = 0, giving y = 1 or y = 3. Thus x = 3^1 = 3 and x = 3^3 = 27, so their product is 3 * 27 = 81."
+  },
+  // [DIFFICULT 4/5]
+  {
+    id: 18,
+    category: "Geometry",
+    topic: "Triangles & Inscribed Figures",
+    questionType: "MCQ",
+    question: "In right-angled triangle ABC (angle B = 90 deg), AB = 9 cm and BC = 12 cm. A square is inscribed with one vertex at B and the opposite vertex on hypotenuse AC. What is the side length (in cm) of the square?",
+    options: ["36/7", "48/7", "60/7", "72/7"],
+    answer: 0,
+    explanation: "With B at (0,0), C at (12,0), and A at (0,9), hypotenuse AC has equation x/12 + y/9 = 1. For vertex (s, s) on AC, s/12 + s/9 = 1 => 7s/36 = 1 => s = 36/7 cm."
+  },
+  // [DIFFICULT 5/5]
+  {
+    id: 19,
+    category: "Number System",
+    topic: "Remainders & Chinese Remainder Theorem",
+    questionType: "TITA",
+    question: "What is the smallest positive integer N that leaves a remainder of 2 when divided by 5, a remainder of 3 when divided by 7, and a remainder of 4 when divided by 9?",
+    options: ["157", "158", "313", "317"],
+    answer: 0,
+    titaAnswer: "157",
+    explanation: "Notice N + 3 is divisible by 5 (since 2 + 3 = 5), not by 7 (3 + 3 = 6), wait: check 2N + 1! 2N + 1 = 0 (mod 5), 2N + 1 = 7 = 0 (mod 7), and 2N + 1 = 9 = 0 (mod 9)! Hence 2N + 1 is a multiple of LCM(5, 7, 9) = 315. Smallest positive solution: 2N + 1 = 315 => 2N = 314 => N = 157."
+  },
+  // [VERY DIFFICULT 1/3]
+  {
+    id: 20,
+    category: "Arithmetic",
+    topic: "Races & Circular Tracks",
+    questionType: "MCQ",
+    question: "Two runners P and Q start simultaneously from the same point on a 600 m circular track and run in opposite directions with speeds 7 m/s and 5 m/s respectively. Every time they meet, they exchange speeds and reverse their directions. How many seconds after the start will they meet for the third time?",
+    options: ["100", "125", "150", "175"],
+    answer: 2,
+    explanation: "Combined relative speed is always 7 + 5 = 12 m/s regardless of speed exchange, and each meeting occurs after covering 600 m together in opposite directions. Time per meeting = 600 / 12 = 50 s, so the third meeting occurs at 3 * 50 = 150 seconds."
+  },
+  // [VERY DIFFICULT 2/3]
+  {
+    id: 21,
+    category: "Algebra",
+    topic: "Functions & Maxima/Minima",
+    questionType: "TITA",
+    question: "For real x, find the minimum value of sqrt(x^2 + 4) + sqrt((12 - x)^2 + 9).",
+    options: ["12", "13", "15", "17"],
+    answer: 1,
+    titaAnswer: "13",
+    explanation: "Interpret the sum as distance from P(x, 0) on the x-axis to A(0, 2) and B(12, 3). Reflecting B(12, 3) across the x-axis to B'(12, -3) gives minimum distance AB' = sqrt(12^2 + (-3 - 2)^2) = sqrt(144 + 25) = 13."
+  },
+  // [VERY DIFFICULT 3/3]
   {
     id: 22,
     category: "Modern Mathematics",
-    topic: "Set Theory",
+    topic: "Combinatorics & Derangements",
     questionType: "MCQ",
-    question: "In a group of 120 students, 70 like Tea, 60 like Coffee, and 25 like neither. How many students like both Tea and Coffee?",
-    options: ["25", "30", "35", "40"],
-    answer: 2,
-    explanation: "Students liking at least one drink = 120 - 25 = 95. Using n(T union C) = n(T) + n(C) - n(T intersection C), both = 70 + 60 - 95 = 35.",
-  },
+    question: "Five distinct letters are placed at random into five addressed envelopes. What is the probability that exactly two letters are placed in their correct envelopes?",
+    options: ["1/6", "1/4", "1/3", "3/8"],
+    answer: 0,
+    explanation: "Choose 2 letters to be placed correctly in C(5, 2) = 10 ways, and derange the remaining 3 letters in D_3 = 2 ways. Favorable outcomes = 10 * 2 = 20 out of 5! = 120, giving probability 20 / 120 = 1/6."
+  }
 ];
 
 function formatTime(seconds: number) {

@@ -654,6 +654,9 @@ function getDifficultyGuidelines(difficulty: string): string {
   if (d.includes("foundation") || d === "easy") {
     return "CAT Moderate-Warmup (never trivial): requires at least 2-3 linked deductions, ratio/constraint tracking, and non-obvious trap options.";
   }
+  if (d.includes("moderate-difficult") || d.includes("moderate difficult")) {
+    return "CAT Moderate-Difficult: Multi-step reasoning requiring 2 linked equations, case-splitting, or non-obvious substitution. Reject single-formula or direct textbook problems.";
+  }
   if (d.includes("intermediate")) {
     return "CAT Moderate-High (95+ percentile): 3-4 analytical steps combining two conditions, boundary cases, or casework—no direct formula plug-ins.";
   }
@@ -1027,15 +1030,7 @@ export async function POST(request: Request) {
             ].filter((b) => b.count > 0);
 
       const bandSchedule22: Array<{ section: string; bandDifficulty: string }> = [
-        // 2 Easy
-        { section: "Arithmetic", bandDifficulty: "Foundation (Easy)" },
-        { section: "Number System", bandDifficulty: "Foundation (Easy)" },
-        // 4 Easy-Moderate
-        { section: "Arithmetic", bandDifficulty: "Easy-Moderate" },
-        { section: "Arithmetic", bandDifficulty: "Easy-Moderate" },
-        { section: "Algebra", bandDifficulty: "Easy-Moderate" },
-        { section: "Geometry", bandDifficulty: "Easy-Moderate" },
-        // 8 Moderate
+        // 8 Moderate (3 Arithmetic, 2 Algebra, 2 Geometry, 1 Number System)
         { section: "Arithmetic", bandDifficulty: "Intermediate (Moderate)" },
         { section: "Arithmetic", bandDifficulty: "Intermediate (Moderate)" },
         { section: "Arithmetic", bandDifficulty: "Intermediate (Moderate)" },
@@ -1043,15 +1038,22 @@ export async function POST(request: Request) {
         { section: "Algebra", bandDifficulty: "Intermediate (Moderate)" },
         { section: "Geometry", bandDifficulty: "Intermediate (Moderate)" },
         { section: "Geometry", bandDifficulty: "Intermediate (Moderate)" },
-        { section: "Modern Mathematics", bandDifficulty: "Intermediate (Moderate)" },
-        // 6 Difficult
+        { section: "Number System", bandDifficulty: "Intermediate (Moderate)" },
+        // 6 Moderate-Difficult (2 Arithmetic, 1 Algebra, 1 Geometry, 1 Number System, 1 Modern Mathematics)
+        { section: "Arithmetic", bandDifficulty: "Moderate-Difficult" },
+        { section: "Arithmetic", bandDifficulty: "Moderate-Difficult" },
+        { section: "Algebra", bandDifficulty: "Moderate-Difficult" },
+        { section: "Geometry", bandDifficulty: "Moderate-Difficult" },
+        { section: "Number System", bandDifficulty: "Moderate-Difficult" },
+        { section: "Modern Mathematics", bandDifficulty: "Moderate-Difficult" },
+        // 5 Difficult (2 Arithmetic, 1 Algebra, 1 Geometry, 1 Number System)
         { section: "Arithmetic", bandDifficulty: "Hard (Difficult)" },
         { section: "Arithmetic", bandDifficulty: "Hard (Difficult)" },
         { section: "Algebra", bandDifficulty: "Hard (Difficult)" },
         { section: "Geometry", bandDifficulty: "Hard (Difficult)" },
         { section: "Number System", bandDifficulty: "Hard (Difficult)" },
-        { section: "Modern Mathematics", bandDifficulty: "Hard (Difficult)" },
-        // 2 Very Difficult
+        // 3 Very Difficult (1 Arithmetic, 1 Algebra, 1 Modern Mathematics)
+        { section: "Arithmetic", bandDifficulty: "Advanced (Very Difficult)" },
         { section: "Algebra", bandDifficulty: "Advanced (Very Difficult)" },
         { section: "Modern Mathematics", bandDifficulty: "Advanced (Very Difficult)" },
       ];
