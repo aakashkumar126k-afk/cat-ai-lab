@@ -244,7 +244,7 @@ export async function GET(request: Request) {
 
   if (mode === "fetch") {
     const practice = (searchParams.get("practice") || "").toLowerCase();
-    const count = Math.min(22, Math.max(1, Number(searchParams.get("count") || 5)));
+    const count = Math.min(500, Math.max(1, Number(searchParams.get("count") || 5)));
     const excludeRaw = searchParams.get("exclude") || "";
     const excluded = new Set(
       excludeRaw.split(/\|\||,/)
