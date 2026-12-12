@@ -48,12 +48,12 @@ type BankStats = {
 };
 
 const categories = [
-  { name: "Arithmetic", topics: "Percentages, Profit & Loss, Time & Work", icon: "âž—" },
-  { name: "Algebra", topics: "Equations, Inequalities, Functions", icon: "ðŸ“" },
+  { name: "Arithmetic", topics: "Percentages, Profit & Loss, Time & Work", icon: "➕" },
+  { name: "Algebra", topics: "Equations, Inequalities, Functions", icon: "📐" },
   { name: "Number System", topics: "Divisibility, Remainders, Factors", icon: "ðŸ”¢" },
   { name: "Modern Mathematics", topics: "P&C, Probability, Set Theory", icon: "ðŸ§®" },
-  { name: "Geometry", topics: "Triangles, Circles, Mensuration", icon: "ðŸ“" },
-  { name: "Full Quant", topics: "Practice from all Quant topics", icon: "ðŸŽ¯" },
+  { name: "Geometry", topics: "Triangles, Circles, Mensuration", icon: "📏" },
+  { name: "Full Quant", topics: "Practice from all Quant topics", icon: "🎯" },
 ];
 
 const chaptersByCategory: Record<string, string[]> = {
@@ -545,7 +545,7 @@ function CatCalculator({ onClose }: { onClose: () => void }) {
             onClick={backspace}
             className="col-span-2 rounded bg-red-100 py-2 text-red-700 hover:bg-red-200"
           >
-            â† Backspace
+            ← Backspace
           </button>
           <button
             onClick={clearAll}
@@ -1600,7 +1600,7 @@ export default function Home() {
                     value: history[0]?.predictedPercentile || "Take 1st Mock",
                     icon: "ðŸ“ˆ",
                   },
-                  { label: "Tests Completed", value: String(history.length), icon: "ðŸŽ¯" },
+                  { label: "Tests Completed", value: String(history.length), icon: "🎯" },
                   { label: "Saved Mistakes", value: String(mistakes.length), icon: "ðŸ“Œ" },
                 ].map((stat) => (
                   <div
@@ -1687,7 +1687,7 @@ export default function Home() {
                     onClick={() => setShowChapters(false)}
                     className="mb-5 text-sm font-semibold text-blue-600"
                   >
-                    â† Back to Modules
+                    ← Back to Modules
                   </button>
 
                   <h2 className="text-2xl font-black">{selected} Chapters</h2>
@@ -1705,7 +1705,7 @@ export default function Home() {
                         className="w-full rounded-2xl border-2 border-blue-300 bg-blue-50 p-5 text-left transition hover:border-blue-500 hover:shadow-md"
                       >
                         <p className="text-lg font-black text-blue-900">
-                          ðŸŽ¯ Full {selected} Practice
+                          🎯 Full {selected} Practice
                         </p>
                         <p className="mt-2 text-sm text-slate-600">
                           Practise mixed MCQ + TITA questions from {selected}.
@@ -1747,7 +1747,7 @@ export default function Home() {
                     }}
                     className="mb-6 text-sm font-semibold text-blue-600"
                   >
-                    â† Back
+                    ← Back
                   </button>
 
                   <p className="text-xs font-bold uppercase tracking-wider text-blue-600">
@@ -2128,7 +2128,7 @@ export default function Home() {
                               onClick={backspaceTita}
                               className="col-span-2 rounded-lg bg-amber-100 py-2 text-xs font-bold text-amber-900 hover:bg-amber-200"
                             >
-                              â† Backspace
+                              ← Backspace
                             </button>
                             <button
                               type="button"
@@ -2228,7 +2228,7 @@ export default function Home() {
                         onClick={() => setCurrentIndex((prev) => prev - 1)}
                         className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold disabled:opacity-40"
                       >
-                        â† Previous
+                        ← Previous
                       </button>
 
                       <button
@@ -2407,7 +2407,7 @@ export default function Home() {
                       {percentileInsight.scaled66} / 66
                     </p>
                     <p className="mt-2 text-xs font-semibold text-amber-300">
-                      ðŸŽ¯ {percentileInsight.nextMilestone}
+                      🎯 {percentileInsight.nextMilestone}
                     </p>
                   </div>
                 </div>
