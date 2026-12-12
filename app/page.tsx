@@ -1,5 +1,6 @@
 "use client";
 
+import { BookVaultPanel, PhysicalMockPanel, useAutoLogMockToSheet } from "@/components/CatLabExtensions";
 import VarcStudio from "../components/VarcStudio";
 
 import { useEffect, useMemo, useState } from "react";
@@ -790,7 +791,7 @@ function CatCalculator({ onClose }: { onClose: () => void }) {
 }
 
 export default function Home() {
-  const [activeLab, setActiveLab] = useState<"quant" | "varc">("quant");
+  const [activeLab, setActiveLab] = useState<"quant" | "varc" | "book-vault" | "physical-mock">("quant");
   const [activeNav, setActiveNav] = useState<"dashboard" | "performance" | "mistakes">("dashboard");
   const [selected, setSelected] = useState("Arithmetic");
   const [showChapters, setShowChapters] = useState(false);
@@ -1573,7 +1574,31 @@ export default function Home() {
             >
               VARC Reading &amp; RC Studio
             </button>
+            <button
+              type="button"
+              onClick={() => setActiveLab("book-vault")}
+              className={
+                activeLab === "book-vault"
+                  ? "rounded-lg bg-amber-600 px-4 py-1.5 text-xs font-extrabold text-white"
+                  : "rounded-lg px-4 py-1.5 text-xs font-extrabold text-slate-600"
+              }
+            >
+              Book Vault (QA + LRDI)
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveLab("physical-mock")}
+              className={
+                activeLab === "physical-mock"
+                  ? "rounded-lg bg-emerald-600 px-4 py-1.5 text-xs font-extrabold text-white"
+                  : "rounded-lg px-4 py-1.5 text-xs font-extrabold text-slate-600"
+              }
+            >
+              Physical Mock (40m/Sec)
+            </button>
           </div>
+      {activeLab === "book-vault" && <div className="mx-auto max-w-6xl px-4 py-6"><BookVaultPanel /></div>}
+      {activeLab === "physical-mock" && <div className="mx-auto max-w-6xl px-4 py-6"><PhysicalMockPanel /></div>}
         </div>
       </div>
       {activeLab === "varc" ? (
