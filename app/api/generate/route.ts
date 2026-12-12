@@ -903,7 +903,10 @@ async function generateExactTopicQuestions(
     for (const candidate of batch.questions) {
       if (verified.length >= targetCount) break;
 
-      const normText = candidate.question.toLowerCase().slice(0, 80);
+      const normText = candidate.question
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
       if (seenQuestions.has(normText)) continue;
 
       if (!isValidQuestion(candidate)) continue;
