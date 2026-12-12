@@ -489,7 +489,7 @@ function CatCalculator({ onClose }: { onClose: () => void }) {
           onClick={onClose}
           className="rounded bg-red-500 px-2 py-0.5 text-xs font-bold text-white hover:bg-red-600"
         >
-          âœ•
+          ◉•
         </button>
       </div>
 
@@ -1233,7 +1233,7 @@ export default function Home() {
         year: "numeric",
       }),
       practiceName: isFullMockMode
-        ? "ðŸ† Full CAT QA Sectional Mock (22 Qs · 40m)"
+        ? "📊 Full CAT QA Sectional Mock (22 Qs · 40m)"
         : selectedPractice,
       isFullMock: isFullMockMode,
       score: catScore,
@@ -1388,7 +1388,7 @@ export default function Home() {
               disabled={isGenerating}
               className="w-full rounded-xl border border-amber-400/40 bg-amber-500/15 px-4 py-3 text-left font-bold text-amber-300 transition hover:bg-amber-500/25 disabled:opacity-50"
             >
-              ðŸ† &nbsp; 22Q CAT QA Mock
+              📊 &nbsp; 22Q CAT QA Mock
             </button>
             <button
               onClick={() => {
@@ -1401,7 +1401,7 @@ export default function Home() {
                   : "text-slate-300 hover:bg-slate-800"
               }`}
             >
-              â–¤ &nbsp; My Performance
+              ◉ &nbsp; My Performance
             </button>
             <button
               onClick={() => {
@@ -1456,7 +1456,7 @@ export default function Home() {
               disabled={isGenerating}
               className="rounded-xl bg-amber-500 px-4 py-2 text-sm font-bold text-slate-950"
             >
-              ðŸ† 22Q Mock
+              📊 22Q Mock
             </button>
             <button
               onClick={() => {
@@ -1578,7 +1578,7 @@ export default function Home() {
                       ? "â³ Building 22-Question CAT Mock..."
                       : bankStats.total >= 22
                         ? "⚡ Instant Full CAT QA Mock (22 Qs · 40m)"
-                        : "ðŸ† Start Full CAT QA Mock (22 Qs · 40m)"}
+                        : "📊 Start Full CAT QA Mock (22 Qs · 40m)"}
                   </button>
                   <button
                     onClick={() =>
@@ -1598,10 +1598,10 @@ export default function Home() {
                   {
                     label: "Latest Predicted %ile",
                     value: history[0]?.predictedPercentile || "Take 1st Mock",
-                    icon: "ðŸ“ˆ",
+                    icon: "📈",
                   },
                   { label: "Tests Completed", value: String(history.length), icon: "🎯" },
-                  { label: "Saved Mistakes", value: String(mistakes.length), icon: "ðŸ“Œ" },
+                  { label: "Saved Mistakes", value: String(mistakes.length), icon: "📊" },
                 ].map((stat) => (
                   <div
                     key={stat.label}
@@ -1825,7 +1825,7 @@ export default function Home() {
                         className="w-full rounded-xl border border-slate-300 bg-white p-3"
                       >
                         <option value="ai">⚡ Verified Vault + AI Generator</option>
-                        <option value="bank">ðŸ“š Offline Sample Bank</option>
+                        <option value="bank">📊 Offline Sample Bank</option>
                       </select>
                     </div>
                   </div>
@@ -1843,7 +1843,7 @@ export default function Home() {
                     className="mt-8 w-full rounded-xl bg-blue-600 px-6 py-4 font-bold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-400"
                   >
                     {isGenerating
-                      ? "âœ¨ Generating & verifying CAT questions..."
+                      ? "◉ Generating & verifying CAT questions..."
                       : "Start Test →"}
                   </button>
                 </div>
@@ -1961,7 +1961,7 @@ export default function Home() {
                           onClick={() => removeMistake(m.id)}
                           className="text-xs font-semibold text-slate-400 hover:text-red-600"
                         >
-                          Mark Revised âœ“
+                          Mark Revised ◉“
                         </button>
                       </div>
                       <p className="mt-4 font-semibold leading-relaxed">{m.question}</p>
