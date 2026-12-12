@@ -648,7 +648,10 @@ async function generateRawBatch(
 function getDifficultyGuidelines(difficulty: string): string {
   const d = difficulty.toLowerCase();
 
-  if (d.includes("foundation")) {
+  if (d.includes("easy-moderate") || d.includes("easy moderate")) {
+    return "CAT Easy-Moderate: 2-step problem with unit/condition care and one subtle trap—still slightly above basic formula recall.";
+  }
+  if (d.includes("foundation") || d === "easy") {
     return "CAT Moderate-Warmup (never trivial): requires at least 2-3 linked deductions, ratio/constraint tracking, and non-obvious trap options.";
   }
   if (d.includes("intermediate")) {
@@ -1023,11 +1026,64 @@ export async function POST(request: Request) {
               },
             ].filter((b) => b.count > 0);
 
-      const results = await Promise.all(
-        blueprint.map((b) =>
-          generateExactTopicQuestions(b.section, difficulty, b.count)
-        )
-      );
+      const bandSchedule22: Array<{ section: string; bandDifficulty: string }> = [
+        // 2 Easy
+        { section: "Arithmetic", bandDifficulty: "Foundation (Easy)" },
+        { section: "Number System", bandDifficulty: "Foundation (Easy)" },
+        // 4 Easy-Moderate
+        { section: "Arithmetic", bandDifficulty: "Easy-Moderate" },
+        { section: "Arithmetic", bandDifficulty: "Easy-Moderate" },
+        { section: "Algebra", bandDifficulty: "Easy-Moderate" },
+        { section: "Geometry", bandDifficulty: "Easy-Moderate" },
+        // 8 Moderate
+        { section: "Arithmetic", bandDifficulty: "Intermediate (Moderate)" },
+        { section: "Arithmetic", bandDifficulty: "Intermediate (Moderate)" },
+        { section: "Arithmetic", bandDifficulty: "Intermediate (Moderate)" },
+        { section: "Algebra", bandDifficulty: "Intermediate (Moderate)" },
+        { section: "Algebra", bandDifficulty: "Intermediate (Moderate)" },
+        { section: "Geometry", bandDifficulty: "Intermediate (Moderate)" },
+        { section: "Geometry", bandDifficulty: "Intermediate (Moderate)" },
+        { section: "Modern Mathematics", bandDifficulty: "Intermediate (Moderate)" },
+        // 6 Difficult
+        { section: "Arithmetic", bandDifficulty: "Hard (Difficult)" },
+        { section: "Arithmetic", bandDifficulty: "Hard (Difficult)" },
+        { section: "Algebra", bandDifficulty: "Hard (Difficult)" },
+        { section: "Geometry", bandDifficulty: "Hard (Difficult)" },
+        { section: "Number System", bandDifficulty: "Hard (Difficult)" },
+        { section: "Modern Mathematics", bandDifficulty: "Hard (Difficult)" },
+        // 2 Very Difficult
+        { section: "Algebra", bandDifficulty: "Advanced (Very Difficult)" },
+        { section: "Modern Mathematics", bandDifficulty: "Advanced (Very Difficult)" },
+      ];
+
+      const results =
+        requestedCount === 22
+          ? await Promise.all(
+              Object.values(
+                bandSchedule22.reduce<Record<string, { section: string; difficulty: string; count: number }>>(
+                  (acc, item) => {
+                    const key = `${item.section}||${item.bandDifficulty}`;
+                    if (!acc[key]) {
+                      acc[key] = {
+                        section: item.section,
+                        difficulty: item.bandDifficulty,
+                        count: 0,
+                      };
+                    }
+                    acc[key].count += 1;
+                    return acc;
+                  },
+                  {}
+                )
+              ).map((slot) =>
+                generateExactTopicQuestions(slot.section, slot.difficulty, slot.count)
+              )
+            )
+          : await Promise.all(
+              blueprint.map((b) =>
+                generateExactTopicQuestions(b.section, difficulty, b.count)
+              )
+            );
 
       const allQuestions: Question[] = [];
       const allProviders = new Set<string>();
