@@ -472,23 +472,7 @@ function isQuestionAttempted(
   titaAnswers: Record<number, string>
 ): boolean {
   if (q.questionType === "TITA") {
-      async function openVaultInspector() {
-    setVaultInspectorOpen(true);
-    setLoadingVaultList(true);
-    try {
-      const res = await fetch("/api/harvest?mode=fetch&count=500", { cache: "no-store" });
-      if (res.ok) {
-        const data = await res.json();
-        setVaultQuestionsList(Array.isArray(data.questions) ? data.questions : []);
-      }
-    } catch {
-      setVaultQuestionsList([]);
-    } finally {
-      setLoadingVaultList(false);
-    }
-  }
-
-return (titaAnswers[idx] ?? "").trim().length > 0;
+    return ((titaAnswers[idx] ?? "").trim().length > 0);
   }
   return answers[idx] !== undefined;
 }
@@ -804,7 +788,7 @@ function CatCalculator({ onClose }: { onClose: () => void }) {
       </div>
     </div>
   );
-}
+  }
 
 export default function Home() {
   const [activeLab, setActiveLab] = useState<"quant" | "varc" | "book-vault" | "physical-mock">("quant");
