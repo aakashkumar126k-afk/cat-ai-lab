@@ -657,6 +657,12 @@ function getDifficultyGuidelines(difficulty: string): string {
   if (d.includes("moderate-difficult") || d.includes("moderate difficult")) {
     return `CAT Moderate-Difficult: Multi-step reasoning requiring 2 linked equations, case-splitting, or non-obvious substitution. Reject single-formula or direct textbook problems.
 
+    - 
+    - STRICT 9.2+/10 CAT QUALITY & ZERO-DUPLICATION RULES:
+      * NEVER generate two questions in the same 22-question mock using the same starting equation, algebraic seed, or template (e.g., never use x^2 + 1/x^2 = k twice in one test).
+      * Every Difficult and Very Difficult problem MUST fuse at least two concepts (e.g., Quadratic + Number Theory integer roots, Geometry similarity + Circle power-of-a-point, Logarithms + Inequality domain, Arithmetic + AM-GM optimization, or Combinatorics + Multinomial/Case elimination).
+      * Avoid textbook single-theorem questions (like plain AP*PB = CP*PD or plain pipe filling without variable efficiency/leak shifts).
+
     - MANDATORY CAT 99+ PERCENTILE ALGEBRA & QUANT ARCHETYPES (include these styles heavily):
       1. Variable-base logarithms with strict domain traps (e.g., log_{x-a}(x^2 - b) = log_{x-a}(x + c) + 2 where one root violates base > 0, base != 1, or argument > 0).
       2. Nested polynomial & symmetric substitution (e.g., f(x) = (x^2 + px)(x^2 + px + 2) with sqrt(f(x) + 1) = K, or high-power reciprocal identities like x^2 + 1/x^2 = k => x^5 + 1/x^5 or x^7 + 1/x^7).

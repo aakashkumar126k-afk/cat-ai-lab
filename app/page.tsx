@@ -108,7 +108,7 @@ const questionBank: Question[] = [
     options: ["0", "4", "5", "9"],
     answer: 2,
     titaAnswer: "5",
-    explanation: "Domain requires x - 3 > 0 and x - 3 != 1, so x > 3 and x != 4. Equating arguments gives x^2 - 9 = (x - 1)(x - 3)^2. Dividing by (x - 3) != 0 yields x + 3 = x^2 - 4x + 3 => x^2 - 5x = 0, so x = 0 or x = 5. Rejecting x = 0 leaves x = 5 as the only valid solution."
+    explanation: "Domain requires x - 3 > 0 and x - 3 != 1, so x > 3 and x != 4. Equating arguments gives x^2 - 9 = (x - 1)(x - 3)^2. Dividing by (x - 3) != 0 yields x + 3 = x^2 - 4x + 3 => x^2 - 5x = 0, so x = 0 or x = 5. Rejecting x = 0 leaves x = 5."
   },
   // [MODERATE 2/8] - Large Power Digit Sum
   {
@@ -132,9 +132,9 @@ const questionBank: Question[] = [
     options: ["15", "16", "18", "20"],
     answer: 2,
     titaAnswer: "18",
-    explanation: "Since AB = AC, angle ABC = angle ACB = angle AEB. In triangles ABD and AEB, angle BAD = angle EAB (common) and angle ABD = angle AEB, so triangle ABD is similar to triangle AEB. Thus AB / AE = AD / AB => AE = AB^2 / AD = 144 / 8 = 18 cm."
+    explanation: "Since AB = AC, angle ABC = angle ACB = angle AEB. Thus triangle ABD is similar to triangle AEB (common angle BAD and angle ABD = angle AEB). Therefore AB / AE = AD / AB => AE = 144 / 8 = 18 cm."
   },
-  // [MODERATE 4/8] - Mixtures & Two-Stage Replacement
+  // [MODERATE 4/8] - Mixtures & Two-Stage Unequal Replacement
   {
     id: 4,
     category: "Arithmetic",
@@ -157,7 +157,7 @@ const questionBank: Question[] = [
     titaAnswer: "48.75",
     explanation: "Cost of 800 g = Rs. 800. Selling price for 1 kg = 1400 * 0.85 = Rs. 1190. Profit = 390 on 800, which is (390 / 800) * 100 = 48.75%."
   },
-  // [MODERATE 6/8] - Modulus Inequality Integer Count
+  // [MODERATE 6/8] - Piece-wise Modulus Inequality Integer Count
   {
     id: 6,
     category: "Algebra",
@@ -169,17 +169,17 @@ const questionBank: Question[] = [
     titaAnswer: "8",
     explanation: "For x in [2, 7], the sum is 5 <= 7. For x > 7, 2x - 9 <= 7 => x <= 8. By symmetry, x >= 1. The integers in [1, 8] are 1 through 8, giving 8 values."
   },
-  // [MODERATE 7/8] - Intersecting Chords & Power of a Point
+  // [MODERATE 7/8] - Secant-Tangent Power of a Point + Right Triangle
   {
     id: 7,
     category: "Geometry",
-    topic: "Circles & Chords",
+    topic: "Circles & Secants",
     questionType: "TITA",
-    question: "Two chords AB and CD of a circle intersect internally at P. If AP = 6 cm, PB = 8 cm, and CP = 4 cm, find the length (in cm) of chord CD.",
-    options: ["12", "14", "16", "18"],
-    answer: 2,
-    titaAnswer: "16",
-    explanation: "By power of a point, AP * PB = CP * PD => 6 * 8 = 4 * PD => PD = 12 cm. Hence CD = 4 + 12 = 16 cm."
+    question: "From an external point P, a tangent PT of length 12 cm and a secant PAB intersecting the circle at A and B are drawn. If the chord AB is 10 cm long and PA < PB, find the length (in cm) of PA.",
+    options: ["6", "8", "9", "10"],
+    answer: 1,
+    titaAnswer: "8",
+    explanation: "Let PA = x, so PB = x + 10. By Tangent-Secant Theorem, PT^2 = PA * PB => 144 = x(x + 10) => x^2 + 10x - 144 = 0 => (x + 18)(x - 8) = 0. Since x > 0, PA = 8 cm."
   },
   // [MODERATE 8/8] - Weighted Averages with Extreme Group Removal
   {
@@ -192,7 +192,7 @@ const questionBank: Question[] = [
     answer: 1,
     explanation: "Total of 40 students = 2560; middle 30 = 1950, so top 5 + bottom 5 = 610. Since bottom 5 = 220, top 5 = 390, giving average 390 / 5 = 78."
   },
-  // [MODERATE-DIFFICULT 1/6] - High-Order Reciprocal Identity (x^5 + 1/x^5)
+  // [MODERATE-DIFFICULT 1/6] - Reciprocal Power Identity (x^5 + 1/x^5)
   {
     id: 9,
     category: "Algebra",
@@ -202,7 +202,7 @@ const questionBank: Question[] = [
     options: ["117", "123", "126", "129"],
     answer: 1,
     titaAnswer: "123",
-    explanation: "Since (x + 1/x)^2 = x^2 + 1/x^2 + 2 = 9 and x > 0, x + 1/x = 3. Then x^3 + 1/x^3 = 3^3 - 3(3) = 18. Multiplying (x^2 + 1/x^2)(x^3 + 1/x^3) = x^5 + 1/x^5 + (x + 1/x) => 7 * 18 = (x^5 + 1/x^5) + 3 => x^5 + 1/x^5 = 126 - 3 = 123."
+    explanation: "Since (x + 1/x)^2 = 9 and x > 0, x + 1/x = 3 and x^3 + 1/x^3 = 18. Using (x^2 + 1/x^2)(x^3 + 1/x^3) = (x^5 + 1/x^5) + (x + 1/x) => 7 * 18 = (x^5 + 1/x^5) + 3 => x^5 + 1/x^5 = 123."
   },
   // [MODERATE-DIFFICULT 2/6] - Prime-Exponent System with Natural Numbers
   {
@@ -216,17 +216,17 @@ const questionBank: Question[] = [
     titaAnswer: "112",
     explanation: "Prime-factorizing both sides gives LHS = 2^(72x + 24) * 3^(12x) * 5^(2y) and RHS = 2^(12z + 24x) * 3^(15x - 30) * 5^(12x). Equating powers of 3: 12x = 15x - 30 => x = 10. Equating powers of 5: 2y = 120 => y = 60. Equating powers of 2: 744 = 12z + 240 => z = 42. Thus x + y + z = 10 + 60 + 42 = 112."
   },
-  // [MODERATE-DIFFICULT 3/6] - Upstream/Downstream Linear System
+  // [MODERATE-DIFFICULT 3/6] - Compound Interest Equal Annual Installments
   {
     id: 11,
     category: "Arithmetic",
-    topic: "Boats & Streams",
+    topic: "Installments & Compound Interest",
     questionType: "TITA",
-    question: "A boat goes 30 km upstream and 44 km downstream in 10 hours. In another trip, it goes 40 km upstream and 55 km downstream in 13 hours. Find the speed (in km/h) of the boat in still water.",
-    options: ["6", "8", "10", "12"],
+    question: "A loan of Rs. 25,500 is to be repaid in two equal annual installments at 4% per annum compounded annually. What is the amount (in Rs.) of each annual installment?",
+    options: ["13260", "13520", "13780", "14040"],
     answer: 1,
-    titaAnswer: "8",
-    explanation: "Solving 30/u + 44/d = 10 and 40/u + 55/d = 13 gives u = 5 km/h and d = 11 km/h. Still-water speed = (5 + 11) / 2 = 8 km/h."
+    titaAnswer: "13520",
+    explanation: "Here 4% = 1/25, so 1 + r = 26/25. Present value equation: X / (26/25) + X / (26/25)^2 = 25500 => X * (25/26) * (1 + 25/26) = 25500 => X * (25 * 51) / 676 = 25500 => X = (25500 * 676) / 1275 = 20 * 676 = Rs. 13,520."
   },
   // [MODERATE-DIFFICULT 4/6] - Highest Power of Composite in Factorial
   {
@@ -274,7 +274,7 @@ const questionBank: Question[] = [
     titaAnswer: "-3",
     explanation: "Setting t = x^2 + 3x gives f(x) + 1 = t(t + 2) + 1 = (t + 1)^2, so |x^2 + 3x + 1| = 9701. For x^2 + 3x - 9700 = 0, discriminant > 0 so both roots are real with sum -3. For x^2 + 3x + 9702 = 0, discriminant < 0 so no real roots exist. Hence the sum of all real roots is -3."
   },
-  // [DIFFICULT 2/5] - Rational Quadratic Function Range
+  // [DIFFICULT 2/5] - Rational Quadratic Function Range (Discriminant + Hole Trap)
   {
     id: 16,
     category: "Algebra",
@@ -320,17 +320,17 @@ const questionBank: Question[] = [
     titaAnswer: "157",
     explanation: "Notice 2N + 1 is divisible by 5, 7, and 9 simultaneously, so 2N + 1 = 315k. For k = 1, 2N + 1 = 315 => N = 157."
   },
-  // [VERY DIFFICULT 1/3] - High-Order Reciprocal Identity (x^7 + 1/x^7)
+  // [VERY DIFFICULT 1/3] - Functional Equation + Quadratic Roots Fusion (Unique Premise!)
   {
     id: 20,
     category: "Algebra",
-    topic: "Higher-Degree Identities",
+    topic: "Functional Equations & Series",
     questionType: "TITA",
-    question: "If x^2 + 1/x^2 = 7 and x > 0, find the value of (x^7 + 1/x^7).",
-    options: ["837", "843", "849", "855"],
-    answer: 1,
-    titaAnswer: "843",
-    explanation: "From x^2 + 1/x^2 = 7 (x > 0), we have x + 1/x = 3, x^3 + 1/x^3 = 18, and x^4 + 1/x^4 = 7^2 - 2 = 47. Using (x^3 + 1/x^3)(x^4 + 1/x^4) = (x^7 + 1/x^7) + (x + 1/x) => 18 * 47 = (x^7 + 1/x^7) + 3 => x^7 + 1/x^7 = 846 - 3 = 843."
+    question: "A function f satisfies f(x) + 2*f(1 - x) = 3x^2 for all real x. What is the value of f(4)?",
+    options: ["2", "6", "14", "23"],
+    answer: 0,
+    titaAnswer: "2",
+    explanation: "Setting x = 4 gives f(4) + 2*f(-3) = 48, and setting x = -3 gives f(-3) + 2*f(4) = 27. Multiplying the second equation by 2 and subtracting the first yields 3*f(4) = 54 - 48 = 6, so f(4) = 2."
   },
   // [VERY DIFFICULT 2/3] - Circular Track Speed Exchange
   {
