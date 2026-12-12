@@ -808,6 +808,7 @@ export default function Home() {
   const [questionTimes, setQuestionTimes] = useState<Record<number, number>>({});
   const [showCalculator, setShowCalculator] = useState(false);
   const [showAllSolutions, setShowAllSolutions] = useState(false);
+  const [copiedAllQuestions, setCopiedAllQuestions] = useState(false);
 
   const [submitted, setSubmitted] = useState(false);
   const [totalDurationSeconds, setTotalDurationSeconds] = useState(1200);
@@ -1074,6 +1075,83 @@ export default function Home() {
     setShowChapters(false);
     setShowSetup(false);
     setShowTest(true);
+  }
+
+  function buildMockExportWithAnswerKey(): string {
+    const labels = ["A", "B", "C", "D"];
+    const activeQs: Question[] = activeQuestions.length > 0 ? activeQuestions : questionBank.slice(0, sessionQuestionCount || 22);
+    const lines: string[] = [];
+    const keyItems: string[] = [];
+
+    activeQs.forEach((q: Question, idx: number) => {
+      const qNum = idx + 1;
+      const typeTag = q.questionType === "TITA" ? "TITA" : "MCQ";
+      lines.push(`Q${qNum}. [${typeTag}] ${q.question}`);
+
+      if (q.questionType !== "TITA" && Array.isArray(q.options)) {
+        q.options.forEach((opt: string, oIdx: number) => {
+          lines.push(`   ${labels[oIdx] || oIdx + 1}) ${opt}`);
+        });
+      }
+      lines.push("");
+
+      if (q.questionType === "TITA") {
+        const ansVal = (q.titaAnswer || "").trim() || String(q.options?.[q.answer] ?? "");
+        keyItems.push(`Q${qNum}: ${ansVal}`);
+      } else {
+        const ansLetter = labels[q.answer] || "A";
+        keyItems.push(`Q${qNum}: ${ansLetter}`);
+      }
+    });
+
+    lines.push("----------------------------------------");
+    lines.push("ANSWER KEY");
+    lines.push(keyItems.join("  |  "));
+    return lines.join("\n");
+  }
+
+  async function handleCopyAllQuestions() {
+    const payload = buildMockExportWithAnswerKey();
+    try {
+      await navigator.clipboard.writeText(payload);
+      setCopiedAllQuestions(true);
+      window.setTimeout(() => setCopiedAllQuestions(false), 2500);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = payload;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      setCopiedAllQuestions(true);
+      window.setTimeout(() => setCopiedAllQuestions(false), 2500);
+    }
+  }
+
+  function handleDownloadMockPdf() {
+    const payload = buildMockExportWithAnswerKey();
+    const escaped = payload
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+    const win = window.open("", "_blank", "width=900,height=700");
+    if (!win) return;
+    win.document.write(`<!doctype html>
+<html>
+<head>
+  <title>CAT QA Practice Set & Answer Key</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 28px; color: #0f172a; line-height: 1.5; }
+    pre { white-space: pre-wrap; word-break: break-word; font-family: Arial, sans-serif; font-size: 14px; }
+    @media print { body { padding: 12px; } }
+  </style>
+</head>
+<body>
+  <pre>${escaped}</pre>
+  <script>window.onload = function () { window.print(); };</script>
+</body>
+</html>`);
+    win.document.close();
   }
 
   function formatApiQuestions(rawQuestions: any[], fallbackCat: string): Question[] {
