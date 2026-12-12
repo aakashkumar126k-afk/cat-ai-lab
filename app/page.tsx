@@ -3102,6 +3102,21 @@ return () => {
                 <p className="text-xs text-slate-400">Live questions currently stored in your vault</p>
               </div>
               <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <select value={vaultSortBy} onChange={(e) => setVaultSortBy(e.target.value as "id" | "topic" | "question")} className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-200">
+                  <option value="id">Sort: ID</option>
+                  <option value="topic">Sort: Topic</option>
+                  <option value="question">Sort: Question (A-Z)</option>
+                </select>
+                <button type="button" onClick={() => setVaultCompact((v) => !v)} className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700">
+                  {vaultCompact ? "Compact: ON" : "Detailed"}
+                </button>
+                <button type="button" onClick={handleCopyVaultAll} className="rounded-lg border border-blue-500/40 bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700">
+                  {vaultCopiedMsg || "Copy All"}
+                </button>
+                <button type="button" onClick={handleDownloadVaultPdf} className="rounded-lg border border-emerald-500/40 bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700">
+                  Download PDF
+                </button>
                 <button type="button" onClick={openVaultInspector} className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs hover:bg-slate-800">Refresh</button>
                 <button type="button" onClick={() => setVaultInspectorOpen(false)} className="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium hover:bg-slate-700">Close</button>
               </div>
