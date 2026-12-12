@@ -615,7 +615,7 @@ function CatCalculator({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="fixed bottom-4 right-4 z-50 w-72 overflow-hidden rounded-2xl border border-slate-300 bg-slate-100 shadow-2xl">
-      <div className="flex items-center justify-between bg-[#101a32] px-4 py-2.5 text-white">
+      <div className="sticky top-0 z-30 w-full border-b border-slate-200 bg-white/95 backdrop-blur px-4 py-2 flex items-center justify-between bg-[#101a32] px-4 py-2.5 text-white">
         <span className="text-xs font-bold tracking-wider">CAT ON-SCREEN CALCULATOR</span>
         <button
           onClick={onClose}
@@ -1597,8 +1597,8 @@ export default function Home() {
               Physical Mock (40m/Sec)
             </button>
           </div>
-      {activeLab === "book-vault" && <div className="mx-auto max-w-6xl px-4 py-6"><BookVaultPanel /></div>}
-      {activeLab === "physical-mock" && <div className="mx-auto max-w-6xl px-4 py-6"><PhysicalMockPanel /></div>}
+      {activeLab === "book-vault" && <div className="w-full"><BookVaultPanel /></div>}
+      {activeLab === "physical-mock" && <div className="w-full"><PhysicalMockPanel /></div>}
         </div>
       </div>
       {activeLab === "varc" ? (

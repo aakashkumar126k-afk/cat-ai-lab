@@ -278,7 +278,7 @@ export function BookVaultPanel() {
   const activeQ = sessionItems[currentIdx];
 
   return (
-    <div className="grid min-h-[680px] overflow-hidden rounded-2xl border border-slate-200 bg-[#F8FAFC] shadow-sm lg:grid-cols-[230px_1fr]">
+    <div className="grid min-h-screen w-full overflow-hidden bg-[#F8FAFC] lg:grid-cols-[240px_1fr]">
       {/* Left Navy Sidebar matching main CAT AI Lab */}
       <aside className="flex flex-col justify-between bg-[#0F172A] p-5 text-white">
         <div className="space-y-6">
@@ -677,7 +677,7 @@ export function PhysicalMockPanel() {
   const currentQ = secQuestions[qIdx];
 
   return (
-    <div className="grid min-h-[680px] overflow-hidden rounded-2xl border border-slate-200 bg-[#F8FAFC] shadow-sm lg:grid-cols-[230px_1fr]">
+    <div className="grid min-h-screen w-full overflow-hidden bg-[#F8FAFC] lg:grid-cols-[240px_1fr]">
       {/* Left Navy Sidebar matching main CAT AI Lab */}
       <aside className="flex flex-col justify-between bg-[#0F172A] p-5 text-white">
         <div className="space-y-6">
