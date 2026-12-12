@@ -247,8 +247,7 @@ export async function GET(request: Request) {
     const count = Math.min(22, Math.max(1, Number(searchParams.get("count") || 5)));
     const excludeRaw = searchParams.get("exclude") || "";
     const excluded = new Set(
-      excludeRaw
-        .split("||")
+      excludeRaw.split(/\|\||,/)
         .map((s) => s.trim().toLowerCase())
         .filter(Boolean)
     );
@@ -283,7 +282,64 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  try {
+  try {    let body: { mode?: string; ids?: string[]; questions?: Array<{ id?: string; question?: string }> } = {};
+    try {
+      body = await request.json();
+    } catch {
+      body = {};
+    }
+
+    if (body?.mode === "consume") {
+      const currentBank = await readBank();
+      const usedIds = new Set(Array.isArray(body.ids) ? body.ids.filter(Boolean) : []);
+      const usedPrefixes = new Set(
+        Array.isArray(body.questions)
+          ? body.questions
+              .map((q) => String(q?.question || "").toLowerCase().replace(/\s+/g, " ").slice(0, 75))
+              .filter(Boolean)
+          : []
+      );
+
+      const remainingBank = currentBank.filter((q) => {
+        if (usedIds.has(String(q.id))) return false;
+        const prefix = String(q.question || "").toLowerCase().replace(/\s+/g, " ").slice(0, 75);
+        if (prefix && usedPrefixes.has(prefix)) return false;
+        return true;
+      });
+
+      // SYNCED_CONSUME_V2
+      const removedCount = currentBank.length - remainingBank.length;
+      if (removedCount > 0) {
+        await writeBank(remainingBank);
+        try {
+          fs.writeFileSync(BANK_PATH, JSON.stringify(remainingBank, null, 2), "utf-8");
+        } catch {}
+        const redisCfg = getRedisConfig();
+        if (redisCfg && remainingBank.length === 0) {
+          try {
+            await fetch(redisCfg.url, {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${redisCfg.token}`,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify(["SET", REDIS_KEY, "[]"]),
+            });
+          } catch {}
+        }
+      }
+
+      const updatedStats = getBankStats(remainingBank);
+      return NextResponse.json({
+        status: "consumed",
+        removed: removedCount,
+        total: updatedStats.total,
+        counts: updatedStats.counts,
+        stats: updatedStats,
+      });
+    }
+
+
     const bank = await readBank();
     const stats = getBankStats(bank);
 
