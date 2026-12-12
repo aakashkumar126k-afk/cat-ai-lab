@@ -1019,20 +1019,43 @@ export default function Home() {
     setIsFullMockMode(true);
     setGenerationError(null);
 
-    // 1. Check Verified Vault FIRST for 0.1-second instant start!
+    // 1. Check Verified Vault FIRST for instant start (excluding attempted first, then allowing vault reuse)
     const vaultQuestions = await tryFetchFromVault("Full Quant", 22);
-    if (vaultQuestions && vaultQuestions.length === 22) {
-      launchSession(vaultQuestions, "Verified Vault (Instant)", true);
+    if (vaultQuestions && vaultQuestions.length >= 22) {
+      launchSession(vaultQuestions.slice(0, 22), "Verified Vault (Instant)", true);
       return;
     }
 
-    // 2. Fallback to Live AI if Vault doesn't have 22 questions yet
+    // Check vault without excluding attemptedIds so checking rounds can still start mock fast
+    try {
+      const fallbackVaultRes = await fetch(
+        `/api/harvest?mode=fetch&practice=${encodeURIComponent("Full Quant")}&count=22`
+      );
+      if (fallbackVaultRes.ok) {
+        const fvData = await fallbackVaultRes.json();
+        if (Array.isArray(fvData.questions) && fvData.questions.length >= 22) {
+          launchSession(
+            formatApiQuestions(fvData.questions.slice(0, 22), "Full Quant"),
+            "Verified Vault (Instant)",
+            true
+          );
+          return;
+        }
+      }
+    } catch {
+      // Ignore and continue to bounded AI fallback
+    }
+
+    // 2. Bounded Live AI fallback (45s timeout so it never hangs for minutes)
     if (useAI) {
       setIsGenerating(true);
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => controller.abort(), 45000);
       try {
         const res = await fetch("/api/generate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
           body: JSON.stringify({
             topic: "Full Quant",
             count: 22,
@@ -1061,12 +1084,15 @@ export default function Home() {
         return;
       } catch (error) {
         console.error("Full Mock Generation Error:", error);
-        setGenerationError(
-          error instanceof Error ? error.message : "Full mock generation failed."
-        );
-        setShowSetup(true);
-        return;
+        const msg =
+          error instanceof Error && error.name === "AbortError"
+            ? "Live AI mock generation timed out after 45s. Using local bank fallback."
+            : error instanceof Error
+            ? error.message
+            : "Full mock generation failed.";
+        setGenerationError(msg);
       } finally {
+        window.clearTimeout(timeoutId);
         setIsGenerating(false);
       }
     }
