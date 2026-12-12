@@ -649,18 +649,18 @@ function getDifficultyGuidelines(difficulty: string): string {
   const d = difficulty.toLowerCase();
 
   if (d.includes("foundation")) {
-    return "Clear 2-step conceptual application. Avoid trivial 1-step arithmetic.";
+    return "CAT Moderate-Warmup (never trivial): requires at least 2-3 linked deductions, ratio/constraint tracking, and non-obvious trap options.";
   }
   if (d.includes("intermediate")) {
-    return "Moderate 2-3 step problem combining two basic properties within the topic.";
+    return "CAT Moderate-High (95+ percentile): 3-4 analytical steps combining two conditions, boundary cases, or casework—no direct formula plug-ins.";
   }
   if (d.includes("advanced")) {
-    return "99.5+ percentile CAT Slot-stopper problem: 4+ analytical steps and subtle trap options.";
+    return "CAT 99.5+ Percentile Slot-Stopper: 4-5 deep analytical steps with coupled variables, constraint optimization, and realistic trap distractors.";
   }
   if (d.includes("hard")) {
-    return "99+ percentile CAT high-difficulty problem: multi-concept synthesis requiring 3-4 deduction steps.";
+    return "CAT 99+ Percentile High-Difficulty: 4 multi-step deductions requiring case analysis, constraint checking, and careful reading.";
   }
-  return "Genuine IIM CAT 95-99 percentile Quantitative Aptitude standard: requires 3-4 logical steps and NEVER uses direct formula substitution.";
+  return "Genuine IIM CAT 99+ Percentile standard: requires 3-4 multi-step logical/algebraic deductions with coupled constraints and zero direct formula substitution.";
 }
 
 function buildPrompt(
