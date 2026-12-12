@@ -2466,7 +2466,6 @@ return () => {
                   >
                     🧮 {showCalculator ? "Hide Calculator" : "CAT Calculator"}
                   </button>
-<div className="flex flex-wrap items-center gap-2">
   <button
     type="button"
     onClick={handleCopyAllQuestions}
@@ -3128,7 +3127,7 @@ return () => {
                 <p className="text-sm text-slate-400">No questions currently stored in the vault.</p>
               ) : (
                 sortedVaultQuestions.map((q: any, idx: number) => (
-                  <div key={q.id || idx} className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 text-sm">
+                  <div key={q.id || idx} className={`rounded-xl border border-slate-800 bg-slate-950/70 text-sm ${vaultCompact ? "p-2.5" : "p-4"}`}>
                     <div className="mb-1 flex flex-wrap items-center gap-2 text-xs text-slate-400">
                       <span className="font-semibold text-indigo-300">#{idx + 1}</span>
                       <span>ID: {q.id || "—"}</span>
