@@ -50,8 +50,8 @@ type BankStats = {
 const categories = [
   { name: "Arithmetic", topics: "Percentages, Profit & Loss, Time & Work", icon: "➕" },
   { name: "Algebra", topics: "Equations, Inequalities, Functions", icon: "📐" },
-  { name: "Number System", topics: "Divisibility, Remainders, Factors", icon: "ðŸ”¢" },
-  { name: "Modern Mathematics", topics: "P&C, Probability, Set Theory", icon: "ðŸ§®" },
+  { name: "Number System", topics: "Divisibility, Remainders, Factors", icon: "🔢" },
+  { name: "Modern Mathematics", topics: "P&C, Probability, Set Theory", icon: "🧮" },
   { name: "Geometry", topics: "Triangles, Circles, Mensuration", icon: "📏" },
   { name: "Full Quant", topics: "Practice from all Quant topics", icon: "🎯" },
 ];
@@ -1370,7 +1370,7 @@ export default function Home() {
                   : "text-slate-300 hover:bg-slate-800"
               }`}
             >
-              â—« &nbsp; Dashboard
+              ○ &nbsp; Dashboard
             </button>
             <button
               onClick={() => {
@@ -1381,7 +1381,7 @@ export default function Home() {
               }}
               className="w-full rounded-xl px-4 py-3 text-left text-slate-300 transition hover:bg-slate-800"
             >
-              â—‰ &nbsp; Quant Practice
+              ◉ &nbsp; Quant Practice
             </button>
             <button
               onClick={startFullCatMock}
@@ -1414,7 +1414,7 @@ export default function Home() {
                   : "text-slate-300 hover:bg-slate-800"
               }`}
             >
-              <span>â˜† &nbsp; Mistake Notebook</span>
+              <span>☆ &nbsp; Mistake Notebook</span>
               {mistakes.length > 0 && (
                 <span className="rounded-full bg-red-500 px-2 py-0.5 text-xs font-bold text-white">
                   {mistakes.length}
@@ -2013,7 +2013,7 @@ export default function Home() {
                         : "border-slate-300 bg-slate-50 text-slate-800 hover:bg-slate-100"
                     }`}
                   >
-                    ðŸ§® {showCalculator ? "Hide Calculator" : "CAT Calculator"}
+                    🧮 {showCalculator ? "Hide Calculator" : "CAT Calculator"}
                   </button>
 
                   <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-center">
