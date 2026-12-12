@@ -278,9 +278,9 @@ export function BookVaultPanel() {
   const activeQ = sessionItems[currentIdx];
 
   return (
-    <div className="grid min-h-screen w-full overflow-hidden bg-[#F8FAFC] lg:grid-cols-[240px_1fr]">
+    <div className="flex min-h-screen w-full bg-[#f5f7fb]">
       {/* Left Navy Sidebar matching main CAT AI Lab */}
-      <aside className="flex flex-col justify-between bg-[#0F172A] p-5 text-white">
+      <aside className="hidden w-60 shrink-0 flex-col justify-between bg-[#0F172A] p-5 text-white md:flex">
         <div className="space-y-6">
           <div>
             <div className="text-base font-black tracking-tight">CAT AI LAB</div>
@@ -328,7 +328,7 @@ export function BookVaultPanel() {
       </aside>
 
       {/* Main Workspace */}
-      <div className="space-y-5 p-6">
+      <div className="min-w-0 flex-1 space-y-5 p-6 lg:p-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">BOOK VAULT WORKSPACE</div>
@@ -677,9 +677,9 @@ export function PhysicalMockPanel() {
   const currentQ = secQuestions[qIdx];
 
   return (
-    <div className="grid min-h-screen w-full overflow-hidden bg-[#F8FAFC] lg:grid-cols-[240px_1fr]">
+    <div className="flex min-h-screen w-full bg-[#f5f7fb]">
       {/* Left Navy Sidebar matching main CAT AI Lab */}
-      <aside className="flex flex-col justify-between bg-[#0F172A] p-5 text-white">
+      <aside className="hidden w-60 shrink-0 flex-col justify-between bg-[#0F172A] p-5 text-white md:flex">
         <div className="space-y-6">
           <div>
             <div className="text-base font-black tracking-tight">CAT AI LAB</div>
@@ -727,7 +727,7 @@ export function PhysicalMockPanel() {
       </aside>
 
       {/* Main Workspace */}
-      <div className="space-y-5 p-6">
+      <div className="min-w-0 flex-1 space-y-5 p-6 lg:p-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">PHYSICAL MOCK STUDIO</div>

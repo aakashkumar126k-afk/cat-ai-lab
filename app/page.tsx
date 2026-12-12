@@ -1597,12 +1597,14 @@ export default function Home() {
               Physical Mock (40m/Sec)
             </button>
           </div>
-      {activeLab === "book-vault" && <div className="w-full"><BookVaultPanel /></div>}
-      {activeLab === "physical-mock" && <div className="w-full"><PhysicalMockPanel /></div>}
         </div>
       </div>
       {activeLab === "varc" ? (
         <VarcStudio />
+      ) : activeLab === "book-vault" ? (
+        <BookVaultPanel />
+      ) : activeLab === "physical-mock" ? (
+        <PhysicalMockPanel />
       ) : (
 
       <div className="flex min-h-screen">
