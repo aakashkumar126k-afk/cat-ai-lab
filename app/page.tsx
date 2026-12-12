@@ -98,54 +98,68 @@ const chaptersByCategory: Record<string, string[]> = {
 };
 
 const questionBank: Question[] = [
-  // [MODERATE 1/8]
+  // [MODERATE 1/8] - Variable-base Logarithm with Domain Elimination
   {
     id: 1,
-    category: "Arithmetic",
-    topic: "Time & Work",
-    questionType: "MCQ",
-    question: "Pipe A fills a tank in 12 hours and Pipe B fills it in 18 hours, while Pipe C empties the full tank in 24 hours. All three are opened together for 6 hours, after which Pipe C is closed. How many more hours are required to fill the tank completely?",
-    options: ["1.5", "2", "2.5", "3"],
-    answer: 3,
-    explanation: "Taking capacity as 72 units, rates are A = +6, B = +4, C = -3 units/h. In 6 hours, net filled = 6 * (6 + 4 - 3) = 42 units. Remaining 30 units are filled by A and B at 10 units/h in 30/10 = 3 hours."
+    category: "Algebra",
+    topic: "Logarithms & Domain Constraints",
+    questionType: "TITA",
+    question: "Find the sum of all real values of x satisfying log_{x - 3}(x^2 - 9) = log_{x - 3}(x - 1) + 2.",
+    options: ["0", "4", "5", "9"],
+    answer: 2,
+    titaAnswer: "5",
+    explanation: "Domain requires x - 3 > 0 and x - 3 != 1, so x > 3 and x != 4. Equating arguments gives x^2 - 9 = (x - 1)(x - 3)^2. Dividing by (x - 3) != 0 yields x + 3 = x^2 - 4x + 3 => x^2 - 5x = 0, so x = 0 or x = 5. Rejecting x = 0 leaves x = 5 as the only valid solution."
   },
-  // [MODERATE 2/8]
+  // [MODERATE 2/8] - Large Power Digit Sum
   {
     id: 2,
+    category: "Number System",
+    topic: "Digit Sum & Large Powers",
+    questionType: "TITA",
+    question: "What is the sum of all the digits of the integer (10^50 + 10^25 - 123)?",
+    options: ["220", "221", "229", "230"],
+    answer: 1,
+    titaAnswer: "221",
+    explanation: "10^25 - 123 has 25 digits: twenty-two 9s followed by 877 (since 1000 - 123 = 877). Adding 10^50 prepends a 1 followed by twenty-four 0s. Sum of all digits = 1 + (22 * 9) + 8 + 7 + 7 = 1 + 198 + 22 = 221."
+  },
+  // [MODERATE 3/8] - Isosceles Triangle Extension & Similarity
+  {
+    id: 3,
+    category: "Geometry",
+    topic: "Triangles & Similarity",
+    questionType: "TITA",
+    question: "In triangle ABC, AB = AC = 12 cm and D is a point on side BC such that AD = 8 cm. If AD is extended to a point E such that angle ACB = angle AEB, what is the length (in cm) of AE?",
+    options: ["15", "16", "18", "20"],
+    answer: 2,
+    titaAnswer: "18",
+    explanation: "Since AB = AC, angle ABC = angle ACB = angle AEB. In triangles ABD and AEB, angle BAD = angle EAB (common) and angle ABD = angle AEB, so triangle ABD is similar to triangle AEB. Thus AB / AE = AD / AB => AE = AB^2 / AD = 144 / 8 = 18 cm."
+  },
+  // [MODERATE 4/8] - Mixtures & Two-Stage Replacement
+  {
+    id: 4,
+    category: "Arithmetic",
+    topic: "Mixtures & Replacement",
+    questionType: "MCQ",
+    question: "A vessel contains 60 litres of a milk-water mixture in the ratio 3 : 2. First, 15 litres of the mixture is drawn off and replaced with pure water. Next, 12 litres of the new mixture is drawn off and replaced with pure milk. What is the final ratio of milk to water?",
+    options: ["11 : 14", "13 : 12", "14 : 11", "27 : 23"],
+    answer: 2,
+    explanation: "Initial milk = 36 L, water = 24 L. After removing 15 L (1/4) and adding 15 L water: milk = 27 L, water = 33 L. After removing 12 L (1/5) and adding 12 L milk: milk = 21.6 + 12 = 33.6 L, water = 26.4 L. Ratio = 33.6 : 26.4 = 14 : 11."
+  },
+  // [MODERATE 5/8] - Dishonest Dealer + Markup + Discount
+  {
+    id: 5,
     category: "Arithmetic",
     topic: "Profit, Loss & Discount",
     questionType: "TITA",
-    question: "A trader marks goods 40% above cost price and grants a 15% discount, while using a faulty balance that delivers 800 g instead of 1 kg. What is his actual percentage profit?",
+    question: "A merchant marks goods 40% above cost price and allows a 15% discount, while using a faulty balance that delivers 800 g instead of 1 kg. What is his actual percentage profit?",
     options: ["42", "45", "48.75", "52"],
     answer: 2,
     titaAnswer: "48.75",
-    explanation: "Actual cost of 800 g = Rs. 800. Selling price of 1 kg = 1400 * 0.85 = Rs. 1190. Profit = 390 on 800, which is 48.75%."
+    explanation: "Cost of 800 g = Rs. 800. Selling price for 1 kg = 1400 * 0.85 = Rs. 1190. Profit = 390 on 800, which is (390 / 800) * 100 = 48.75%."
   },
-  // [MODERATE 3/8]
+  // [MODERATE 6/8] - Modulus Inequality Integer Count
   {
-    id: 3,
-    category: "Arithmetic",
-    topic: "Averages & Weighted Mean",
-    questionType: "MCQ",
-    question: "The average score of a class of 40 students in an exam is 64. When the top 5 scores and the lowest 5 scores are excluded, the average of the remaining 30 students becomes 65. If the average of the lowest 5 scores is 44, what is the average of the top 5 scores?",
-    options: ["76", "78", "80", "82"],
-    answer: 1,
-    explanation: "Total score of 40 students = 40 * 64 = 2560. Middle 30 students total = 30 * 65 = 1950, so top 5 + bottom 5 = 2560 - 1950 = 610. Since bottom 5 total = 5 * 44 = 220, top 5 total = 610 - 220 = 390, giving average 390 / 5 = 78."
-  },
-  // [MODERATE 4/8]
-  {
-    id: 4,
-    category: "Algebra",
-    topic: "Progressions & Series",
-    questionType: "MCQ",
-    question: "The sum of the first n terms of an arithmetic progression is S_n = 3n^2 + 5n. Which term of this progression is equal to 122?",
-    options: ["19th", "20th", "21st", "22nd"],
-    answer: 1,
-    explanation: "T_n = S_n - S_{n-1} = (3n^2 + 5n) - [3(n-1)^2 + 5(n-1)] = 6n + 2. Setting 6n + 2 = 122 gives 6n = 120 => n = 20."
-  },
-  // [MODERATE 5/8]
-  {
-    id: 5,
+    id: 6,
     category: "Algebra",
     topic: "Inequalities & Modulus",
     questionType: "TITA",
@@ -153,90 +167,70 @@ const questionBank: Question[] = [
     options: ["6", "7", "8", "9"],
     answer: 2,
     titaAnswer: "8",
-    explanation: "Minimum value of |x - 2| + |x - 7| is 5 on [2, 7]. For x > 7, (x - 2) + (x - 7) <= 7 => 2x <= 16 => x <= 8. By symmetry, x >= 1. Integers in [1, 8] are 1, 2, 3, 4, 5, 6, 7, 8 (8 integers)."
+    explanation: "For x in [2, 7], the sum is 5 <= 7. For x > 7, 2x - 9 <= 7 => x <= 8. By symmetry, x >= 1. The integers in [1, 8] are 1 through 8, giving 8 values."
   },
-  // [MODERATE 6/8]
-  {
-    id: 6,
-    category: "Geometry",
-    topic: "Triangles & Similarity",
-    questionType: "MCQ",
-    question: "In triangle ABC, internal angle bisector AD meets BC at D. If AB = 12 cm, AC = 18 cm, and BC = 20 cm, what is the length (in cm) of BD?",
-    options: ["6", "8", "10", "12"],
-    answer: 1,
-    explanation: "By the Angle Bisector Theorem, BD / DC = AB / AC = 12 / 18 = 2 / 3. Since BD + DC = 20, BD = (2/5) * 20 = 8 cm."
-  },
-  // [MODERATE 7/8]
+  // [MODERATE 7/8] - Intersecting Chords & Power of a Point
   {
     id: 7,
     category: "Geometry",
     topic: "Circles & Chords",
     questionType: "TITA",
-    question: "Two chords AB and CD of a circle intersect internally at point P. If AP = 6 cm, PB = 8 cm, and CP = 4 cm, what is the length (in cm) of chord CD?",
+    question: "Two chords AB and CD of a circle intersect internally at P. If AP = 6 cm, PB = 8 cm, and CP = 4 cm, find the length (in cm) of chord CD.",
     options: ["12", "14", "16", "18"],
     answer: 2,
     titaAnswer: "16",
-    explanation: "By the Intersecting Chords Theorem, AP * PB = CP * PD => 6 * 8 = 4 * PD => PD = 12 cm. Total length CD = CP + PD = 4 + 12 = 16 cm."
+    explanation: "By power of a point, AP * PB = CP * PD => 6 * 8 = 4 * PD => PD = 12 cm. Hence CD = 4 + 12 = 16 cm."
   },
-  // [MODERATE 8/8]
+  // [MODERATE 8/8] - Weighted Averages with Extreme Group Removal
   {
     id: 8,
-    category: "Number System",
-    topic: "Divisibility & Digits",
+    category: "Arithmetic",
+    topic: "Averages & Weighted Mean",
     questionType: "MCQ",
-    question: "If the seven-digit number 54x29y2 is divisible by 72, what is the maximum possible value of (2x + 3y)?",
-    options: ["31", "34", "37", "40"],
-    answer: 2,
-    explanation: "Divisibility by 8 requires 9y2 to be divisible by 8, which holds for y = 1, 5, or 9. Choosing y = 9 to maximize (2x + 3y), divisibility by 9 requires 5 + 4 + x + 2 + 9 + 9 + 2 = 31 + x to be divisible by 9, giving x = 5. Hence 2(5) + 3(9) = 37."
+    question: "The average score of 40 students in a test is 64. When the top 5 and bottom 5 scores are excluded, the average of the remaining 30 students becomes 65. If the average of the bottom 5 scores is 44, what is the average of the top 5 scores?",
+    options: ["76", "78", "80", "82"],
+    answer: 1,
+    explanation: "Total of 40 students = 2560; middle 30 = 1950, so top 5 + bottom 5 = 610. Since bottom 5 = 220, top 5 = 390, giving average 390 / 5 = 78."
   },
-  // [MODERATE-DIFFICULT 1/6]
+  // [MODERATE-DIFFICULT 1/6] - High-Order Reciprocal Identity (x^5 + 1/x^5)
   {
     id: 9,
-    category: "Arithmetic",
-    topic: "Mixtures & Replacement",
-    questionType: "MCQ",
-    question: "A container holds 60 litres of a milk-water mixture in the ratio 3 : 2. First, 15 litres of the mixture is removed and replaced with pure water. Next, 12 litres of the new mixture is removed and replaced with pure milk. What is the final ratio of milk to water?",
-    options: ["11 : 14", "13 : 12", "14 : 11", "27 : 23"],
-    answer: 2,
-    explanation: "Initially milk = 36 L and water = 24 L. Removing 15 L (one-fourth) leaves 27 L milk and 18 L water; adding 15 L water gives 27 L milk and 33 L water. Removing 12 L (one-fifth) leaves 21.6 L milk and 26.4 L water; adding 12 L milk gives 33.6 L milk and 26.4 L water, so milk : water = 33.6 : 26.4 = 14 : 11."
+    category: "Algebra",
+    topic: "Algebraic Identities",
+    questionType: "TITA",
+    question: "If x^2 + 1/x^2 = 7 and x > 0, what is the value of (x^5 + 1/x^5)?",
+    options: ["117", "123", "126", "129"],
+    answer: 1,
+    titaAnswer: "123",
+    explanation: "Since (x + 1/x)^2 = x^2 + 1/x^2 + 2 = 9 and x > 0, x + 1/x = 3. Then x^3 + 1/x^3 = 3^3 - 3(3) = 18. Multiplying (x^2 + 1/x^2)(x^3 + 1/x^3) = x^5 + 1/x^5 + (x + 1/x) => 7 * 18 = (x^5 + 1/x^5) + 3 => x^5 + 1/x^5 = 126 - 3 = 123."
   },
-  // [MODERATE-DIFFICULT 2/6]
+  // [MODERATE-DIFFICULT 2/6] - Prime-Exponent System with Natural Numbers
   {
     id: 10,
-    category: "Arithmetic",
-    topic: "Time, Speed & Distance",
+    category: "Algebra",
+    topic: "Indices & Number Constraints",
     questionType: "TITA",
-    question: "A man rows 30 km upstream and 44 km downstream in 10 hours. In another trip, he rows 40 km upstream and 55 km downstream in 13 hours. Find the speed (in km/h) of the boat in still water.",
+    question: "If 12^(12x) * 4^(24x + 12) * 5^(2y) = 8^(4z) * 20^(12x) * 243^(3x - 6), where x, y, and z are natural numbers, what is the value of (x + y + z)?",
+    options: ["102", "108", "112", "118"],
+    answer: 2,
+    titaAnswer: "112",
+    explanation: "Prime-factorizing both sides gives LHS = 2^(72x + 24) * 3^(12x) * 5^(2y) and RHS = 2^(12z + 24x) * 3^(15x - 30) * 5^(12x). Equating powers of 3: 12x = 15x - 30 => x = 10. Equating powers of 5: 2y = 120 => y = 60. Equating powers of 2: 744 = 12z + 240 => z = 42. Thus x + y + z = 10 + 60 + 42 = 112."
+  },
+  // [MODERATE-DIFFICULT 3/6] - Upstream/Downstream Linear System
+  {
+    id: 11,
+    category: "Arithmetic",
+    topic: "Boats & Streams",
+    questionType: "TITA",
+    question: "A boat goes 30 km upstream and 44 km downstream in 10 hours. In another trip, it goes 40 km upstream and 55 km downstream in 13 hours. Find the speed (in km/h) of the boat in still water.",
     options: ["6", "8", "10", "12"],
     answer: 1,
     titaAnswer: "8",
-    explanation: "Let upstream speed = u and downstream speed = d. Solving 30/u + 44/d = 10 and 40/u + 55/d = 13 gives 1/u = 1/5 (u = 5 km/h) and 1/d = 1/11 (d = 11 km/h). Still-water speed = (5 + 11)/2 = 8 km/h."
+    explanation: "Solving 30/u + 44/d = 10 and 40/u + 55/d = 13 gives u = 5 km/h and d = 11 km/h. Still-water speed = (5 + 11) / 2 = 8 km/h."
   },
-  // [MODERATE-DIFFICULT 3/6]
-  {
-    id: 11,
-    category: "Algebra",
-    topic: "Quadratic Equations & Roots",
-    questionType: "MCQ",
-    question: "If alpha and beta are the roots of x^2 - 5x + 2 = 0, what is the value of (alpha^4 + beta^4)?",
-    options: ["417", "425", "433", "441"],
-    answer: 2,
-    explanation: "Here alpha + beta = 5 and alpha*beta = 2, so alpha^2 + beta^2 = 25 - 4 = 21. Squaring again gives alpha^4 + beta^4 = 21^2 - 2*(2^2) = 441 - 8 = 433."
-  },
-  // [MODERATE-DIFFICULT 4/6]
+  // [MODERATE-DIFFICULT 4/6] - Highest Power of Composite in Factorial
   {
     id: 12,
-    category: "Geometry",
-    topic: "Mensuration 3D",
-    questionType: "MCQ",
-    question: "A solid metallic sphere of radius 6 cm is melted and drawn into a uniform cylindrical wire of diameter 4 mm. What is the length (in metres) of the wire?",
-    options: ["36", "54", "72", "90"],
-    answer: 2,
-    explanation: "Sphere volume = (4/3) * pi * 6^3 = 288*pi cm^3. Wire radius = 2 mm = 0.2 cm, cross-section area = pi * (0.2)^2 = 0.04*pi cm^2. Length = 288*pi / (0.04*pi) = 7200 cm = 72 metres."
-  },
-  // [MODERATE-DIFFICULT 5/6]
-  {
-    id: 13,
     category: "Number System",
     topic: "Factorials & Highest Power",
     questionType: "TITA",
@@ -244,101 +238,112 @@ const questionBank: Question[] = [
     options: ["44", "46", "48", "50"],
     answer: 2,
     titaAnswer: "48",
-    explanation: "12 = 2^2 * 3. Exponent of 3 in 100! = floor(100/3) + floor(100/9) + floor(100/27) + floor(100/81) = 33 + 11 + 3 + 1 = 48. Exponent of 2 in 100! = 50 + 25 + 12 + 6 + 3 + 1 = 97, giving floor(97/2) = 48 powers of 4. Thus highest power of 12 is min(48, 48) = 48."
+    explanation: "12 = 2^2 * 3. Power of 3 in 100! is 33 + 11 + 3 + 1 = 48. Power of 2 in 100! is 50 + 25 + 12 + 6 + 3 + 1 = 97, giving floor(97/2) = 48 pairs of 2^2. Highest power of 12 is 48."
   },
-  // [MODERATE-DIFFICULT 6/6]
+  // [MODERATE-DIFFICULT 5/6] - Constrained Digit Permutations
   {
-    id: 14,
+    id: 13,
     category: "Modern Mathematics",
     topic: "Permutations & Combinations",
     questionType: "MCQ",
     question: "How many 4-digit even numbers greater than 4,000 can be formed using the digits 1, 2, 3, 4, 5, 6 without repetition?",
     options: ["72", "84", "96", "108"],
     answer: 1,
-    explanation: "Thousands digit can be 4, 5, or 6. Case 1: Thousands digit is 4 or 6 (2 choices) -> units digit must be from remaining {2, 4, 6} (2 choices) -> middle two digits in 4*3 = 12 ways => 2 * 2 * 12 = 48. Case 2: Thousands digit is 5 (1 choice) -> units digit in {2, 4, 6} (3 choices) -> middle two in 4*3 = 12 ways => 1 * 3 * 12 = 36. Total = 48 + 36 = 84."
+    explanation: "If thousands digit is 4 or 6 (2 choices), units digit has 2 even choices and middle two have 4*3 = 12 choices (48 numbers). If thousands digit is 5 (1 choice), units digit has 3 even choices and middle two have 12 choices (36 numbers). Total = 48 + 36 = 84."
   },
-  // [DIFFICULT 1/5]
+  // [MODERATE-DIFFICULT 6/6] - Sphere Recast into Wire (Unit Conversion)
+  {
+    id: 14,
+    category: "Geometry",
+    topic: "Mensuration 3D",
+    questionType: "MCQ",
+    question: "A solid metallic sphere of radius 6 cm is melted and drawn into a uniform cylindrical wire of diameter 4 mm. What is the length (in metres) of the wire?",
+    options: ["36", "54", "72", "90"],
+    answer: 2,
+    explanation: "Volume = (4/3)*pi*216 = 288*pi cm^3. Wire radius = 0.2 cm, area = 0.04*pi cm^2. Length = 288 / 0.04 = 7200 cm = 72 m."
+  },
+  // [DIFFICULT 1/5] - Nested Symmetric Polynomial Radical Equation
   {
     id: 15,
+    category: "Algebra",
+    topic: "Polynomials & Radicals",
+    questionType: "TITA",
+    question: "If f(x) = (x^2 + 3x)(x^2 + 3x + 2), what is the sum of all real roots of the equation sqrt(f(x) + 1) = 9701?",
+    options: ["-6", "-3", "0", "3"],
+    answer: 1,
+    titaAnswer: "-3",
+    explanation: "Setting t = x^2 + 3x gives f(x) + 1 = t(t + 2) + 1 = (t + 1)^2, so |x^2 + 3x + 1| = 9701. For x^2 + 3x - 9700 = 0, discriminant > 0 so both roots are real with sum -3. For x^2 + 3x + 9702 = 0, discriminant < 0 so no real roots exist. Hence the sum of all real roots is -3."
+  },
+  // [DIFFICULT 2/5] - Rational Quadratic Function Range
+  {
+    id: 16,
+    category: "Algebra",
+    topic: "Functions & Range",
+    questionType: "MCQ",
+    question: "For all real x where the function is defined, how many integer values are excluded from the range of f(x) = (x^2 + 2x - 3) / (x^2 - 1)?",
+    options: ["1", "2", "3", "4"],
+    answer: 1,
+    explanation: "Factoring gives f(x) = (x + 3)(x - 1) / [(x + 1)(x - 1)] = (x + 3)/(x + 1) = 1 + 2/(x + 1) for x != 1 and x != -1. Since 2/(x + 1) != 0, y = 1 is excluded. Also at the removable discontinuity x = 1, the limiting value y = (1 + 3)/(1 + 1) = 2 is never attained. Thus 2 integer values (1 and 2) are excluded."
+  },
+  // [DIFFICULT 3/5] - Multiple Meetings in River / Track
+  {
+    id: 17,
     category: "Arithmetic",
     topic: "Relative Motion & Meetings",
     questionType: "TITA",
-    question: "Two ferries start simultaneously from opposite banks of a 1,200 m wide river at constant speeds. They first meet 480 m from Bank A, continue to the opposite banks, turn around without delay, and meet a second time. How many metres from Bank B do they meet the second time?",
+    question: "Two ferries start simultaneously from opposite banks of a 1,200 m wide river at constant speeds. They first meet 480 m from Bank A, continue to the opposite banks, turn around immediately without delay, and meet a second time. How many metres from Bank B do they meet the second time?",
     options: ["240", "360", "480", "720"],
     answer: 0,
     titaAnswer: "240",
-    explanation: "At the first meeting, Ferry A covers 480 m and Ferry B covers 720 m, so speed ratio A : B = 2 : 3. By the second meeting, combined distance is 3 * 1200 = 3600 m; Ferry B travels (3/5)*3600 = 2160 m = 1200 + 960 m, which is 1200 - 960 = 240 m from Bank B."
+    explanation: "At first meeting, A covers 480 m and B covers 720 m (ratio 2 : 3). By second meeting, total distance = 3600 m; B covers (3/5)*3600 = 2160 m = 1200 + 960 m, which is 1200 - 960 = 240 m from Bank B."
   },
-  // [DIFFICULT 2/5]
-  {
-    id: 16,
-    category: "Arithmetic",
-    topic: "Time & Work (Alternating Efficiency)",
-    questionType: "MCQ",
-    question: "Working alone, A can complete a task in 16 days and B in 24 days. They work on alternate days starting with B on Day 1. On which day will the task be completed?",
-    options: ["19th day", "20th day", "21st day", "22nd day"],
-    answer: 1,
-    explanation: "Total work = 48 units; A = 3 units/day, B = 2 units/day. In each 2-day cycle (B then A), 2 + 3 = 5 units are done. After 9 cycles (18 days), 45 units are done. On Day 19, B does 2 units (47 total). On Day 20, A finishes the remaining 1 unit, completing the task on the 20th day."
-  },
-  // [DIFFICULT 3/5]
-  {
-    id: 17,
-    category: "Algebra",
-    topic: "Logarithms & Equations",
-    questionType: "TITA",
-    question: "Find the product of all positive real roots x of (log_3(x))^2 - 4*log_3(x) + 3 = 0.",
-    options: ["27", "54", "81", "243"],
-    answer: 2,
-    titaAnswer: "81",
-    explanation: "Let y = log_3(x). Then y^2 - 4y + 3 = 0 => (y - 1)(y - 3) = 0, giving y = 1 or y = 3. Thus x = 3^1 = 3 and x = 3^3 = 27, so their product is 3 * 27 = 81."
-  },
-  // [DIFFICULT 4/5]
+  // [DIFFICULT 4/5] - Inscribed Square in Right Triangle
   {
     id: 18,
     category: "Geometry",
-    topic: "Triangles & Inscribed Figures",
+    topic: "Triangles & Coordinate Geometry",
     questionType: "MCQ",
     question: "In right-angled triangle ABC (angle B = 90 deg), AB = 9 cm and BC = 12 cm. A square is inscribed with one vertex at B and the opposite vertex on hypotenuse AC. What is the side length (in cm) of the square?",
     options: ["36/7", "48/7", "60/7", "72/7"],
     answer: 0,
-    explanation: "With B at (0,0), C at (12,0), and A at (0,9), hypotenuse AC has equation x/12 + y/9 = 1. For vertex (s, s) on AC, s/12 + s/9 = 1 => 7s/36 = 1 => s = 36/7 cm."
+    explanation: "Placing B at (0,0), C at (12,0), and A at (0,9), hypotenuse AC satisfies x/12 + y/9 = 1. Setting x = y = s gives s/12 + s/9 = 1 => 7s/36 = 1 => s = 36/7 cm."
   },
-  // [DIFFICULT 5/5]
+  // [DIFFICULT 5/5] - Chinese Remainder Congruence System
   {
     id: 19,
     category: "Number System",
-    topic: "Remainders & Chinese Remainder Theorem",
+    topic: "Remainders & Congruences",
     questionType: "TITA",
     question: "What is the smallest positive integer N that leaves a remainder of 2 when divided by 5, a remainder of 3 when divided by 7, and a remainder of 4 when divided by 9?",
     options: ["157", "158", "313", "317"],
     answer: 0,
     titaAnswer: "157",
-    explanation: "Notice N + 3 is divisible by 5 (since 2 + 3 = 5), not by 7 (3 + 3 = 6), wait: check 2N + 1! 2N + 1 = 0 (mod 5), 2N + 1 = 7 = 0 (mod 7), and 2N + 1 = 9 = 0 (mod 9)! Hence 2N + 1 is a multiple of LCM(5, 7, 9) = 315. Smallest positive solution: 2N + 1 = 315 => 2N = 314 => N = 157."
+    explanation: "Notice 2N + 1 is divisible by 5, 7, and 9 simultaneously, so 2N + 1 = 315k. For k = 1, 2N + 1 = 315 => N = 157."
   },
-  // [VERY DIFFICULT 1/3]
+  // [VERY DIFFICULT 1/3] - High-Order Reciprocal Identity (x^7 + 1/x^7)
   {
     id: 20,
+    category: "Algebra",
+    topic: "Higher-Degree Identities",
+    questionType: "TITA",
+    question: "If x^2 + 1/x^2 = 7 and x > 0, find the value of (x^7 + 1/x^7).",
+    options: ["837", "843", "849", "855"],
+    answer: 1,
+    titaAnswer: "843",
+    explanation: "From x^2 + 1/x^2 = 7 (x > 0), we have x + 1/x = 3, x^3 + 1/x^3 = 18, and x^4 + 1/x^4 = 7^2 - 2 = 47. Using (x^3 + 1/x^3)(x^4 + 1/x^4) = (x^7 + 1/x^7) + (x + 1/x) => 18 * 47 = (x^7 + 1/x^7) + 3 => x^7 + 1/x^7 = 846 - 3 = 843."
+  },
+  // [VERY DIFFICULT 2/3] - Circular Track Speed Exchange
+  {
+    id: 21,
     category: "Arithmetic",
     topic: "Races & Circular Tracks",
     questionType: "MCQ",
-    question: "Two runners P and Q start simultaneously from the same point on a 600 m circular track and run in opposite directions with speeds 7 m/s and 5 m/s respectively. Every time they meet, they exchange speeds and reverse their directions. How many seconds after the start will they meet for the third time?",
+    question: "Two runners P and Q start simultaneously from the same point on a 600 m circular track in opposite directions at 7 m/s and 5 m/s. Every time they meet, they exchange speeds and reverse directions. How many seconds after the start will they meet for the third time?",
     options: ["100", "125", "150", "175"],
     answer: 2,
-    explanation: "Combined relative speed is always 7 + 5 = 12 m/s regardless of speed exchange, and each meeting occurs after covering 600 m together in opposite directions. Time per meeting = 600 / 12 = 50 s, so the third meeting occurs at 3 * 50 = 150 seconds."
+    explanation: "In every interval between meetings, they move in opposite directions with combined relative speed 7 + 5 = 12 m/s, covering 600 m per meeting. Time per meeting = 600 / 12 = 50 s, so the third meeting happens at 150 seconds."
   },
-  // [VERY DIFFICULT 2/3]
-  {
-    id: 21,
-    category: "Algebra",
-    topic: "Functions & Maxima/Minima",
-    questionType: "TITA",
-    question: "For real x, find the minimum value of sqrt(x^2 + 4) + sqrt((12 - x)^2 + 9).",
-    options: ["12", "13", "15", "17"],
-    answer: 1,
-    titaAnswer: "13",
-    explanation: "Interpret the sum as distance from P(x, 0) on the x-axis to A(0, 2) and B(12, 3). Reflecting B(12, 3) across the x-axis to B'(12, -3) gives minimum distance AB' = sqrt(12^2 + (-3 - 2)^2) = sqrt(144 + 25) = 13."
-  },
-  // [VERY DIFFICULT 3/3]
+  // [VERY DIFFICULT 3/3] - Partial Derangements Probability
   {
     id: 22,
     category: "Modern Mathematics",
@@ -347,7 +352,7 @@ const questionBank: Question[] = [
     question: "Five distinct letters are placed at random into five addressed envelopes. What is the probability that exactly two letters are placed in their correct envelopes?",
     options: ["1/6", "1/4", "1/3", "3/8"],
     answer: 0,
-    explanation: "Choose 2 letters to be placed correctly in C(5, 2) = 10 ways, and derange the remaining 3 letters in D_3 = 2 ways. Favorable outcomes = 10 * 2 = 20 out of 5! = 120, giving probability 20 / 120 = 1/6."
+    explanation: "Choose 2 correctly placed letters in C(5, 2) = 10 ways and derange the remaining 3 in D_3 = 2 ways. Favorable outcomes = 20 out of 120, so probability = 20 / 120 = 1/6."
   }
 ];
 

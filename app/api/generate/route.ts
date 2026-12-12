@@ -655,7 +655,16 @@ function getDifficultyGuidelines(difficulty: string): string {
     return "CAT Moderate-Warmup (never trivial): requires at least 2-3 linked deductions, ratio/constraint tracking, and non-obvious trap options.";
   }
   if (d.includes("moderate-difficult") || d.includes("moderate difficult")) {
-    return "CAT Moderate-Difficult: Multi-step reasoning requiring 2 linked equations, case-splitting, or non-obvious substitution. Reject single-formula or direct textbook problems.";
+    return `CAT Moderate-Difficult: Multi-step reasoning requiring 2 linked equations, case-splitting, or non-obvious substitution. Reject single-formula or direct textbook problems.
+
+    - MANDATORY CAT 99+ PERCENTILE ALGEBRA & QUANT ARCHETYPES (include these styles heavily):
+      1. Variable-base logarithms with strict domain traps (e.g., log_{x-a}(x^2 - b) = log_{x-a}(x + c) + 2 where one root violates base > 0, base != 1, or argument > 0).
+      2. Nested polynomial & symmetric substitution (e.g., f(x) = (x^2 + px)(x^2 + px + 2) with sqrt(f(x) + 1) = K, or high-power reciprocal identities like x^2 + 1/x^2 = k => x^5 + 1/x^5 or x^7 + 1/x^7).
+      3. Range/extrema of rational quadratic functions f(x) = (ax + b)/(cx^2 + dx + e) using real-root discriminant D >= 0 and checking hole/cancellation points.
+      4. Multi-variable prime-exponent matching with natural number constraints (e.g., 12^{ax} * 4^{bx+c} * 5^{dy} = 8^{ez} * 20^{fx} * 243^{gx-h} => find x + y + z).
+      5. Digit-sum of large power expressions like (10^m + 10^n - k) or (10^m - k)^2.
+      6. Non-routine Geometry angle-chasing & similarity (e.g., isosceles triangle ABC with AB = AC, point D on BC, AD extended to E with angle ACB = angle AEB => find AE via similar triangles ABE ~ ADB).
+`;
   }
   if (d.includes("intermediate")) {
     return "CAT Moderate-High (95+ percentile): 3-4 analytical steps combining two conditions, boundary cases, or casework—no direct formula plug-ins.";
