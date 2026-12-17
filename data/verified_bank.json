@@ -644,5 +644,56 @@
     "titaAnswer": "",
     "explanation": "Adding the combined efficiencies of (A+B), (B+C), and (C+A) gives twice the combined efficiency of A, B, and C. Thus, 2(A+B+C) = 1/12 + 1/15 + 1/20 = (5+4+3)/60 = 12/60 = 1/5. Therefore, A+B+C can complete the work in 10 days. Subtracting B and C's 1-day work (1/15) from this gives A's 1-day work as 1/10 - 1/15 = 1/30. So, A alone takes 30 days.",
     "createdAt": "2026-12-11T17:01:27.913Z"
+  },
+  {
+    "id": "q_1797090127686_xamd0",
+    "section": "Arithmetic",
+    "topic": "Arithmetic - Mixtures and Alligation",
+    "questionType": "MCQ",
+    "question": "Vessel A contains 80 litres of a mixture of milk and water in the ratio 3:1. Vessel B contains 60 litres of a mixture of milk and water in the ratio 4:1. If x litres are taken out from Vessel A and poured into Vessel B, and then y litres are taken out from Vessel B and poured back into Vessel A such that the final ratio of milk to water in both vessels becomes identical, what is the value of x + y?",
+    "options": {
+      "A": "40",
+      "B": "50",
+      "C": "60",
+      "D": "75"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "50",
+    "explanation": "We begin by analyzing the initial quantities of milk and water in both vessels based on their given ratios. By transferring specific volumes x and y between the vessels, we equate the final concentrations of milk and water in both mixtures. Solving the simultaneous equations for the interdependent transfers gives the exact combined value of 50.",
+    "createdAt": "2026-12-12T15:42:07.686Z"
+  },
+  {
+    "id": "q_1797090136262_wakqh",
+    "section": "Arithmetic",
+    "topic": "Arithmetic - Time Speed and Distance",
+    "questionType": "TITA",
+    "question": "Two stations P and Q are 600 km apart. Train A starts from P towards Q at 60 km/h, and Train B starts from Q towards P at 40 km/h simultaneously. Whenever a train reaches a station, it immediately turns back without any loss of time. At what distance (in km) from station P do the two trains meet for the second time?",
+    "options": {
+      "A": "100",
+      "B": "110",
+      "C": "120",
+      "D": "130"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "120",
+    "explanation": "For the two trains to meet for the second time, the combined distance covered by both trains equals three times the distance between the two stations. By calculating the total time taken for this combined distance, we determine the total distance traveled by Train A. Adjusting for the reflections from the endpoints gives its precise position relative to station P.",
+    "createdAt": "2026-12-12T15:42:16.262Z"
+  },
+  {
+    "id": "q_1797090503185_9478m",
+    "section": "Arithmetic",
+    "topic": "Arithmetic - Time Speed & Distance",
+    "questionType": "MCQ",
+    "question": "Anil and Sunil start simultaneously from towns P and Q towards each other along a straight highway. They meet at point R. After meeting, Anil increases his speed by 25% and reaches Q in 6 hours, whereas Sunil decreases his speed by 20% and reaches P 7.5 hours after Anil reaches Q. If the total distance between P and Q is 594 km, what was Anil's initial speed in km/h?",
+    "options": {
+      "A": "30",
+      "B": "36",
+      "C": "42",
+      "D": "45"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "36",
+    "explanation": "Let Anil and Sunil have initial speeds u and v, meeting after t hours; the distances covered before meeting are PR = u*t and RQ = v*t. After meeting, Anil takes v*t / (1.25*u) = 6 hours to reach Q, and Sunil takes u*t / (0.80*v) = 13.5 hours to reach P, giving the ratio (v/u)^2 * (16/25) = 6/13.5 = 4/9, which simplifies to v/u = 5/6 and t = 9 hours. The total distance is (u + v)*t = (11/6)*u * 9 = 16.5*u = 594 km, which yields Anil's initial speed u = 36 km/h.",
+    "createdAt": "2026-12-12T15:48:23.185Z"
   }
 ]

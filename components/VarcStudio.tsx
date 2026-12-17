@@ -50,6 +50,52 @@ const CATEGORY_COLORS: Record<string, string> = {
   "Literature & History": "bg-emerald-100 text-emerald-800 border-emerald-200",
 };
 
+function cleanReaderParagraphs(raw: string): string[] {
+  const decoded = (raw || "")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&mdash;/g, "—")
+    .replace(/&ndash;/g, "–")
+    .replace(/&hellip;/g, "…")
+    .replace(/&#(\d+);/g, (_, d) => String.fromCharCode(Number(d)))
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+
+  const noiseFilter = (line: string) => {
+    const t = line.trim();
+    if (!t || t.length < 30) return false;
+    return !/\b(subscribe|sign up|log in|newsletter|cookie|privacy policy|terms of use|all rights reserved|advertisement|sponsored)\b/i.test(t)
+      && !/^context\s*[:\-–—]/i.test(t);
+  };
+
+  const parts = decoded
+    .split(/\n{2,}/)
+    .map((p) => p.replace(/\s+/g, " ").trim())
+    .filter(noiseFilter);
+
+  if (parts.length >= 2) return parts;
+
+  const flat = parts.join(" ").trim();
+  if (!flat) return [];
+  const sentences = flat.match(/[^.!?]+[.!?]+(?:\s|$)|[^.!?]+$/g) || [flat];
+  const out: string[] = [];
+  let chunk: string[] = [];
+  for (const s of sentences) {
+    const clean = s.trim();
+    if (!clean) continue;
+    chunk.push(clean);
+    if (chunk.length >= 3) {
+      out.push(chunk.join(" "));
+      chunk = [];
+    }
+  }
+  if (chunk.length > 0) out.push(chunk.join(" "));
+  return out;
+}
+
 export default function VarcStudio() {
   const [subTab, setSubTab] = useState<"queue" | "bookmarks" | "archive">("queue");
   const [categoryFilter, setCategoryFilter] = useState<string>("All");
@@ -656,7 +702,7 @@ export default function VarcStudio() {
                   <button type="button" onClick={() => setFontScale("lg")} className={fontScale === "lg" ? "rounded bg-white px-2 py-0.5 font-bold text-slate-900 shadow-xs" : "px-2 py-0.5 text-slate-600"}>A+</button>
                 </div>
               </div>
-              {activeEssay.excerpt.split(/\n+/).map((para, idx) => (
+              {cleanReaderParagraphs(activeEssay.excerpt).map((para, idx) => (
                 <p key={idx}>{para}</p>
               ))}
             </div>

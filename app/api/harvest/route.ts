@@ -1,8 +1,6 @@
 ﻿import { NextResponse } from "next/server";
 import fs from "fs";
-import path from "path";
-
-type StoredQuestion = {
+import path from "path";type StoredQuestion = {
   id: string;
   section: string;
   topic: string;
@@ -45,6 +43,27 @@ function getRedisConfig(): { url: string; token: string } | null {
   return { url: url.replace(/\/$/, ""), token };
 }
 
+function isCleanQuestion(q: any): q is StoredQuestion {
+  if (!q || typeof q.question !== "string" || q.question.trim().length === 0) {
+    return false;
+  }
+  const qType = q.questionType === "TITA" ? "TITA" : "MCQ";
+  if (qType === "TITA") {
+    return Boolean(String(q.titaAnswer ?? "").trim());
+  }
+  const opts = q.options;
+  if (!opts || typeof opts !== "object") return false;
+  const vals = [
+    String(opts.A ?? "").trim(),
+    String(opts.B ?? "").trim(),
+    String(opts.C ?? "").trim(),
+    String(opts.D ?? "").trim(),
+  ];
+  if (vals.some((v) => v.length === 0)) return false;
+  if (vals.every((v) => v === "0" || v === "0.0")) return false;
+  return new Set(vals.map((v) => v.toLowerCase())).size === 4;
+}
+
 function readLocalSeedBank(): StoredQuestion[] {
   try {
     if (!fs.existsSync(BANK_PATH)) {
@@ -52,7 +71,8 @@ function readLocalSeedBank(): StoredQuestion[] {
     }
     const raw = fs.readFileSync(BANK_PATH, "utf-8");
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(isCleanQuestion);
   } catch {
     return [];
   }
@@ -96,7 +116,8 @@ async function readBank(): Promise<StoredQuestion[]> {
     }
 
     if (Array.isArray(parsed) && parsed.length > 0) {
-      return parsed as StoredQuestion[];
+      const cleaned = parsed.filter(isCleanQuestion);
+      return cleaned.length > 0 ? cleaned : localSeed;
     }
 
     return localSeed;
@@ -106,8 +127,9 @@ async function readBank(): Promise<StoredQuestion[]> {
 }
 
 async function writeBank(questions: StoredQuestion[]): Promise<boolean> {
-  if (!Array.isArray(questions) || questions.length === 0) return false;
+  if (!Array.isArray(questions)) return false;
 
+  const cleaned = questions.filter(isCleanQuestion);
   const redis = getRedisConfig();
   let redisSaved = false;
 
@@ -119,7 +141,7 @@ async function writeBank(questions: StoredQuestion[]): Promise<boolean> {
           Authorization: `Bearer ${redis.token}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(["SET", REDIS_KEY, JSON.stringify(questions)]),
+        body: JSON.stringify(["SET", REDIS_KEY, JSON.stringify(cleaned)]),
       });
       if (res.ok) {
         const data = await res.json();
@@ -135,16 +157,16 @@ async function writeBank(questions: StoredQuestion[]): Promise<boolean> {
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });
     }
-    fs.writeFileSync(BANK_PATH, JSON.stringify(questions, null, 2), "utf-8");
+    fs.writeFileSync(BANK_PATH, JSON.stringify(cleaned, null, 2), "utf-8");
   } catch {
-    // Vercel filesystem is read-only
+    // Read-only filesystem fallback
   }
 
   return redisSaved;
 }
 
-function detectSection(topic: string): string {
-  const t = topic.toLowerCase();
+function detectSection(sectionOrTopic: string): string {
+  const t = String(sectionOrTopic || "").toLowerCase();
   if (t.includes("algebra")) return "Algebra";
   if (t.includes("geometry")) return "Geometry";
   if (t.includes("number")) return "Number System";
@@ -243,11 +265,12 @@ export async function GET(request: Request) {
   }
 
   if (mode === "fetch") {
-    const practice = (searchParams.get("practice") || "").toLowerCase();
+    const practice = (searchParams.get("practice") || "").toLowerCase().trim();
     const count = Math.min(500, Math.max(1, Number(searchParams.get("count") || 5)));
     const excludeRaw = searchParams.get("exclude") || "";
     const excluded = new Set(
-      excludeRaw.split(/\|\||,/)
+      excludeRaw
+        .split(/\|\||,/)
         .map((s) => s.trim().toLowerCase())
         .filter(Boolean)
     );
@@ -256,12 +279,23 @@ export async function GET(request: Request) {
     const filtered = shuffled.filter((q) => {
       const prefix = q.question.toLowerCase().replace(/\s+/g, " ").slice(0, 75);
       if (excluded.has(prefix)) return false;
-      if (!practice || practice.includes("full cat") || practice.includes("mixed")) {
+      if (
+        !practice ||
+        practice.includes("full quant") ||
+        practice.includes("full cat") ||
+        practice.includes("mixed")
+      ) {
         return true;
       }
+      const normalizedPractice = practice.replace(/^full\s+/i, "").trim();
       const sec = detectSection(q.section || q.topic || "").toLowerCase();
-      const top = (q.topic || "").toLowerCase();
-      return practice.includes(sec) || sec.includes(practice) || top.includes(practice);
+      const top = String(q.topic || "").toLowerCase();
+      const rawSec = String(q.section || "").toLowerCase();
+      return (
+        normalizedPractice === sec ||
+        top.includes(normalizedPractice) ||
+        rawSec.includes(normalizedPractice)
+      );
     });
 
     return NextResponse.json({
@@ -282,7 +316,12 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  try {    let body: { mode?: string; ids?: string[]; questions?: Array<{ id?: string; question?: string }> } = {};
+  try {
+    let body: {
+      mode?: string;
+      ids?: string[];
+      questions?: Array<{ id?: string; question?: string }>;
+    } = {};
     try {
       body = await request.json();
     } catch {
@@ -291,42 +330,30 @@ export async function POST(request: Request) {
 
     if (body?.mode === "consume") {
       const currentBank = await readBank();
-      const usedIds = new Set(Array.isArray(body.ids) ? body.ids.filter(Boolean) : []);
+      const usedIds = new Set(Array.isArray(body.ids) ? body.ids.filter(Boolean).map(String) : []);
       const usedPrefixes = new Set(
         Array.isArray(body.questions)
           ? body.questions
-              .map((q) => String(q?.question || "").toLowerCase().replace(/\s+/g, " ").slice(0, 75))
+              .map((q) =>
+                String(q?.question || "")
+                  .toLowerCase()
+                  .replace(/\s+/g, " ")
+                  .slice(0, 75)
+              )
               .filter(Boolean)
           : []
       );
 
       const remainingBank = currentBank.filter((q) => {
         if (usedIds.has(String(q.id))) return false;
-        const prefix = String(q.question || "").toLowerCase().replace(/\s+/g, " ").slice(0, 75);
+        const prefix = q.question.toLowerCase().replace(/\s+/g, " ").slice(0, 75);
         if (prefix && usedPrefixes.has(prefix)) return false;
         return true;
       });
 
-      // SYNCED_CONSUME_V2
       const removedCount = currentBank.length - remainingBank.length;
       if (removedCount > 0) {
         await writeBank(remainingBank);
-        try {
-          fs.writeFileSync(BANK_PATH, JSON.stringify(remainingBank, null, 2), "utf-8");
-        } catch {}
-        const redisCfg = getRedisConfig();
-        if (redisCfg && remainingBank.length === 0) {
-          try {
-            await fetch(redisCfg.url, {
-              method: "POST",
-              headers: {
-                Authorization: `Bearer ${redisCfg.token}`,
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify(["SET", REDIS_KEY, "[]"]),
-            });
-          } catch {}
-        }
       }
 
       const updatedStats = getBankStats(remainingBank);
@@ -338,7 +365,6 @@ export async function POST(request: Request) {
         stats: updatedStats,
       });
     }
-
 
     const bank = await readBank();
     const stats = getBankStats(bank);
@@ -353,7 +379,6 @@ export async function POST(request: Request) {
       });
     }
 
-    // Pick the section furthest behind its CAT exam weightage ratio (8:5:4:3:2)
     let prioritySection = CAT_SECTIONS[0];
     let lowestFillRatio = Infinity;
     for (const sec of CAT_SECTIONS) {
@@ -406,8 +431,7 @@ export async function POST(request: Request) {
 
       if (!prefix || existingPrefixes.has(prefix)) continue;
 
-      existingPrefixes.add(prefix);
-      bank.push({
+      const candidate: StoredQuestion = {
         id: `q_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
         section: prioritySection,
         topic: q.topic || prioritySection,
@@ -418,7 +442,12 @@ export async function POST(request: Request) {
         titaAnswer: q.titaAnswer,
         explanation: q.explanation,
         createdAt: new Date().toISOString(),
-      });
+      };
+
+      if (!isCleanQuestion(candidate)) continue;
+
+      existingPrefixes.add(prefix);
+      bank.push(candidate);
       added += 1;
     }
 

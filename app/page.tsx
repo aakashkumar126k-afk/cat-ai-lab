@@ -1,7 +1,9 @@
-"use client";
+﻿"use client";
 
 import { BookVaultPanel, PhysicalMockPanel, useAutoLogMockToSheet } from "@/components/CatLabExtensions";
 import VarcStudio from "../components/VarcStudio";
+import CustomMockManager from "@/components/CustomMockManager";
+import type { SavedCustomMock } from "@/app/api/custom-mocks/route";
 
 import { useEffect, useMemo, useState } from "react";
 
@@ -46,6 +48,7 @@ type TestAttempt = {
 type BankStats = {
   total: number;
   counts: Record<string, number>;
+  readyForMock?: boolean;
 };
 
 const categories = [
@@ -99,7 +102,6 @@ const chaptersByCategory: Record<string, string[]> = {
 };
 
 const questionBank: Question[] = [
-  // [MODERATE 1/8] - Variable-base Logarithm with Domain Elimination
   {
     id: 1,
     category: "Algebra",
@@ -111,7 +113,6 @@ const questionBank: Question[] = [
     titaAnswer: "5",
     explanation: "Domain requires x - 3 > 0 and x - 3 != 1, so x > 3 and x != 4. Equating arguments gives x^2 - 9 = (x - 1)(x - 3)^2. Dividing by (x - 3) != 0 yields x + 3 = x^2 - 4x + 3 => x^2 - 5x = 0, so x = 0 or x = 5. Rejecting x = 0 leaves x = 5."
   },
-  // [MODERATE 2/8] - Large Power Digit Sum
   {
     id: 2,
     category: "Number System",
@@ -123,7 +124,6 @@ const questionBank: Question[] = [
     titaAnswer: "221",
     explanation: "10^25 - 123 has 25 digits: twenty-two 9s followed by 877 (since 1000 - 123 = 877). Adding 10^50 prepends a 1 followed by twenty-four 0s. Sum of all digits = 1 + (22 * 9) + 8 + 7 + 7 = 1 + 198 + 22 = 221."
   },
-  // [MODERATE 3/8] - Isosceles Triangle Extension & Similarity
   {
     id: 3,
     category: "Geometry",
@@ -135,7 +135,6 @@ const questionBank: Question[] = [
     titaAnswer: "18",
     explanation: "Since AB = AC, angle ABC = angle ACB = angle AEB. Thus triangle ABD is similar to triangle AEB (common angle BAD and angle ABD = angle AEB). Therefore AB / AE = AD / AB => AE = 144 / 8 = 18 cm."
   },
-  // [MODERATE 4/8] - Mixtures & Two-Stage Unequal Replacement
   {
     id: 4,
     category: "Arithmetic",
@@ -146,7 +145,6 @@ const questionBank: Question[] = [
     answer: 2,
     explanation: "Initial milk = 36 L, water = 24 L. After removing 15 L (1/4) and adding 15 L water: milk = 27 L, water = 33 L. After removing 12 L (1/5) and adding 12 L milk: milk = 21.6 + 12 = 33.6 L, water = 26.4 L. Ratio = 33.6 : 26.4 = 14 : 11."
   },
-  // [MODERATE 5/8] - Dishonest Dealer + Markup + Discount
   {
     id: 5,
     category: "Arithmetic",
@@ -158,7 +156,6 @@ const questionBank: Question[] = [
     titaAnswer: "48.75",
     explanation: "Cost of 800 g = Rs. 800. Selling price for 1 kg = 1400 * 0.85 = Rs. 1190. Profit = 390 on 800, which is (390 / 800) * 100 = 48.75%."
   },
-  // [MODERATE 6/8] - Piece-wise Modulus Inequality Integer Count
   {
     id: 6,
     category: "Algebra",
@@ -170,7 +167,6 @@ const questionBank: Question[] = [
     titaAnswer: "8",
     explanation: "For x in [2, 7], the sum is 5 <= 7. For x > 7, 2x - 9 <= 7 => x <= 8. By symmetry, x >= 1. The integers in [1, 8] are 1 through 8, giving 8 values."
   },
-  // [MODERATE 7/8] - Secant-Tangent Power of a Point + Right Triangle
   {
     id: 7,
     category: "Geometry",
@@ -182,7 +178,6 @@ const questionBank: Question[] = [
     titaAnswer: "8",
     explanation: "Let PA = x, so PB = x + 10. By Tangent-Secant Theorem, PT^2 = PA * PB => 144 = x(x + 10) => x^2 + 10x - 144 = 0 => (x + 18)(x - 8) = 0. Since x > 0, PA = 8 cm."
   },
-  // [MODERATE 8/8] - Weighted Averages with Extreme Group Removal
   {
     id: 8,
     category: "Arithmetic",
@@ -193,7 +188,6 @@ const questionBank: Question[] = [
     answer: 1,
     explanation: "Total of 40 students = 2560; middle 30 = 1950, so top 5 + bottom 5 = 610. Since bottom 5 = 220, top 5 = 390, giving average 390 / 5 = 78."
   },
-  // [MODERATE-DIFFICULT 1/6] - Reciprocal Power Identity (x^5 + 1/x^5)
   {
     id: 9,
     category: "Algebra",
@@ -205,7 +199,6 @@ const questionBank: Question[] = [
     titaAnswer: "123",
     explanation: "Since (x + 1/x)^2 = 9 and x > 0, x + 1/x = 3 and x^3 + 1/x^3 = 18. Using (x^2 + 1/x^2)(x^3 + 1/x^3) = (x^5 + 1/x^5) + (x + 1/x) => 7 * 18 = (x^5 + 1/x^5) + 3 => x^5 + 1/x^5 = 123."
   },
-  // [MODERATE-DIFFICULT 2/6] - Prime-Exponent System with Natural Numbers
   {
     id: 10,
     category: "Algebra",
@@ -217,7 +210,6 @@ const questionBank: Question[] = [
     titaAnswer: "112",
     explanation: "Prime-factorizing both sides gives LHS = 2^(72x + 24) * 3^(12x) * 5^(2y) and RHS = 2^(12z + 24x) * 3^(15x - 30) * 5^(12x). Equating powers of 3: 12x = 15x - 30 => x = 10. Equating powers of 5: 2y = 120 => y = 60. Equating powers of 2: 744 = 12z + 240 => z = 42. Thus x + y + z = 10 + 60 + 42 = 112."
   },
-  // [MODERATE-DIFFICULT 3/6] - Compound Interest Equal Annual Installments
   {
     id: 11,
     category: "Arithmetic",
@@ -229,7 +221,6 @@ const questionBank: Question[] = [
     titaAnswer: "13520",
     explanation: "Here 4% = 1/25, so 1 + r = 26/25. Present value equation: X / (26/25) + X / (26/25)^2 = 25500 => X * (25/26) * (1 + 25/26) = 25500 => X * (25 * 51) / 676 = 25500 => X = (25500 * 676) / 1275 = 20 * 676 = Rs. 13,520."
   },
-  // [MODERATE-DIFFICULT 4/6] - Highest Power of Composite in Factorial
   {
     id: 12,
     category: "Number System",
@@ -241,7 +232,6 @@ const questionBank: Question[] = [
     titaAnswer: "48",
     explanation: "12 = 2^2 * 3. Power of 3 in 100! is 33 + 11 + 3 + 1 = 48. Power of 2 in 100! is 50 + 25 + 12 + 6 + 3 + 1 = 97, giving floor(97/2) = 48 pairs of 2^2. Highest power of 12 is 48."
   },
-  // [MODERATE-DIFFICULT 5/6] - Constrained Digit Permutations
   {
     id: 13,
     category: "Modern Mathematics",
@@ -252,7 +242,6 @@ const questionBank: Question[] = [
     answer: 1,
     explanation: "If thousands digit is 4 or 6 (2 choices), units digit has 2 even choices and middle two have 4*3 = 12 choices (48 numbers). If thousands digit is 5 (1 choice), units digit has 3 even choices and middle two have 12 choices (36 numbers). Total = 48 + 36 = 84."
   },
-  // [MODERATE-DIFFICULT 6/6] - Sphere Recast into Wire (Unit Conversion)
   {
     id: 14,
     category: "Geometry",
@@ -263,7 +252,6 @@ const questionBank: Question[] = [
     answer: 2,
     explanation: "Volume = (4/3)*pi*216 = 288*pi cm^3. Wire radius = 0.2 cm, area = 0.04*pi cm^2. Length = 288 / 0.04 = 7200 cm = 72 m."
   },
-  // [DIFFICULT 1/5] - Nested Symmetric Polynomial Radical Equation
   {
     id: 15,
     category: "Algebra",
@@ -275,7 +263,6 @@ const questionBank: Question[] = [
     titaAnswer: "-3",
     explanation: "Setting t = x^2 + 3x gives f(x) + 1 = t(t + 2) + 1 = (t + 1)^2, so |x^2 + 3x + 1| = 9701. For x^2 + 3x - 9700 = 0, discriminant > 0 so both roots are real with sum -3. For x^2 + 3x + 9702 = 0, discriminant < 0 so no real roots exist. Hence the sum of all real roots is -3."
   },
-  // [DIFFICULT 2/5] - Rational Quadratic Function Range (Discriminant + Hole Trap)
   {
     id: 16,
     category: "Algebra",
@@ -286,7 +273,6 @@ const questionBank: Question[] = [
     answer: 1,
     explanation: "Factoring gives f(x) = (x + 3)(x - 1) / [(x + 1)(x - 1)] = (x + 3)/(x + 1) = 1 + 2/(x + 1) for x != 1 and x != -1. Since 2/(x + 1) != 0, y = 1 is excluded. Also at the removable discontinuity x = 1, the limiting value y = (1 + 3)/(1 + 1) = 2 is never attained. Thus 2 integer values (1 and 2) are excluded."
   },
-  // [DIFFICULT 3/5] - Multiple Meetings in River / Track
   {
     id: 17,
     category: "Arithmetic",
@@ -298,7 +284,6 @@ const questionBank: Question[] = [
     titaAnswer: "240",
     explanation: "At first meeting, A covers 480 m and B covers 720 m (ratio 2 : 3). By second meeting, total distance = 3600 m; B covers (3/5)*3600 = 2160 m = 1200 + 960 m, which is 1200 - 960 = 240 m from Bank B."
   },
-  // [DIFFICULT 4/5] - Inscribed Square in Right Triangle
   {
     id: 18,
     category: "Geometry",
@@ -309,7 +294,6 @@ const questionBank: Question[] = [
     answer: 0,
     explanation: "Placing B at (0,0), C at (12,0), and A at (0,9), hypotenuse AC satisfies x/12 + y/9 = 1. Setting x = y = s gives s/12 + s/9 = 1 => 7s/36 = 1 => s = 36/7 cm."
   },
-  // [DIFFICULT 5/5] - Chinese Remainder Congruence System
   {
     id: 19,
     category: "Number System",
@@ -321,7 +305,6 @@ const questionBank: Question[] = [
     titaAnswer: "157",
     explanation: "Notice 2N + 1 is divisible by 5, 7, and 9 simultaneously, so 2N + 1 = 315k. For k = 1, 2N + 1 = 315 => N = 157."
   },
-  // [VERY DIFFICULT 1/3] - Functional Equation + Quadratic Roots Fusion (Unique Premise!)
   {
     id: 20,
     category: "Algebra",
@@ -333,7 +316,6 @@ const questionBank: Question[] = [
     titaAnswer: "2",
     explanation: "Setting x = 4 gives f(4) + 2*f(-3) = 48, and setting x = -3 gives f(-3) + 2*f(4) = 27. Multiplying the second equation by 2 and subtracting the first yields 3*f(4) = 54 - 48 = 6, so f(4) = 2."
   },
-  // [VERY DIFFICULT 2/3] - Circular Track Speed Exchange
   {
     id: 21,
     category: "Arithmetic",
@@ -344,7 +326,6 @@ const questionBank: Question[] = [
     answer: 2,
     explanation: "In every interval between meetings, they move in opposite directions with combined relative speed 7 + 5 = 12 m/s, covering 600 m per meeting. Time per meeting = 600 / 12 = 50 s, so the third meeting happens at 150 seconds."
   },
-  // [VERY DIFFICULT 3/3] - Partial Derangements Probability
   {
     id: 22,
     category: "Modern Mathematics",
@@ -472,7 +453,7 @@ function isQuestionAttempted(
   titaAnswers: Record<number, string>
 ): boolean {
   if (q.questionType === "TITA") {
-    return ((titaAnswers[idx] ?? "").trim().length > 0);
+    return (titaAnswers[idx] ?? "").trim().length > 0;
   }
   return answers[idx] !== undefined;
 }
@@ -615,13 +596,14 @@ function CatCalculator({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="fixed bottom-4 right-4 z-50 w-72 overflow-hidden rounded-2xl border border-slate-300 bg-slate-100 shadow-2xl">
-      <div className="sticky top-0 z-30 w-full border-b border-slate-200 bg-white/95 backdrop-blur px-4 py-2 flex items-center justify-between bg-[#101a32] px-4 py-2.5 text-white">
+      <div className="flex items-center justify-between bg-[#101a32] px-4 py-2.5 text-white">
         <span className="text-xs font-bold tracking-wider">CAT ON-SCREEN CALCULATOR</span>
         <button
+          type="button"
           onClick={onClose}
           className="rounded bg-red-500 px-2 py-0.5 text-xs font-bold text-white hover:bg-red-600"
         >
-          ◉•
+          Close
         </button>
       </div>
 
@@ -638,12 +620,14 @@ function CatCalculator({ onClose }: { onClose: () => void }) {
 
         <div className="mb-1.5 grid grid-cols-5 gap-1 text-xs font-bold">
           <button
+            type="button"
             onClick={() => setMemory(0)}
             className="rounded bg-slate-200 py-1.5 text-slate-700 hover:bg-slate-300"
           >
             MC
           </button>
           <button
+            type="button"
             onClick={() => {
               setDisplay(String(memory));
               setWaitingForOperand(true);
@@ -653,18 +637,21 @@ function CatCalculator({ onClose }: { onClose: () => void }) {
             MR
           </button>
           <button
+            type="button"
             onClick={() => setMemory(parseFloat(display) || 0)}
             className="rounded bg-slate-200 py-1.5 text-slate-700 hover:bg-slate-300"
           >
             MS
           </button>
           <button
+            type="button"
             onClick={() => setMemory((m) => Number((m + (parseFloat(display) || 0)).toFixed(8)))}
             className="rounded bg-slate-200 py-1.5 text-slate-700 hover:bg-slate-300"
           >
             M+
           </button>
           <button
+            type="button"
             onClick={() => setMemory((m) => Number((m - (parseFloat(display) || 0)).toFixed(8)))}
             className="rounded bg-slate-200 py-1.5 text-slate-700 hover:bg-slate-300"
           >
@@ -674,18 +661,21 @@ function CatCalculator({ onClose }: { onClose: () => void }) {
 
         <div className="mb-1.5 grid grid-cols-4 gap-1 text-xs font-bold">
           <button
+            type="button"
             onClick={backspace}
             className="col-span-2 rounded bg-red-100 py-2 text-red-700 hover:bg-red-200"
           >
             ← Backspace
           </button>
           <button
+            type="button"
             onClick={clearAll}
             className="rounded bg-red-500 py-2 text-white hover:bg-red-600"
           >
             C
           </button>
           <button
+            type="button"
             onClick={toggleSign}
             className="rounded bg-slate-200 py-2 text-slate-800 hover:bg-slate-300"
           >
@@ -697,6 +687,7 @@ function CatCalculator({ onClose }: { onClose: () => void }) {
           {["7", "8", "9"].map((d) => (
             <button
               key={d}
+              type="button"
               onClick={() => inputDigit(d)}
               className="rounded bg-white py-2 text-slate-900 shadow-sm hover:bg-blue-50"
             >
@@ -704,21 +695,24 @@ function CatCalculator({ onClose }: { onClose: () => void }) {
             </button>
           ))}
           <button
+            type="button"
             onClick={() => performOperation("/")}
             className="rounded bg-blue-100 py-2 text-blue-800 hover:bg-blue-200"
           >
-            Ã·
+            ÷
           </button>
           <button
+            type="button"
             onClick={() => applyUnary("sqrt")}
             className="rounded bg-slate-200 py-2 text-xs text-slate-800 hover:bg-slate-300"
           >
-            âˆš
+            √
           </button>
 
           {["4", "5", "6"].map((d) => (
             <button
               key={d}
+              type="button"
               onClick={() => inputDigit(d)}
               className="rounded bg-white py-2 text-slate-900 shadow-sm hover:bg-blue-50"
             >
@@ -726,12 +720,14 @@ function CatCalculator({ onClose }: { onClose: () => void }) {
             </button>
           ))}
           <button
+            type="button"
             onClick={() => performOperation("*")}
             className="rounded bg-blue-100 py-2 text-blue-800 hover:bg-blue-200"
           >
-            Ã—
+            ×
           </button>
           <button
+            type="button"
             onClick={() => applyUnary("percent")}
             className="rounded bg-slate-200 py-2 text-xs text-slate-800 hover:bg-slate-300"
           >
@@ -741,6 +737,7 @@ function CatCalculator({ onClose }: { onClose: () => void }) {
           {["1", "2", "3"].map((d) => (
             <button
               key={d}
+              type="button"
               onClick={() => inputDigit(d)}
               className="rounded bg-white py-2 text-slate-900 shadow-sm hover:bg-blue-50"
             >
@@ -748,12 +745,14 @@ function CatCalculator({ onClose }: { onClose: () => void }) {
             </button>
           ))}
           <button
+            type="button"
             onClick={() => performOperation("-")}
             className="rounded bg-blue-100 py-2 text-blue-800 hover:bg-blue-200"
           >
             −
           </button>
           <button
+            type="button"
             onClick={() => applyUnary("inv")}
             className="rounded bg-slate-200 py-2 text-xs text-slate-800 hover:bg-slate-300"
           >
@@ -761,24 +760,28 @@ function CatCalculator({ onClose }: { onClose: () => void }) {
           </button>
 
           <button
+            type="button"
             onClick={() => inputDigit("0")}
             className="col-span-2 rounded bg-white py-2 text-slate-900 shadow-sm hover:bg-blue-50"
           >
             0
           </button>
           <button
+            type="button"
             onClick={inputDecimal}
             className="rounded bg-white py-2 text-slate-900 shadow-sm hover:bg-blue-50"
           >
             .
           </button>
           <button
+            type="button"
             onClick={() => performOperation("+")}
             className="rounded bg-blue-100 py-2 text-blue-800 hover:bg-blue-200"
           >
             +
           </button>
           <button
+            type="button"
             onClick={handleEquals}
             className="rounded bg-green-600 py-2 text-white hover:bg-green-700"
           >
@@ -788,8 +791,7 @@ function CatCalculator({ onClose }: { onClose: () => void }) {
       </div>
     </div>
   );
-  }
-
+}
 
 function sortVaultQuestionsList(items: any[], sortBy: "id" | "topic" | "question") {
   return [...items].sort((a: any, b: any) => {
@@ -809,13 +811,19 @@ function formatVaultQuestionsText(items: any[]) {
       const topic = q?.topic || q?.section || "General";
       const opts = Array.isArray(q?.options)
         ? q.options.map((o: any, idx: number) => "  " + String.fromCharCode(65 + idx) + ". " + o).join("\n")
-        : "";
-      const ans =
-        q?.answer !== undefined && q?.answer !== null
-          ? "Answer: " + q.answer
-          : q?.titaAnswer
-          ? "Answer: " + q.titaAnswer
+        : q?.options && typeof q.options === "object"
+          ? Object.entries(q.options)
+              .map(([k, v]) => `  ${k}. ${String(v)}`)
+              .join("\n")
           : "";
+      const ans =
+        q?.correctAnswer
+          ? "Answer: " + q.correctAnswer
+          : q?.titaAnswer
+            ? "Answer: " + q.titaAnswer
+            : q?.answer !== undefined && q?.answer !== null
+              ? "Answer: " + q.answer
+              : "";
       return "#" + (i + 1) + " [" + topic + "] (" + (q?.id || "Q") + ")\n" + (q?.question || "") + (opts ? "\n" + opts : "") + (ans ? "\n" + ans : "");
     })
     .join("\n\n----------------------------------------\n\n");
@@ -828,11 +836,13 @@ function exportVaultQuestionsPdf(items: any[], sortBy: string) {
       const qText = String(q?.question || "");
       const opts = Array.isArray(q?.options)
         ? q.options.map((o: any, idx: number) => "<li><strong>" + String.fromCharCode(65 + idx) + ".</strong> " + String(o) + "</li>").join("")
-        : "";
+        : q?.options && typeof q.options === "object"
+          ? Object.entries(q.options)
+              .map(([k, v]) => `<li><strong>${k}.</strong> ${String(v)}</li>`)
+              .join("")
+          : "";
       const ans =
-        q?.answer !== undefined && q?.answer !== null
-          ? String(q.answer)
-          : String(q?.titaAnswer || "");
+        String(q?.correctAnswer || q?.titaAnswer || (q?.answer !== undefined ? q.answer : ""));
       return (
         '<div style="margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid #cbd5e1;break-inside:avoid;">' +
         '<div style="font-size:12px;color:#475569;font-weight:700;">#' + (i + 1) + " • " + topic + " • ID: " + String(q?.id || "") + "</div>" +
@@ -868,7 +878,6 @@ function exportVaultQuestionsPdf(items: any[], sortBy: string) {
 }
 
 export default function Home() {
-
   const [activeLab, setActiveLab] = useState<"quant" | "varc" | "book-vault" | "physical-mock">("quant");
   const [activeNav, setActiveNav] = useState<"dashboard" | "performance" | "mistakes">("dashboard");
   const [selected, setSelected] = useState("Arithmetic");
@@ -889,7 +898,6 @@ export default function Home() {
     "Verified Vault (Instant)" | "AI Generated" | "Built-in Bank"
   >("Verified Vault (Instant)");
 
-  // Background Harvester State
   const [autoHarvest, setAutoHarvest] = useState(true);
   const [isHarvestingNow, setIsHarvestingNow] = useState(false);
   const [harvestLog, setHarvestLog] = useState<string>("Ready to harvest in background");
@@ -899,7 +907,13 @@ export default function Home() {
   const [vaultSortBy, setVaultSortBy] = useState<"id" | "topic" | "question">("id");
   const [vaultCompact, setVaultCompact] = useState<boolean>(true);
   const [vaultCopiedMsg, setVaultCopiedMsg] = useState<string>("");
-  const sortedVaultQuestions = sortVaultQuestionsList(vaultQuestionsList, vaultSortBy);
+  const [loadingVaultList, setLoadingVaultList] = useState(false);
+
+  const sortedVaultQuestions = useMemo(
+    () => sortVaultQuestionsList(vaultQuestionsList, vaultSortBy),
+    [vaultQuestionsList, vaultSortBy]
+  );
+
   async function handleCopyVaultAll() {
     try {
       await navigator.clipboard.writeText(formatVaultQuestionsText(sortedVaultQuestions));
@@ -909,11 +923,10 @@ export default function Home() {
       setVaultCopiedMsg("Copy failed");
     }
   }
+
   function handleDownloadVaultPdf() {
     exportVaultQuestionsPdf(sortedVaultQuestions, vaultSortBy);
   }
-  const [vaultCopiedStatus, setVaultCopiedStatus] = useState<string>("");
-  const [loadingVaultList, setLoadingVaultList] = useState(false);
 
   const openVaultInspector = async () => {
     setVaultInspectorOpen(true);
@@ -932,6 +945,7 @@ export default function Home() {
       setLoadingVaultList(false);
     }
   };
+
   const [bankStats, setBankStats] = useState<BankStats>({
     total: 0,
     counts: {
@@ -943,6 +957,7 @@ export default function Home() {
     },
   });
   const [attemptedIds, setAttemptedIds] = useState<string[]>([]);
+  const [savedCustomMocks, setSavedCustomMocks] = useState<SavedCustomMock[]>([]);
 
   const [activeQuestions, setActiveQuestions] = useState<Question[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -966,10 +981,10 @@ export default function Home() {
 
   async function refreshBankStats() {
     try {
-      const res = await fetch("/api/harvest?mode=stats");
+      const res = await fetch("/api/harvest?mode=stats", { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
-        setBankStats({ total: data.total || 0, counts: data.counts || {} });
+        setBankStats({ total: data.total || 0, counts: data.counts || {}, readyForMock: Boolean(data.readyForMock) });
       }
     } catch {
       // Ignore network errors
@@ -979,21 +994,19 @@ export default function Home() {
   async function triggerSingleHarvest() {
     if (isHarvestingNow || isGenerating) return;
     setIsHarvestingNow(true);
-    setHarvestLog("Harvesting 3 verified CAT questions...");
+    setHarvestLog("Harvesting verified CAT questions...");
     try {
       const res = await fetch("/api/harvest", { method: "POST" });
       const data = await res.json();
       if (data.status === "harvested") {
         setBankStats({ total: data.total, counts: data.counts });
-        setHarvestLog(
-          `+${data.added} ${data.section} saved (${data.provider})`
-        );
+        setHarvestLog(`+${data.harvested} ${data.section} saved (${data.total} total)`);
       } else if (data.status === "capped") {
         setBankStats({ total: data.total, counts: data.counts });
         setHarvestLog("Vault full (500+ questions ready!)");
         setAutoHarvest(false);
       } else {
-        setHarvestLog("Providers busy — retrying quietly in 25s");
+        setHarvestLog("Providers busy — retrying quietly...");
       }
     } catch {
       setHarvestLog("Waiting for next cycle...");
@@ -1014,9 +1027,14 @@ export default function Home() {
       // Ignore storage errors
     }
     refreshBankStats();
+    fetch("/api/custom-mocks", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (Array.isArray(d?.mocks)) setSavedCustomMocks(d.mocks);
+      })
+      .catch(() => {});
   }, []);
 
-  // Quiet Background Harvester Loop (runs every 25 seconds while on Dashboard)
   useEffect(() => {
     if (!autoHarvest || showTest) return;
 
@@ -1028,7 +1046,7 @@ export default function Home() {
       triggerSingleHarvest();
     }, 50000);
 
-return () => {
+    return () => {
       window.clearTimeout(initialTimer);
       window.clearInterval(interval);
     };
@@ -1070,15 +1088,17 @@ return () => {
   const incorrectCount = attempted - correctCount;
   const catScore = correctCount * 3 - mcqWrongCount * 1;
   const maxScore = sessionQuestionCount * 3;
-  const sheetSyncStatus = useAutoLogMockToSheet({
+
+  useAutoLogMockToSheet({
     submitted: Boolean(submitted),
     mockTitle: activeLab === "varc" ? "CAT VARC Studio Mock" : "CAT Quant Mock",
     sectionsLabel: activeLab === "varc" ? "VARC" : "QA",
     score: catScore,
-    maxScore: maxScore,
-    correctCount: correctCount,
+    maxScore,
+    correctCount,
     wrongCount: mcqWrongCount,
   });
+
   const accuracy = attempted ? Math.round((correctCount / attempted) * 100) : 0;
 
   const percentileInsight = useMemo(
@@ -1190,6 +1210,45 @@ return () => {
     }
   }
 
+  
+  function handleLaunchSavedCustomMock(mock: SavedCustomMock) {
+    const formatted: Question[] = mock.questions.map((q, idx) => ({
+      id: q.id || `${mock.id}_q_${idx + 1}`,
+      category: q.section || "Arithmetic",
+      topic: q.topic || q.section || mock.name,
+      questionType: q.questionType === "TITA" ? "TITA" : "MCQ",
+      question: q.question,
+      options: q.options,
+      answer: q.answer,
+      titaAnswer: q.titaAnswer,
+      explanation: q.explanation,
+    }));
+
+    const secs = (mock.durationMinutes || 40) * 60;
+    setSelected("Full Quant");
+    setSelectedPractice(mock.name);
+    setTimerMode("Timed Practice");
+    setIsFullMockMode(true);
+    setQuestionSource("Built-in Bank");
+    setActiveQuestions(formatted);
+    setCurrentIndex(0);
+    setAnswers({});
+    setTitaAnswers({});
+    setRevealed([]);
+    setMarkedForReview([]);
+    setVisitedQuestions([0]);
+    setQuestionTimes({});
+    setShowCalculator(false);
+    setShowAllSolutions(false);
+    setSubmitted(false);
+    setElapsedSeconds(0);
+    setTotalDurationSeconds(secs);
+    setSecondsLeft(secs);
+    setShowChapters(false);
+    setShowSetup(false);
+    setShowTest(true);
+  }
+
   function launchSession(
     questionsList: Question[],
     source: "Verified Vault (Instant)" | "AI Generated" | "Built-in Bank",
@@ -1197,7 +1256,6 @@ return () => {
   ) {
     const duration = fullMock ? 2400 : questionsList.length * 120;
 
-    // Record IDs so future sessions prefer fresh unseen questions
     const newIds = questionsList
       .map((q) => String(q.id))
       .filter((id) => id.startsWith("q_"));
@@ -1230,25 +1288,16 @@ return () => {
         if (p) nextSet.add(p);
       });
       localStorage.setItem(storageKey, JSON.stringify([...nextSet].slice(-1500)));
-    } catch {}
+    } catch {
+      // Ignore storage errors
+    }
 
     setActiveQuestions(freshList);
-    try {
-      const storageKey = "cat_used_question_prefixes_v1";
-      const prevRaw = localStorage.getItem(storageKey);
-      const prevList: string[] = prevRaw ? JSON.parse(prevRaw) : [];
-      const nextSet = new Set(prevList);
-      questionsList.forEach((q) => {
-        const p = String(q.question || "").toLowerCase().replace(/\s+/g, " ").slice(0, 75);
-        if (p) nextSet.add(p);
-      });
-      localStorage.setItem(storageKey, JSON.stringify([...nextSet].slice(-1500)));
-    } catch {}
-    if (source === "Verified Vault (Instant)" && questionsList.length > 0) {
+    if (source === "Verified Vault (Instant)" && freshList.length > 0) {
       const consumedIds = freshList.map((q) => q.id).filter(Boolean);
-      const consumedQs = freshList.map((q) => ({ id: q.id, question: q.question }));
+      const consumedQs = freshList.map((q) => ({ id: String(q.id), question: q.question }));
       setBankStats((prev) => {
-        const nextTotal = Math.max(0, (prev?.total ?? 0) - questionsList.length);
+        const nextTotal = Math.max(0, (prev?.total ?? 0) - freshList.length);
         return { ...prev, total: nextTotal, readyForMock: nextTotal >= 22 };
       });
       fetch("/api/harvest", {
@@ -1291,7 +1340,8 @@ return () => {
 
   function buildMockExportWithAnswerKey(): string {
     const labels = ["A", "B", "C", "D"];
-    const activeQs: Question[] = activeQuestions.length > 0 ? activeQuestions : questionBank.slice(0, sessionQuestionCount || 22);
+    const activeQs: Question[] =
+      activeQuestions.length > 0 ? activeQuestions : questionBank.slice(0, sessionQuestionCount || 22);
     const lines: string[] = [];
     const keyItems: string[] = [];
 
@@ -1392,7 +1442,9 @@ return () => {
       try {
         const raw = localStorage.getItem("cat_used_question_prefixes_v1");
         if (raw) seenPrefixes = JSON.parse(raw);
-      } catch {}
+      } catch {
+        // Ignore storage errors
+      }
       const excludeParam = [...attemptedIds.slice(-200), ...seenPrefixes.slice(-300)].join(",");
       const res = await fetch(
         `/api/harvest?mode=fetch&practice=${encodeURIComponent(practice)}&count=${count}&exclude=${encodeURIComponent(excludeParam)}`
@@ -1417,14 +1469,12 @@ return () => {
     setIsFullMockMode(true);
     setGenerationError(null);
 
-    // 1. Check Verified Vault FIRST for instant start (excluding attempted first, then allowing vault reuse)
     const vaultQuestions = await tryFetchFromVault("Full Quant", 22);
     if (vaultQuestions && vaultQuestions.length >= 22) {
       launchSession(vaultQuestions.slice(0, 22), "Verified Vault (Instant)", true);
       return;
     }
 
-    // Check vault without excluding attemptedIds so checking rounds can still start mock fast
     try {
       const fallbackVaultRes = await fetch(
         `/api/harvest?mode=fetch&practice=${encodeURIComponent("Full Quant")}&count=22`
@@ -1441,10 +1491,9 @@ return () => {
         }
       }
     } catch {
-      // Ignore and continue to bounded AI fallback
+      // Continue to AI fallback
     }
 
-    // 2. Bounded Live AI fallback (45s timeout so it never hangs for minutes)
     if (useAI) {
       setIsGenerating(true);
       const controller = new AbortController();
@@ -1486,8 +1535,8 @@ return () => {
           error instanceof Error && error.name === "AbortError"
             ? "Live AI mock generation timed out after 45s. Using local bank fallback."
             : error instanceof Error
-            ? error.message
-            : "Full mock generation failed.";
+              ? error.message
+              : "Full mock generation failed.";
         setGenerationError(msg);
       } finally {
         window.clearTimeout(timeoutId);
@@ -1520,7 +1569,6 @@ return () => {
       return;
     }
 
-    // 1. Check Verified Vault FIRST for instant start
     if (useAI) {
       const vaultQs = await tryFetchFromVault(selectedPractice, requestedCount);
       if (vaultQs && vaultQs.length >= requestedCount) {
@@ -1528,7 +1576,6 @@ return () => {
         return;
       }
 
-      // 2. Fallback to Live AI if Vault needs more questions for this chapter
       setIsGenerating(true);
       try {
         const res = await fetch("/api/generate", {
@@ -1657,7 +1704,7 @@ return () => {
         year: "numeric",
       }),
       practiceName: isFullMockMode
-        ? "📊 Full CAT QA Sectional Mock (22 Qs · 40m)"
+        ? "Full CAT QA Sectional Mock (22 Qs · 40m)"
         : selectedPractice,
       isFullMock: isFullMockMode,
       score: catScore,
@@ -1733,13 +1780,12 @@ return () => {
 
   return (
     <main className="min-h-screen bg-[#f5f7fb] text-slate-900">
-
       <div className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 px-4 py-2.5 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
           <span className="text-sm font-black tracking-wide text-slate-900">
             CAT <span className="text-blue-600">AI</span> LAB
           </span>
-          <div className="flex rounded-xl bg-slate-100 p-1">
+          <div className="flex flex-wrap rounded-xl bg-slate-100 p-1">
             <button
               type="button"
               onClick={() => setActiveLab("quant")}
@@ -1784,10 +1830,17 @@ return () => {
             >
               Physical Mock (40m/Sec)
             </button>
-          
-      <button type="button" onClick={openVaultInspector} className="mt-2 inline-flex items-center gap-1 rounded-lg border border-indigo-500/40 bg-indigo-500/10 px-2.5 py-1 text-xs font-medium text-indigo-300 hover:bg-indigo-500/20">Inspect Saved Questions ({bankStats?.total ?? 0})</button></div>
+          </div>
+          <button
+            type="button"
+            onClick={openVaultInspector}
+            className="inline-flex items-center gap-1 rounded-lg border border-indigo-500/40 bg-indigo-500/10 px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-500/20"
+          >
+            Inspect Saved Questions ({bankStats?.total ?? 0})
+          </button>
         </div>
       </div>
+
       {activeLab === "varc" ? (
         <VarcStudio />
       ) : activeLab === "book-vault" ? (
@@ -1795,1302 +1848,1324 @@ return () => {
       ) : activeLab === "physical-mock" ? (
         <PhysicalMockPanel />
       ) : (
-
-      <div className="flex min-h-screen">
-        {/* Sidebar */}
-        <aside className="hidden w-64 shrink-0 flex-col bg-[#101a32] p-6 text-white md:flex">
-          <div className="mb-12">
-            <div className="text-2xl font-black tracking-wide">
-              CAT <span className="text-blue-400">AI</span> LAB
-            </div>
-            <p className="mt-1 text-xs text-slate-400">
-              Your personal CAT preparation lab
-            </p>
-          </div>
-
-          <p className="mb-4 text-xs font-bold uppercase tracking-widest text-slate-500">
-            Workspace
-          </p>
-
-          <nav className="space-y-2">
-            <button
-              onClick={resetToDashboard}
-              className={`w-full rounded-xl px-4 py-3 text-left font-semibold transition ${
-                activeNav === "dashboard" && !showTest
-                  ? "bg-blue-600 text-white"
-                  : "text-slate-300 hover:bg-slate-800"
-              }`}
-            >
-              ○ &nbsp; Dashboard
-            </button>
-            <button
-              onClick={() => {
-                resetToDashboard();
-                setTimeout(() => {
-                  document.getElementById("quant")?.scrollIntoView({ behavior: "smooth" });
-                }, 50);
-              }}
-              className="w-full rounded-xl px-4 py-3 text-left text-slate-300 transition hover:bg-slate-800"
-            >
-              ◉ &nbsp; Quant Practice
-            </button>
-            <button
-              onClick={startFullCatMock}
-              disabled={isGenerating}
-              className="w-full rounded-xl border border-amber-400/40 bg-amber-500/15 px-4 py-3 text-left font-bold text-amber-300 transition hover:bg-amber-500/25 disabled:opacity-50"
-            >
-              📊 &nbsp; 22Q CAT QA Mock
-            </button>
-            <button
-              onClick={() => {
-                setShowTest(false);
-                setActiveNav("performance");
-              }}
-              className={`w-full rounded-xl px-4 py-3 text-left font-semibold transition ${
-                activeNav === "performance"
-                  ? "bg-blue-600 text-white"
-                  : "text-slate-300 hover:bg-slate-800"
-              }`}
-            >
-              ◉ &nbsp; My Performance
-            </button>
-            <button
-              onClick={() => {
-                setShowTest(false);
-                setActiveNav("mistakes");
-              }}
-              className={`flex w-full items-center justify-between rounded-xl px-4 py-3 text-left font-semibold transition ${
-                activeNav === "mistakes"
-                  ? "bg-blue-600 text-white"
-                  : "text-slate-300 hover:bg-slate-800"
-              }`}
-            >
-              <span>☆ &nbsp; Mistake Notebook</span>
-              {mistakes.length > 0 && (
-                <span className="rounded-full bg-red-500 px-2 py-0.5 text-xs font-bold text-white">
-                  {mistakes.length}
-                </span>
-              )}
-            </button>
-          </nav>
-
-          {/* Verified Vault Mini Status in Sidebar */}
-          <div className="mt-auto rounded-2xl border border-slate-700 bg-slate-800/60 p-4">
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-bold uppercase tracking-wider text-blue-300">
-                Verified Vault
+        <div className="flex min-h-screen">
+          {/* Sidebar */}
+          <aside className="hidden w-64 shrink-0 flex-col bg-[#101a32] p-6 text-white md:flex">
+            <div className="mb-12">
+              <div className="text-2xl font-black tracking-wide">
+                CAT <span className="text-blue-400">AI</span> LAB
+              </div>
+              <p className="mt-1 text-xs text-slate-400">
+                Your personal CAT preparation lab
               </p>
-              <span className="rounded-full bg-green-500/20 px-2 py-0.5 text-xs font-bold text-green-300">
-                {bankStats.total} Qs
-              </span>
             </div>
-            <p className="mt-2 text-[11px] leading-4 text-slate-400">
-              Auto-harvesting balanced questions across all 5 Quant sections in background.
+
+            <p className="mb-4 text-xs font-bold uppercase tracking-widest text-slate-500">
+              Workspace
             </p>
-          </div>
-        </aside>
 
-        {/* Main Content */}
-        <section className="min-w-0 flex-1 p-5 md:p-10">
-          {/* Mobile Top Nav */}
-          <div className="mb-6 flex gap-2 overflow-x-auto md:hidden">
-            <button
-              onClick={resetToDashboard}
-              className={`rounded-xl px-4 py-2 text-sm font-bold ${
-                activeNav === "dashboard" ? "bg-blue-600 text-white" : "bg-white text-slate-700"
-              }`}
-            >
-              Dashboard
-            </button>
-            <button
-              onClick={startFullCatMock}
-              disabled={isGenerating}
-              className="rounded-xl bg-amber-500 px-4 py-2 text-sm font-bold text-slate-950"
-            >
-              📊 22Q Mock
-            </button>
-            <button
-              onClick={() => {
-                setShowTest(false);
-                setActiveNav("performance");
-              }}
-              className={`rounded-xl px-4 py-2 text-sm font-bold ${
-                activeNav === "performance" ? "bg-blue-600 text-white" : "bg-white text-slate-700"
-              }`}
-            >
-              Performance ({history.length})
-            </button>
-            <button
-              onClick={() => {
-                setShowTest(false);
-                setActiveNav("mistakes");
-              }}
-              className={`rounded-xl px-4 py-2 text-sm font-bold ${
-                activeNav === "mistakes" ? "bg-blue-600 text-white" : "bg-white text-slate-700"
-              }`}
-            >
-              Mistakes ({mistakes.length})
-            </button>
-          </div>
-
-          {/* VIEW 1: DASHBOARD */}
-          {!showTest && activeNav === "dashboard" && (
-            <>
-              <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <p className="text-sm font-medium text-slate-500">
-                    YOUR WORKSPACE
-                  </p>
-                  <h1 className="mt-1 text-3xl font-black tracking-tight">
-                    Dashboard
-                  </h1>
-                  <p className="mt-2 text-sm text-slate-500">
-                    Welcome to your personal CAT preparation lab.
-                  </p>
-                </div>
-
-                {/* Background Auto-Harvester Control Bar */}
-                <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`h-2.5 w-2.5 rounded-full ${
-                          isHarvestingNow
-                            ? "animate-ping bg-amber-500"
-                            : autoHarvest
-                              ? "bg-green-500"
-                              : "bg-slate-400"
-                        }`}
-                      />
-                      <span className="text-xs font-extrabold text-slate-800">
-                        Vault: {bankStats.total} Verified Qs
-                      </span>
-                    </div>
-                    <p className="mt-0.5 text-[11px] text-slate-500">{harvestLog}</p>
-                  </div>
-
-                  <button
-                    onClick={() => setAutoHarvest((prev) => !prev)}
-                    className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
-                      autoHarvest
-                        ? "bg-green-100 text-green-800 hover:bg-green-200"
-                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                    }`}
-                  >
-                    {autoHarvest ? "⚡ Auto-Harvest: ON" : "â¸ Auto-Harvest: OFF"}
-                  </button>
-                </div>
-              </header>
-
-              {/* Live Section-Wise Vault Breakdown Pill Bar */}
-              <div className="mb-8 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                <span className="mr-2 text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Saved Vault Pool:
-                </span>
-                {[
-                  "Arithmetic",
-                  "Algebra",
-                  "Geometry",
-                  "Number System",
-                  "Modern Mathematics",
-                ].map((sec) => (
-                  <span
-                    key={sec}
-                    className="rounded-lg bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700"
-                  >
-                    {sec}:{" "}
-                    <span className="text-blue-600">
-                      {bankStats.counts[sec] ?? 0}
-                    </span>
+            <nav className="space-y-2">
+              <button
+                type="button"
+                onClick={resetToDashboard}
+                className={`w-full rounded-xl px-4 py-3 text-left font-semibold transition ${
+                  activeNav === "dashboard" && !showTest
+                    ? "bg-blue-600 text-white"
+                    : "text-slate-300 hover:bg-slate-800"
+                }`}
+              >
+                Dashboard
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  resetToDashboard();
+                  setTimeout(() => {
+                    document.getElementById("quant")?.scrollIntoView({ behavior: "smooth" });
+                  }, 50);
+                }}
+                className="w-full rounded-xl px-4 py-3 text-left text-slate-300 transition hover:bg-slate-800"
+              >
+                Quant Practice
+              </button>
+              <button
+                type="button"
+                onClick={startFullCatMock}
+                disabled={isGenerating}
+                className="w-full rounded-xl border border-amber-400/40 bg-amber-500/15 px-4 py-3 text-left font-bold text-amber-300 transition hover:bg-amber-500/25 disabled:opacity-50"
+              >
+                22Q CAT QA Mock
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowTest(false);
+                  setActiveNav("performance");
+                }}
+                className={`w-full rounded-xl px-4 py-3 text-left font-semibold transition ${
+                  activeNav === "performance"
+                    ? "bg-blue-600 text-white"
+                    : "text-slate-300 hover:bg-slate-800"
+                }`}
+              >
+                My Performance
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowTest(false);
+                  setActiveNav("mistakes");
+                }}
+                className={`flex w-full items-center justify-between rounded-xl px-4 py-3 text-left font-semibold transition ${
+                  activeNav === "mistakes"
+                    ? "bg-blue-600 text-white"
+                    : "text-slate-300 hover:bg-slate-800"
+                }`}
+              >
+                <span>Mistake Notebook</span>
+                {mistakes.length > 0 && (
+                  <span className="rounded-full bg-red-500 px-2 py-0.5 text-xs font-bold text-white">
+                    {mistakes.length}
                   </span>
-                ))}
-              </div>
+                )}
+              </button>
+            </nav>
 
-              {/* Hero Banner with 1-Click Full 22-Question CAT Mock */}
-              <div className="mb-10 overflow-hidden rounded-3xl bg-gradient-to-r from-[#172b55] to-[#2856a5] p-7 text-white shadow-lg md:p-10">
-                <p className="text-sm font-semibold tracking-widest text-blue-200">
-                  OFFICIAL CAT QA SECTION SIMULATOR
+            <div className="mt-auto rounded-2xl border border-slate-700 bg-slate-800/60 p-4">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-bold uppercase tracking-wider text-blue-300">
+                  Verified Vault
                 </p>
-                <h2 className="mt-3 max-w-2xl text-3xl font-black leading-tight md:text-4xl">
-                  Train smarter. Think faster. Crack 99+ Percentile.
-                </h2>
-                <p className="mt-3 max-w-xl text-sm leading-6 text-blue-100">
-                  {bankStats.total >= 22
-                    ? "Your Verified Vault has 22+ questions ready — start a full 22-question, 40-minute CAT mock instantly with zero wait!"
-                    : "Background harvester is filling your Verified Vault across all 5 sections. Start a mock anytime!"}
-                </p>
-                <div className="mt-6 flex flex-wrap gap-3">
-                  <button
-                    onClick={startFullCatMock}
-                    disabled={isGenerating}
-                    className="rounded-xl bg-amber-400 px-6 py-3.5 font-black text-slate-950 shadow-md transition hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {isGenerating && isFullMockMode
-                      ? "â³ Building 22-Question CAT Mock..."
-                      : bankStats.total >= 22
-                        ? "⚡ Instant Full CAT QA Mock (22 Qs · 40m)"
-                        : "📊 Start Full CAT QA Mock (22 Qs · 40m)"}
-                  </button>
-                  <button
-                    onClick={() =>
-                      document.getElementById("quant")?.scrollIntoView({
-                        behavior: "smooth",
-                      })
-                    }
-                    className="rounded-xl bg-white/15 px-6 py-3.5 font-bold text-white backdrop-blur transition hover:bg-white/25"
-                  >
-                    Topic-Wise Practice →
-                  </button>
-                </div>
+                <span className="rounded-full bg-green-500/20 px-2 py-0.5 text-xs font-bold text-green-300">
+                  {bankStats.total} Qs
+                </span>
               </div>
+              <p className="mt-2 text-[11px] leading-4 text-slate-400">
+                Auto-harvesting balanced questions across all 5 Quant sections in background.
+              </p>
+            </div>
+          </aside>
 
-              <div className="mb-10 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                {[
-                  {
-                    label: "Latest Predicted %ile",
-                    value: history[0]?.predictedPercentile || "Take 1st Mock",
-                    icon: "📈",
-                  },
-                  { label: "Tests Completed", value: String(history.length), icon: "🎯" },
-                  { label: "Saved Mistakes", value: String(mistakes.length), icon: "📊" },
-                ].map((stat) => (
-                  <div
-                    key={stat.label}
-                    className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
-                  >
-                    <div className="flex items-center justify-between">
-                      <p className="text-sm text-slate-500">{stat.label}</p>
-                      <span className="text-xl">{stat.icon}</span>
-                    </div>
-                    <p className="mt-3 text-2xl font-black">{stat.value}</p>
+          {/* Main Content */}
+          <section className="min-w-0 flex-1 p-5 md:p-10">
+            {/* Mobile Top Nav */}
+            <div className="mb-6 flex gap-2 overflow-x-auto md:hidden">
+              <button
+                type="button"
+                onClick={resetToDashboard}
+                className={`rounded-xl px-4 py-2 text-sm font-bold ${
+                  activeNav === "dashboard" ? "bg-blue-600 text-white" : "bg-white text-slate-700"
+                }`}
+              >
+                Dashboard
+              </button>
+              <button
+                type="button"
+                onClick={startFullCatMock}
+                disabled={isGenerating}
+                className="rounded-xl bg-amber-500 px-4 py-2 text-sm font-bold text-slate-950"
+              >
+                22Q Mock
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowTest(false);
+                  setActiveNav("performance");
+                }}
+                className={`rounded-xl px-4 py-2 text-sm font-bold ${
+                  activeNav === "performance" ? "bg-blue-600 text-white" : "bg-white text-slate-700"
+                }`}
+              >
+                Performance ({history.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowTest(false);
+                  setActiveNav("mistakes");
+                }}
+                className={`rounded-xl px-4 py-2 text-sm font-bold ${
+                  activeNav === "mistakes" ? "bg-blue-600 text-white" : "bg-white text-slate-700"
+                }`}
+              >
+                Mistakes ({mistakes.length})
+              </button>
+            </div>
+
+            {/* VIEW 1: DASHBOARD */}
+            {!showTest && activeNav === "dashboard" && (
+              <>
+                <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <p className="text-sm font-medium text-slate-500">
+                      YOUR WORKSPACE
+                    </p>
+                    <h1 className="mt-1 text-3xl font-black tracking-tight">
+                      Dashboard
+                    </h1>
+                    <p className="mt-2 text-sm text-slate-500">
+                      Welcome to your personal CAT preparation lab.
+                    </p>
                   </div>
-                ))}
-              </div>
 
-              <div id="quant" className="scroll-mt-8">
-                <div className="mb-5">
-                  <p className="text-xs font-bold uppercase tracking-widest text-blue-600">
-                    LEARNING MODULES
-                  </p>
-                  <h2 className="mt-2 text-2xl font-black">
-                    Quantitative Aptitude
-                  </h2>
-                  <p className="mt-2 text-sm text-slate-500">
-                    Choose a section to begin your practice.
-                  </p>
-                </div>
+                  <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`h-2.5 w-2.5 rounded-full ${
+                            isHarvestingNow
+                              ? "animate-ping bg-amber-500"
+                              : autoHarvest
+                                ? "bg-green-500"
+                                : "bg-slate-400"
+                          }`}
+                        />
+                        <span className="text-xs font-extrabold text-slate-800">
+                          Vault: {bankStats.total} Verified Qs
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-[11px] text-slate-500">{harvestLog}</p>
+                    </div>
 
-                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                  {categories.map((category) => (
                     <button
-                      key={category.name}
-                      onClick={() => handleCategorySelect(category.name)}
-                      className={`rounded-2xl border p-5 text-left transition hover:-translate-y-1 hover:shadow-md ${
-                        selected === category.name
-                          ? "border-blue-500 bg-blue-50 ring-2 ring-blue-100"
-                          : "border-slate-200 bg-white"
+                      type="button"
+                      onClick={() => setAutoHarvest((prev) => !prev)}
+                      className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                        autoHarvest
+                          ? "bg-green-100 text-green-800 hover:bg-green-200"
+                          : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                       }`}
                     >
-                      <div className="flex items-start gap-4">
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-2xl">
-                          {category.icon}
-                        </div>
-                        <div className="min-w-0">
-                          <div className="font-bold">{category.name}</div>
-                          <p className="mt-2 text-sm leading-5 text-slate-500">
-                            {category.topics}
-                          </p>
-                        </div>
-                        <span className="ml-auto text-lg text-blue-600">→</span>
-                      </div>
+                      {autoHarvest ? "Auto-Harvest: ON" : "Auto-Harvest: OFF"}
                     </button>
+                  </div>
+                </header>
+
+                <div className="mb-8 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                  <span className="mr-2 text-xs font-bold uppercase tracking-wider text-slate-400">
+                    Saved Vault Pool:
+                  </span>
+                  {[
+                    "Arithmetic",
+                    "Algebra",
+                    "Geometry",
+                    "Number System",
+                    "Modern Mathematics",
+                  ].map((sec) => (
+                    <span
+                      key={sec}
+                      className="rounded-lg bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700"
+                    >
+                      {sec}:{" "}
+                      <span className="text-blue-600">
+                        {bankStats.counts[sec] ?? 0}
+                      </span>
+                    </span>
                   ))}
                 </div>
 
-                <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5">
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                      SELECTED MODULE
-                    </p>
-                    <p className="mt-1 text-lg font-bold">{selected}</p>
-                  </div>
-                  <button
-                    onClick={() => {
-                      if (selected === "Full Quant") {
-                        setSelectedPractice("Full Quant");
-                        setShowSetup(true);
-                      } else {
-                        setShowChapters(true);
-                        setShowSetup(false);
-                      }
-                    }}
-                    className="rounded-xl bg-blue-600 px-6 py-3 font-bold text-white transition hover:bg-blue-700"
-                  >
-                    Start Practice →
-                  </button>
-                </div>
-              </div>
-
-              {/* Chapters List */}
-              {showChapters && !showSetup && selected !== "Full Quant" && (
-                <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-6">
-                  <button
-                    onClick={() => setShowChapters(false)}
-                    className="mb-5 text-sm font-semibold text-blue-600"
-                  >
-                    ← Back to Modules
-                  </button>
-
-                  <h2 className="text-2xl font-black">{selected} Chapters</h2>
-                  <p className="mb-6 mt-2 text-sm text-slate-500">
-                    Select a chapter or practise the full section.
+                <div className="mb-10 overflow-hidden rounded-3xl bg-gradient-to-r from-[#172b55] to-[#2856a5] p-7 text-white shadow-lg md:p-10">
+                  <p className="text-sm font-semibold tracking-widest text-blue-200">
+                    OFFICIAL CAT QA SECTION SIMULATOR
                   </p>
+                  <h2 className="mt-3 max-w-2xl text-3xl font-black leading-tight md:text-4xl">
+                    Train smarter. Think faster. Crack 99+ Percentile.
+                  </h2>
+                  <p className="mt-3 max-w-xl text-sm leading-6 text-blue-100">
+                    {bankStats.total >= 22
+                      ? "Your Verified Vault has 22+ questions ready — start a full 22-question, 40-minute CAT mock instantly with zero wait!"
+                      : "Background harvester is filling your Verified Vault across all 5 sections. Start a mock anytime!"}
+                  </p>
+                  <div className="mt-6 flex flex-wrap gap-3">
+                    <button
+                      type="button"
+                      onClick={startFullCatMock}
+                      disabled={isGenerating}
+                      className="rounded-xl bg-amber-400 px-6 py-3.5 font-black text-slate-950 shadow-md transition hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {isGenerating && isFullMockMode
+                        ? "Building 22-Question CAT Mock..."
+                        : bankStats.total >= 22
+                          ? "Instant Full CAT QA Mock (22 Qs · 40m)"
+                          : "Start Full CAT QA Mock (22 Qs · 40m)"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        document.getElementById("quant")?.scrollIntoView({
+                          behavior: "smooth",
+                        })
+                      }
+                      className="rounded-xl bg-white/15 px-6 py-3.5 font-bold text-white backdrop-blur transition hover:bg-white/25"
+                    >
+                      Topic-Wise Practice →
+                    </button>
+                  </div>
+                </div>
 
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div className="sm:col-span-2">
-                      <button
-                        onClick={() => {
-                          setSelectedPractice(`Full ${selected}`);
-                          setShowSetup(true);
-                        }}
-                        className="w-full rounded-2xl border-2 border-blue-300 bg-blue-50 p-5 text-left transition hover:border-blue-500 hover:shadow-md"
-                      >
-                        <p className="text-lg font-black text-blue-900">
-                          🎯 Full {selected} Practice
-                        </p>
-                        <p className="mt-2 text-sm text-slate-600">
-                          Practise mixed MCQ + TITA questions from {selected}.
-                        </p>
-                      </button>
+                <div className="mb-10 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  {[
+                    {
+                      label: "Latest Predicted %ile",
+                      value: history[0]?.predictedPercentile || "Take 1st Mock",
+                      icon: "📈",
+                    },
+                    { label: "Tests Completed", value: String(history.length), icon: "🎯" },
+                    { label: "Saved Mistakes", value: String(mistakes.length), icon: "📊" },
+                  ].map((stat) => (
+                    <div
+                      key={stat.label}
+                      className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                    >
+                      <div className="flex items-center justify-between">
+                        <p className="text-sm text-slate-500">{stat.label}</p>
+                        <span className="text-xl">{stat.icon}</span>
+                      </div>
+                      <p className="mt-3 text-2xl font-black">{stat.value}</p>
                     </div>
+                  ))}
+                </div>
 
-                    {(chaptersByCategory[selected] || []).map((chapter, index) => (
+                <div id="quant" className="scroll-mt-8">
+                  <div className="mb-5">
+                    <p className="text-xs font-bold uppercase tracking-widest text-blue-600">
+                      LEARNING MODULES
+                    </p>
+                    <h2 className="mt-2 text-2xl font-black">
+                      Quantitative Aptitude
+                    </h2>
+                    <p className="mt-2 text-sm text-slate-500">
+                      Choose a section to begin your practice.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                    {categories.map((category) => (
                       <button
-                        key={chapter}
-                        onClick={() => {
-                          setSelectedPractice(chapter);
-                          setShowSetup(true);
-                        }}
-                        className="flex items-center justify-between rounded-xl border border-slate-200 p-4 text-left font-semibold transition hover:border-blue-500 hover:bg-blue-50"
+                        key={category.name}
+                        type="button"
+                        onClick={() => handleCategorySelect(category.name)}
+                        className={`rounded-2xl border p-5 text-left transition hover:-translate-y-1 hover:shadow-md ${
+                          selected === category.name
+                            ? "border-blue-500 bg-blue-50 ring-2 ring-blue-100"
+                            : "border-slate-200 bg-white"
+                        }`}
                       >
-                        <div>
-                          <span className="mr-3 text-blue-600">
-                            {String(index + 1).padStart(2, "0")}
-                          </span>
-                          {chapter}
+                        <div className="flex items-start gap-4">
+                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-2xl">
+                            {category.icon}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="font-bold">{category.name}</div>
+                            <p className="mt-2 text-sm leading-5 text-slate-500">
+                              {category.topics}
+                            </p>
+                          </div>
+                          <span className="ml-auto text-lg text-blue-600">→</span>
                         </div>
-                        <span className="text-xs font-medium text-blue-600">
-                          Practice →
-                        </span>
                       </button>
                     ))}
                   </div>
-                </div>
-              )}
 
-              {/* Practice Configuration */}
-              {showSetup && (
-                <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-6">
-                  <button
-                    onClick={() => {
-                      setShowSetup(false);
-                      if (selected !== "Full Quant") setShowChapters(true);
-                    }}
-                    className="mb-6 text-sm font-semibold text-blue-600"
-                  >
-                    ← Back
-                  </button>
-
-                  <p className="text-xs font-bold uppercase tracking-wider text-blue-600">
-                    Practice Configuration
-                  </p>
-                  <h2 className="mt-2 text-2xl font-black">
-                    {selectedPractice}
-                  </h2>
-
-                  <div className="mt-7 grid grid-cols-1 gap-5 sm:grid-cols-2">
+                  <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5">
                     <div>
-                      <label className="mb-2 block text-sm font-semibold">
-                        Number of Questions
-                      </label>
-                      <select
-                        value={questionCount}
-                        onChange={(e) => setQuestionCount(e.target.value)}
-                        className="w-full rounded-xl border border-slate-300 bg-white p-3"
-                      >
-                        <option value="5">5 Questions</option>
-                        <option value="10">10 Questions</option>
-                        <option value="15">15 Questions</option>
-                        <option value="22">22 Questions (Full CAT QA Section · 40m)</option>
-                        <option value="custom">Custom</option>
-                      </select>
-                      {questionCount === "custom" && (
-                        <input
-                          type="number"
-                          min="1"
-                          max="50"
-                          value={customQuestionCount}
-                          onChange={(e) => setCustomQuestionCount(e.target.value)}
-                          placeholder="Enter number of questions (1-50)"
-                          className="mt-3 w-full rounded-xl border border-slate-300 bg-white p-3"
-                        />
-                      )}
+                      <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                        SELECTED MODULE
+                      </p>
+                      <p className="mt-1 text-lg font-bold">{selected}</p>
                     </div>
-
-                    <div>
-                      <label className="mb-2 block text-sm font-semibold">
-                        Difficulty Level
-                      </label>
-                      <select
-                        value={difficulty}
-                        onChange={(e) => setDifficulty(e.target.value)}
-                        className="w-full rounded-xl border border-slate-300 bg-white p-3"
-                      >
-                        <option>CAT Level</option>
-                        <option>CAT Hard</option>
-                        <option>CAT Advanced</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="mb-2 block text-sm font-semibold">
-                        Timer Mode
-                      </label>
-                      <select
-                        value={timerMode}
-                        onChange={(e) => setTimerMode(e.target.value)}
-                        className="w-full rounded-xl border border-slate-300 bg-white p-3"
-                      >
-                        <option>Timed Practice</option>
-                        <option>Untimed Practice</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="mb-2 block text-sm font-semibold">
-                        Question Source
-                      </label>
-                      <select
-                        value={useAI ? "ai" : "bank"}
-                        onChange={(e) => setUseAI(e.target.value === "ai")}
-                        className="w-full rounded-xl border border-slate-300 bg-white p-3"
-                      >
-                        <option value="ai">⚡ Verified Vault + AI Generator</option>
-                        <option value="bank">📊 Offline Sample Bank</option>
-                      </select>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (selected === "Full Quant") {
+                          setSelectedPractice("Full Quant");
+                          setShowSetup(true);
+                        } else {
+                          setShowChapters(true);
+                          setShowSetup(false);
+                        }
+                      }}
+                      className="rounded-xl bg-blue-600 px-6 py-3 font-bold text-white transition hover:bg-blue-700"
+                    >
+                      Start Practice →
+                    </button>
                   </div>
-
-                  {generationError && (
-                    <div className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-                      <p className="font-bold">Generation Error:</p>
-                      <p className="mt-1 break-words">{generationError}</p>
-                    </div>
-                  )}
-
-                  <button
-                    onClick={startTest}
-                    disabled={isGenerating}
-                    className="mt-8 w-full rounded-xl bg-blue-600 px-6 py-4 font-bold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-400"
-                  >
-                    {isGenerating
-                      ? "◉ Generating & verifying CAT questions..."
-                      : "Start Test →"}
-                  </button>
                 </div>
-              )}
-            </>
-          )}
 
-          {/* VIEW 2: MY PERFORMANCE */}
-          {!showTest && activeNav === "performance" && (
-            <div>
-              <header className="mb-8">
-                <p className="text-sm font-medium text-slate-500">ANALYTICS</p>
-                <h1 className="mt-1 text-3xl font-black">My Performance</h1>
-                <p className="mt-2 text-sm text-slate-500">
-                  Track your CAT mock scores, accuracy, and predicted percentiles.
-                </p>
-              </header>
-
-              {history.length === 0 ? (
-                <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
-                  <p className="text-lg font-bold">No tests attempted yet</p>
-                  <p className="mt-2 text-sm text-slate-500">
-                    Complete a practice test or 22-question mock to see your percentile trend here.
-                  </p>
-                  <button
-                    onClick={resetToDashboard}
-                    className="mt-6 rounded-xl bg-blue-600 px-6 py-3 font-bold text-white"
-                  >
-                    Go to Dashboard
-                  </button>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {history.map((item) => (
-                    <div
-                      key={item.id}
-                      className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                {showChapters && !showSetup && selected !== "Full Quant" && (
+                  <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-6">
+                    <button
+                      type="button"
+                      onClick={() => setShowChapters(false)}
+                      className="mb-5 text-sm font-semibold text-blue-600"
                     >
-                      <div>
-                        <span className="text-xs font-bold uppercase tracking-wider text-blue-600">
-                          {item.date}
-                        </span>
-                        <h3 className="mt-1 text-lg font-bold">{item.practiceName}</h3>
-                        <p className="mt-1 text-xs text-slate-500">
-                          Correct: {item.correct} · Incorrect: {item.incorrect} · Unattempted: {item.unattempted}
-                          {item.avgTimePerQuestion !== undefined
-                            ? ` · Avg Pace: ${formatTime(item.avgTimePerQuestion)}/Q`
-                            : ""}
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap gap-6 text-right">
-                        {item.predictedPercentile && (
-                          <div>
-                            <p className="text-xs text-slate-400">Est. Percentile</p>
-                            <p className="text-xl font-black text-amber-600">
-                              {item.predictedPercentile}
-                            </p>
-                          </div>
-                        )}
-                        <div>
-                          <p className="text-xs text-slate-400">CAT Score</p>
-                          <p className="text-xl font-black text-blue-700">
-                            {item.score}/{item.maxScore}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-xs text-slate-400">Accuracy</p>
-                          <p className="text-xl font-black">{item.accuracy}%</p>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
+                      ← Back to Modules
+                    </button>
 
-          {/* VIEW 3: MISTAKE NOTEBOOK */}
-          {!showTest && activeNav === "mistakes" && (
-            <div>
-              <header className="mb-8">
-                <p className="text-sm font-medium text-slate-500">REVISION</p>
-                <h1 className="mt-1 text-3xl font-black">Mistake Notebook</h1>
-                <p className="mt-2 text-sm text-slate-500">
-                  Questions you answered incorrectly are automatically saved here for revision.
-                </p>
-              </header>
+                    <h2 className="text-2xl font-black">{selected} Chapters</h2>
+                    <p className="mb-6 mt-2 text-sm text-slate-500">
+                      Select a chapter or practise the full section.
+                    </p>
 
-              {mistakes.length === 0 ? (
-                <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
-                  <p className="text-lg font-bold">Your Mistake Notebook is empty</p>
-                  <p className="mt-2 text-sm text-slate-500">
-                    Any question you get wrong during practice will show up here with its solution.
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {mistakes.map((m) => (
-                    <div
-                      key={m.id}
-                      className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">
-                            {m.category} · {m.topic}
-                          </span>
-                          {m.questionType === "TITA" && (
-                            <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800">
-                              TITA
-                            </span>
-                          )}
-                        </div>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div className="sm:col-span-2">
                         <button
-                          onClick={() => removeMistake(m.id)}
-                          className="text-xs font-semibold text-slate-400 hover:text-red-600"
+                          type="button"
+                          onClick={() => {
+                            setSelectedPractice(`Full ${selected}`);
+                            setShowSetup(true);
+                          }}
+                          className="w-full rounded-2xl border-2 border-blue-300 bg-blue-50 p-5 text-left transition hover:border-blue-500 hover:shadow-md"
                         >
-                          Mark Revised ◉“
+                          <p className="text-lg font-black text-blue-900">
+                            Full {selected} Practice
+                          </p>
+                          <p className="mt-2 text-sm text-slate-600">
+                            Practise mixed MCQ + TITA questions from {selected}.
+                          </p>
                         </button>
                       </div>
-                      <p className="mt-4 font-semibold leading-relaxed">{m.question}</p>
-                      <p className="mt-3 text-sm font-bold text-green-700">
-                        Correct Answer:{" "}
-                        {m.questionType === "TITA"
-                          ? m.titaAnswer
-                          : `${String.fromCharCode(65 + m.answer)}. ${m.options[m.answer]}`}
-                      </p>
-                      <p className="mt-2 rounded-xl bg-slate-50 p-3 text-sm text-slate-600">
-                        {m.explanation}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
 
-          {/* VIEW 4: ACTIVE CAT EXAM SCREEN */}
-          {showTest && !submitted && currentQuestion && (
-            <div className="mx-auto mt-2 max-w-6xl">
-              {/* Top Exam Bar */}
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                      {isFullMockMode
-                        ? "OFFICIAL 40-MIN CAT QA SECTIONAL MOCK"
-                        : `CAT AI LAB · ${difficulty}`}
-                    </p>
-                    <span className="rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-bold text-green-800">
-                      {questionSource}
-                    </span>
-                  </div>
-                  <h2 className="mt-1 text-xl font-black md:text-2xl">
-                    {isFullMockMode
-                      ? `Quantitative Aptitude (${sessionQuestionCount} Questions · 40 Mins)`
-                      : selectedPractice}
-                  </h2>
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={() => setShowCalculator((prev) => !prev)}
-                    className={`rounded-xl border px-4 py-3 text-sm font-bold transition ${
-                      showCalculator
-                        ? "border-blue-600 bg-blue-600 text-white"
-                        : "border-slate-300 bg-slate-50 text-slate-800 hover:bg-slate-100"
-                    }`}
-                  >
-                    🧮 {showCalculator ? "Hide Calculator" : "CAT Calculator"}
-                  </button>
-  <button
-    type="button"
-    onClick={handleCopyAllQuestions}
-    className="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100"
-  >
-    {copiedAllQuestions ? "Copied All + Key!" : "Copy All + Key"}
-  </button>
-  <button
-    type="button"
-    onClick={handleDownloadMockPdf}
-    className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700 hover:bg-blue-100"
-  >
-    Download PDF (Key)
-  </button>
-</div>
-
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-center">
-                    <p className="text-[11px] font-semibold uppercase text-slate-400">
-                      This Question
-                    </p>
-                    <p
-                      className={`text-lg font-black ${
-                        (questionTimes[currentIndex] || 0) > 180
-                          ? "text-red-600"
-                          : "text-slate-800"
-                      }`}
-                    >
-                      {formatTime(questionTimes[currentIndex] || 0)}
-                    </p>
-                  </div>
-
-                  <div
-                    className={`rounded-xl px-5 py-2.5 text-center ${
-                      secondsLeft <= 300 && timerMode === "Timed Practice"
-                        ? "bg-red-100 text-red-700"
-                        : "bg-blue-50 text-blue-700"
-                    }`}
-                  >
-                    <p className="text-[11px] font-semibold uppercase opacity-80">
-                      {timerMode === "Timed Practice" ? "Time Left" : "Total Time"}
-                    </p>
-                    <p className="text-xl font-black">
-                      {formatTime(
-                        timerMode === "Timed Practice" ? secondsLeft : elapsedSeconds
-                      )}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Two-Column CAT Layout */}
-              <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-                {/* Left 2 Columns */}
-                <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-2 md:p-8">
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
-                    <div className="flex items-center gap-2.5">
-                      <p className="font-bold">
-                        Question {currentIndex + 1} of {sessionQuestionCount}
-                      </p>
-                      <span
-                        className={`rounded-md px-2.5 py-0.5 text-xs font-extrabold ${
-                          currentQuestion.questionType === "TITA"
-                            ? "bg-amber-100 text-amber-800"
-                            : "bg-blue-100 text-blue-800"
-                        }`}
-                      >
-                        {currentQuestion.questionType === "TITA"
-                          ? "TITA (Non-MCQ)"
-                          : "MCQ"}
-                      </span>
-                    </div>
-
-                    <span className="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600">
-                      {currentQuestion.questionType === "TITA"
-                        ? "Marks: +3 / 0 (No Negative)"
-                        : "Marks: +3 / −1"}
-                    </span>
-                  </div>
-
-                  <div className="mt-6">
-                    <p className="text-xs font-bold uppercase tracking-wider text-blue-600">
-                      {currentQuestion.category} · {currentQuestion.topic}
-                    </p>
-                    <h3 className="mt-4 text-lg font-semibold leading-relaxed md:text-xl">
-                      {currentQuestion.question}
-                    </h3>
-
-                    {currentQuestion.questionType === "TITA" ? (
-                      <div className="mt-7 max-w-sm rounded-2xl border border-slate-200 bg-slate-50 p-5">
-                        <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-500">
-                          Type Your Answer
-                        </label>
-                        <input
-                          type="text"
-                          value={titaAnswers[currentIndex] ?? ""}
-                          disabled={revealed.includes(currentIndex)}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            if (/^-?\d*\.?\d*$/.test(val)) {
-                              setTitaAnswers((prev) => ({
-                                ...prev,
-                                [currentIndex]: val,
-                              }));
-                            }
+                      {(chaptersByCategory[selected] || []).map((chapter, index) => (
+                        <button
+                          key={chapter}
+                          type="button"
+                          onClick={() => {
+                            setSelectedPractice(chapter);
+                            setShowSetup(true);
                           }}
-                          placeholder="Enter integer answer..."
-                          className="w-full rounded-xl border-2 border-blue-300 bg-white px-4 py-3 font-mono text-xl font-black text-slate-900 focus:border-blue-600 focus:outline-none disabled:bg-slate-100"
-                        />
-
-                        {!revealed.includes(currentIndex) && (
-                          <div className="mt-3 grid grid-cols-3 gap-2 font-mono text-base font-bold">
-                            {["7", "8", "9", "4", "5", "6", "1", "2", "3", "-", "0", "."].map(
-                              (key) => (
-                                <button
-                                  key={key}
-                                  type="button"
-                                  onClick={() => appendTitaChar(key)}
-                                  className="rounded-lg border border-slate-200 bg-white py-2.5 text-slate-800 shadow-sm hover:bg-blue-50"
-                                >
-                                  {key}
-                                </button>
-                              )
-                            )}
-                            <button
-                              type="button"
-                              onClick={backspaceTita}
-                              className="col-span-2 rounded-lg bg-amber-100 py-2 text-xs font-bold text-amber-900 hover:bg-amber-200"
-                            >
-                              ← Backspace
-                            </button>
-                            <button
-                              type="button"
-                              onClick={clearResponse}
-                              className="rounded-lg bg-red-100 py-2 text-xs font-bold text-red-700 hover:bg-red-200"
-                            >
-                              Clear
-                            </button>
+                          className="flex items-center justify-between rounded-xl border border-slate-200 p-4 text-left font-semibold transition hover:border-blue-500 hover:bg-blue-50"
+                        >
+                          <div>
+                            <span className="mr-3 text-blue-600">
+                              {String(index + 1).padStart(2, "0")}
+                            </span>
+                            {chapter}
                           </div>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="mt-7 space-y-3">
-                        {currentQuestion.options.map((option, index) => {
-                          const isCorrect = index === currentQuestion.answer;
-                          const isSelected = answers[currentIndex] === index;
-                          const isRevealed = revealed.includes(currentIndex);
-
-                          return (
-                            <label
-                              key={`${currentIndex}-${index}`}
-                              className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition ${
-                                isRevealed && isCorrect
-                                  ? "border-green-500 bg-green-50"
-                                  : isRevealed && isSelected
-                                    ? "border-red-400 bg-red-50"
-                                    : isSelected
-                                      ? "border-blue-500 bg-blue-50"
-                                      : "border-slate-200 hover:bg-slate-50"
-                              }`}
-                            >
-                              <input
-                                type="radio"
-                                name={`answer-${currentIndex}`}
-                                checked={isSelected}
-                                disabled={isRevealed}
-                                onChange={() =>
-                                  setAnswers((prev) => ({
-                                    ...prev,
-                                    [currentIndex]: index,
-                                  }))
-                                }
-                              />
-                              <span className="font-semibold">
-                                {String.fromCharCode(65 + index)}. {option}
-                              </span>
-                              {isRevealed && isCorrect && (
-                                <span className="ml-auto text-sm font-bold text-green-700">
-                                  Correct (+3)
-                                </span>
-                              )}
-                            </label>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    {/* Explanation only shows in Practice Mode */}
-                    {submitted && (
-                      <div className="mt-6 rounded-xl border border-blue-100 bg-blue-50 p-5">
-                        {(() => {
-                          const right = isQuestionCorrect(
-                            currentQuestion,
-                            currentIndex,
-                            answers,
-                            titaAnswers
-                          );
-                          const isTita = currentQuestion.questionType === "TITA";
-                          return (
-                            <>
-                              <p
-                                className={`font-bold ${
-                                  right ? "text-green-700" : "text-red-700"
-                                }`}
-                              >
-                                {right
-                                  ? "Correct Answer! (+3 Marks)"
-                                  : isTita
-                                    ? `Incorrect Answer (0 Marks — No Negative in TITA). Correct Answer: ${currentQuestion.titaAnswer}`
-                                    : "Incorrect Answer (−1 Mark)"}
-                              </p>
-                              <p className="mt-2 text-sm leading-6 text-slate-700">
-                                {currentQuestion.explanation}
-                              </p>
-                            </>
-                          );
-                        })()}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Action Buttons */}
-                  <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t pt-5">
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        disabled={currentIndex === 0}
-                        onClick={() => setCurrentIndex((prev) => prev - 1)}
-                        className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold disabled:opacity-40"
-                      >
-                        ← Previous
-                      </button>
-
-                      <button
-                        onClick={toggleMarkForReview}
-                        className="rounded-xl border border-purple-300 bg-purple-50 px-4 py-2.5 text-sm font-bold text-purple-800 hover:bg-purple-100"
-                      >
-                        {markedForReview.includes(currentIndex)
-                          ? "Unmark Review"
-                          : "Mark for Review & Next"}
-                      </button>
-
-                      {isQuestionAttempted(
-                        currentQuestion,
-                        currentIndex,
-                        answers,
-                        titaAnswers
-                      ) &&
-                        !revealed.includes(currentIndex) && (
-                          <button
-                            onClick={clearResponse}
-                            className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100"
-                          >
-                            Clear Response
-                          </button>
-                        )}
-                    </div>
-
-                    {isFullMockMode ? (
-                      <button
-                        onClick={goToNextQuestion}
-                        className="rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-bold text-white hover:bg-blue-700"
-                      >
-                        {currentIndex === sessionQuestionCount - 1
-                          ? "Save & Submit Mock"
-                          : "Save & Next →"}
-                      </button>
-                    ) : !revealed.includes(currentIndex) ? (
-                      <button
-                        onClick={submitAnswer}
-                        className="rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-bold text-white hover:bg-blue-700"
-                      >
-                        Check Answer
-                      </button>
-                    ) : (
-                      <button
-                        onClick={goToNextQuestion}
-                        className="rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-bold text-white hover:bg-blue-700"
-                      >
-                        {currentIndex === sessionQuestionCount - 1
-                          ? "Finish Test"
-                          : "Save & Next →"}
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Right Column: Official CAT Question Palette */}
-                <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                  <div>
-                    <p className="border-b pb-3 text-sm font-black uppercase tracking-wider text-slate-700">
-                      Question Palette
-                    </p>
-
-                    <div className="mt-4 grid grid-cols-2 gap-2.5 text-xs font-semibold text-slate-600">
-                      <div className="flex items-center gap-2">
-                        <span className="flex h-6 w-6 items-center justify-center rounded-md bg-green-600 font-bold text-white">
-                          {attempted}
-                        </span>
-                        <span>Answered</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-              <select value={vaultSortBy} onChange={(e) => setVaultSortBy(e.target.value as any)} className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-200"><option value="id">Sort: ID</option><option value="topic">Sort: Topic</option><option value="question">Sort: Question (A–Z)</option></select><button type="button" onClick={() => setVaultCompact((v) => !v)} className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700">{vaultCompact ? "Compact: ON" : "Detailed"}</button><button type="button" onClick={handleCopyVaultAll} className="rounded-lg border border-blue-500/40 bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700">{vaultCopiedMsg || "Copy All"}</button><button type="button" onClick={handleDownloadVaultPdf} className="rounded-lg border border-emerald-500/40 bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700">Download PDF</button>
-                        <span className="flex h-6 w-6 items-center justify-center rounded-md bg-red-500 font-bold text-white">
-                          {notAnsweredVisitedCount}
-                        </span>
-                        <span>Not Answered</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-purple-600 font-bold text-white">
-                          {markedCount}
-                        </span>
-                        <span>Marked</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="flex h-6 w-6 items-center justify-center rounded-md bg-slate-200 font-bold text-slate-700">
-                          {notVisitedCount}
-                        </span>
-                        <span>Not Visited</span>
-                      </div>
-                    </div>
-
-                    <div className="mt-6 border-t pt-4">
-                      <p className="mb-3 text-xs font-bold uppercase text-slate-400">
-                        Choose a Question
-                      </p>
-                      <div className="grid grid-cols-5 gap-2">
-                        {activeQuestions.map((q, index) => {
-                          const isCurrent = currentIndex === index;
-                          const isAnswered = isQuestionAttempted(
-                            q,
-                            index,
-                            answers,
-                            titaAnswers
-                          );
-                          const isMarked = markedForReview.includes(index);
-                          const isVisited = visitedQuestions.includes(index);
-
-                          let paletteStyle = "bg-slate-100 text-slate-600 rounded-lg";
-                          if (isMarked && isAnswered) {
-                            paletteStyle =
-                              "bg-purple-600 text-white rounded-full ring-2 ring-green-400";
-                          } else if (isMarked) {
-                            paletteStyle = "bg-purple-600 text-white rounded-full";
-                          } else if (isAnswered) {
-                            paletteStyle = "bg-green-600 text-white rounded-lg";
-                          } else if (isVisited) {
-                            paletteStyle = "bg-red-500 text-white rounded-lg";
-                          }
-
-                          return (
-                            <button
-                              key={index}
-                              onClick={() => setCurrentIndex(index)}
-                              className={`h-10 w-10 text-sm font-bold transition ${paletteStyle} ${
-                                isCurrent ? "ring-2 ring-blue-600 ring-offset-2" : ""
-                              }`}
-                            >
-                              {index + 1}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-
-                  <button
-                    onClick={finalizeTest}
-                    className="mt-8 w-full rounded-xl bg-red-600 py-3.5 text-sm font-bold text-white transition hover:bg-red-700"
-                  >
-                    Submit Section &amp; Finish
-                  </button>
-                </div>
-              </div>
-
-              {showCalculator && (
-                <CatCalculator onClose={() => setShowCalculator(false)} />
-              )}
-            </div>
-          )}
-
-          {/* VIEW 5: CAT PERCENTILE PREDICTOR + TOPIC WEAK-AREA REPORT */}
-          {showTest && submitted && (
-            <div className="mx-auto mt-4 max-w-5xl space-y-6">
-              {/* Percentile & Score Banner */}
-              <div className="rounded-3xl bg-gradient-to-r from-[#101a32] to-[#1e3a8a] p-8 text-white shadow-lg">
-                <div className="flex flex-wrap items-center justify-between gap-6">
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-widest text-blue-300">
-                      CAT QA PERCENTILE PREDICTOR
-                    </p>
-                    <h2 className="mt-2 text-4xl font-black text-amber-300 md:text-5xl">
-                      {percentileInsight.percentile}
-                    </h2>
-                    <p className="mt-2 text-base font-bold text-white">
-                      {percentileInsight.band}
-                    </p>
-                    <p className="mt-1 text-xs text-blue-200">
-                      {percentileInsight.cutoffStatus}
-                    </p>
-                  </div>
-
-                  <div className="rounded-2xl border border-white/15 bg-white/10 p-5 backdrop-blur">
-                    <p className="text-xs uppercase tracking-wider text-blue-200">
-                      Equivalent CAT QA Scaled Score
-                    </p>
-                    <p className="mt-1 text-3xl font-black">
-                      {percentileInsight.scaled66} / 66
-                    </p>
-                    <p className="mt-2 text-xs font-semibold text-amber-300">
-                      🎯 {percentileInsight.nextMilestone}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Core Metrics Grid */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
-                <h3 className="text-xl font-black">Your CAT Scorecard</h3>
-                <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
-                  {[
-                    { label: "Raw Score (+3/−1/0)", value: `${catScore}/${maxScore}` },
-                    { label: "Correct / Wrong", value: `${correctCount} / ${incorrectCount}` },
-                    { label: "Accuracy", value: `${accuracy}%` },
-                    {
-                      label: "Total Time",
-                      value: formatTime(
-                        timerMode === "Timed Practice"
-                          ? totalDurationSeconds - secondsLeft
-                          : elapsedSeconds
-                      ),
-                    },
-                  ].map((item) => (
-                    <div key={item.label} className="rounded-xl bg-slate-50 p-4 text-center">
-                      <p className="text-xs text-slate-500">{item.label}</p>
-                      <p className="mt-2 text-2xl font-black">{item.value}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Topic-Wise Weak Area Report */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
-                <h3 className="text-xl font-black">Topic-Wise Weak Area &amp; Speed Report</h3>
-                <p className="mt-1 text-xs text-slate-500">
-                  Identifies your high-scoring chapters vs. topics draining accuracy or time.
-                </p>
-
-                <div className="mt-5 overflow-x-auto">
-                  <table className="w-full text-left text-sm">
-                    <thead>
-                      <tr className="border-b text-xs uppercase text-slate-400">
-                        <th className="py-3 pr-4">Topic</th>
-                        <th className="py-3 px-3">Attempted</th>
-                        <th className="py-3 px-3">Correct</th>
-                        <th className="py-3 px-3">Accuracy</th>
-                        <th className="py-3 px-3">Avg Pace</th>
-                        <th className="py-3 pl-3">Diagnosis</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y">
-                      {topicBreakdown.map((t) => (
-                        <tr key={t.topic}>
-                          <td className="py-3.5 pr-4 font-bold text-slate-800">{t.topic}</td>
-                          <td className="py-3.5 px-3">
-                            {t.attempted}/{t.total}
-                          </td>
-                          <td className="py-3.5 px-3 font-semibold text-green-700">
-                            {t.correct}
-                          </td>
-                          <td className="py-3.5 px-3 font-bold">{t.accuracy}%</td>
-                          <td className="py-3.5 px-3 font-mono text-xs">
-                            {formatTime(t.avgSeconds)}
-                          </td>
-                          <td className="py-3.5 pl-3">
-                            <span
-                              className={`rounded-full px-3 py-1 text-xs font-bold ${
-                                t.status === "Strong"
-                                  ? "bg-green-100 text-green-800"
-                                  : t.status === "Needs Speed"
-                                    ? "bg-amber-100 text-amber-800"
-                                    : t.status === "Weak Area"
-                                      ? "bg-red-100 text-red-700"
-                                      : "bg-slate-100 text-slate-600"
-                              }`}
-                            >
-                              {t.status}
-                            </span>
-                          </td>
-                        </tr>
+                          <span className="text-xs font-medium text-blue-600">
+                            Practice →
+                          </span>
+                        </button>
                       ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+                    </div>
+                  </div>
+                )}
 
-              {/* Question-by-Question Audit + Toggleable Solutions */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h3 className="text-xl font-black">
-                      Question-by-Question Audit &amp; Solutions
-                    </h3>
-                    <p className="mt-1 text-xs text-slate-500">
-                      Ideal CAT target: under 02:00 per question.
+                {showSetup && (
+                  <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-6">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowSetup(false);
+                        if (selected !== "Full Quant") setShowChapters(true);
+                      }}
+                      className="mb-6 text-sm font-semibold text-blue-600"
+                    >
+                      ← Back
+                    </button>
+
+                    <p className="text-xs font-bold uppercase tracking-wider text-blue-600">
+                      Practice Configuration
+                    </p>
+                    <h2 className="mt-2 text-2xl font-black">
+                      {selectedPractice}
+                    </h2>
+
+                    <div className="mt-7 grid grid-cols-1 gap-5 sm:grid-cols-2">
+                      <div>
+                        <label className="mb-2 block text-sm font-semibold">
+                          Number of Questions
+                        </label>
+                        <select
+                          value={questionCount}
+                          onChange={(e) => setQuestionCount(e.target.value)}
+                          className="w-full rounded-xl border border-slate-300 bg-white p-3"
+                        >
+                          <option value="5">5 Questions</option>
+                          <option value="10">10 Questions</option>
+                          <option value="15">15 Questions</option>
+                          <option value="22">22 Questions (Full CAT QA Section · 40m)</option>
+                          <option value="custom">Custom</option>
+                        </select>
+                        {questionCount === "custom" && (
+                          <input
+                            type="number"
+                            min="1"
+                            max="50"
+                            value={customQuestionCount}
+                            onChange={(e) => setCustomQuestionCount(e.target.value)}
+                            placeholder="Enter number of questions (1-50)"
+                            className="mt-3 w-full rounded-xl border border-slate-300 bg-white p-3"
+                          />
+                        )}
+                      </div>
+
+                      <div>
+                        <label className="mb-2 block text-sm font-semibold">
+                          Difficulty Level
+                        </label>
+                        <select
+                          value={difficulty}
+                          onChange={(e) => setDifficulty(e.target.value)}
+                          className="w-full rounded-xl border border-slate-300 bg-white p-3"
+                        >
+                          <option>CAT Level</option>
+                          <option>CAT Hard</option>
+                          <option>CAT Advanced</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="mb-2 block text-sm font-semibold">
+                          Timer Mode
+                        </label>
+                        <select
+                          value={timerMode}
+                          onChange={(e) => setTimerMode(e.target.value)}
+                          className="w-full rounded-xl border border-slate-300 bg-white p-3"
+                        >
+                          <option>Timed Practice</option>
+                          <option>Untimed Practice</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="mb-2 block text-sm font-semibold">
+                          Question Source
+                        </label>
+                        <select
+                          value={useAI ? "ai" : "bank"}
+                          onChange={(e) => setUseAI(e.target.value === "ai")}
+                          className="w-full rounded-xl border border-slate-300 bg-white p-3"
+                        >
+                          <option value="ai">Verified Vault + AI Generator</option>
+                          <option value="bank">Offline Sample Bank</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    {generationError && (
+                      <div className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                        <p className="font-bold">Generation Error:</p>
+                        <p className="mt-1 break-words">{generationError}</p>
+                      </div>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={startTest}
+                      disabled={isGenerating}
+                      className="mt-8 w-full rounded-xl bg-blue-600 px-6 py-4 font-bold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-400"
+                    >
+                      {isGenerating
+                        ? "Generating & verifying CAT questions..."
+                        : "Start Test →"}
+                    </button>
+                  </div>
+                )}
+
+                <CustomMockManager
+                  savedMocks={savedCustomMocks}
+                  onMocksUpdated={setSavedCustomMocks}
+                  onLaunchCustomMock={handleLaunchSavedCustomMock}
+                />
+              </>
+            )}
+
+            {/* VIEW 2: MY PERFORMANCE */}
+            {!showTest && activeNav === "performance" && (
+              <div>
+                <header className="mb-8">
+                  <p className="text-sm font-medium text-slate-500">ANALYTICS</p>
+                  <h1 className="mt-1 text-3xl font-black">My Performance</h1>
+                  <p className="mt-2 text-sm text-slate-500">
+                    Track your CAT mock scores, accuracy, and predicted percentiles.
+                  </p>
+                </header>
+
+                {history.length === 0 ? (
+                  <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
+                    <p className="text-lg font-bold">No tests attempted yet</p>
+                    <p className="mt-2 text-sm text-slate-500">
+                      Complete a practice test or 22-question mock to see your percentile trend here.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={resetToDashboard}
+                      className="mt-6 rounded-xl bg-blue-600 px-6 py-3 font-bold text-white"
+                    >
+                      Go to Dashboard
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {history.map((item) => (
+                      <div
+                        key={item.id}
+                        className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                      >
+                        <div>
+                          <span className="text-xs font-bold uppercase tracking-wider text-blue-600">
+                            {item.date}
+                          </span>
+                          <h3 className="mt-1 text-lg font-bold">{item.practiceName}</h3>
+                          <p className="mt-1 text-xs text-slate-500">
+                            Correct: {item.correct} · Incorrect: {item.incorrect} · Unattempted: {item.unattempted}
+                            {item.avgTimePerQuestion !== undefined
+                              ? ` · Avg Pace: ${formatTime(item.avgTimePerQuestion)}/Q`
+                              : ""}
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap gap-6 text-right">
+                          {item.predictedPercentile && (
+                            <div>
+                              <p className="text-xs text-slate-400">Est. Percentile</p>
+                              <p className="text-xl font-black text-amber-600">
+                                {item.predictedPercentile}
+                              </p>
+                            </div>
+                          )}
+                          <div>
+                            <p className="text-xs text-slate-400">CAT Score</p>
+                            <p className="text-xl font-black text-blue-700">
+                              {item.score}/{item.maxScore}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-xs text-slate-400">Accuracy</p>
+                            <p className="text-xl font-black">{item.accuracy}%</p>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* VIEW 3: MISTAKE NOTEBOOK */}
+            {!showTest && activeNav === "mistakes" && (
+              <div>
+                <header className="mb-8">
+                  <p className="text-sm font-medium text-slate-500">REVISION</p>
+                  <h1 className="mt-1 text-3xl font-black">Mistake Notebook</h1>
+                  <p className="mt-2 text-sm text-slate-500">
+                    Questions you answered incorrectly are automatically saved here for revision.
+                  </p>
+                </header>
+
+                {mistakes.length === 0 ? (
+                  <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
+                    <p className="text-lg font-bold">Your Mistake Notebook is empty</p>
+                    <p className="mt-2 text-sm text-slate-500">
+                      Any question you get wrong during practice will show up here with its solution.
                     </p>
                   </div>
-                  <button
-                    onClick={() => setShowAllSolutions((prev) => !prev)}
-                    className="rounded-xl bg-blue-50 px-4 py-2.5 text-xs font-bold text-blue-700 hover:bg-blue-100"
-                  >
-                    {showAllSolutions ? "Hide Step-by-Step Solutions" : "Show All Step-by-Step Solutions"}
-                  </button>
-                </div>
-
-                <div className="mt-5 space-y-3">
-                  {activeQuestions.map((q, idx) => {
-                    const isUnattempted = !isQuestionAttempted(
-                      q,
-                      idx,
-                      answers,
-                      titaAnswers
-                    );
-                    const isRight =
-                      !isUnattempted &&
-                      isQuestionCorrect(q, idx, answers, titaAnswers);
-                    const spent = questionTimes[idx] || 0;
-                    const isTita = q.questionType === "TITA";
-
-                    return (
+                ) : (
+                  <div className="space-y-4">
+                    {mistakes.map((m) => (
                       <div
-                        key={q.id}
-                        className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm"
+                        key={m.id}
+                        className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
                       >
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                          <div className="flex items-center gap-3">
-                            <span className="font-black text-slate-800">Q{idx + 1}</span>
-                            <span className="text-xs font-semibold text-slate-500">
-                              {q.topic}
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">
+                              {m.category} · {m.topic}
                             </span>
-                            {isTita && (
-                              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                            {m.questionType === "TITA" && (
+                              <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800">
                                 TITA
                               </span>
                             )}
                           </div>
-
-                          <div className="flex items-center gap-4">
-                            <span
-                              className={`font-mono text-xs font-bold ${
-                                spent > 180 ? "text-red-600" : "text-slate-600"
-                              }`}
-                            >
-                              â± {formatTime(spent)}
-                            </span>
-                            <span
-                              className={`rounded-full px-3 py-0.5 text-xs font-bold ${
-                                isUnattempted
-                                  ? "bg-slate-200 text-slate-700"
-                                  : isRight
-                                    ? "bg-green-100 text-green-800"
-                                    : "bg-red-100 text-red-700"
-                              }`}
-                            >
-                              {isUnattempted
-                                ? "Skipped (0)"
-                                : isRight
-                                  ? "Correct (+3)"
-                                  : isTita
-                                    ? "Wrong TITA (0)"
-                                    : "Wrong (−1)"}
-                            </span>
-                          </div>
+                          <button
+                            type="button"
+                            onClick={() => removeMistake(m.id)}
+                            className="text-xs font-semibold text-slate-400 hover:text-red-600"
+                          >
+                            Mark Revised
+                          </button>
                         </div>
-
-                        {showAllSolutions && (
-                          <div className="mt-4 border-t border-slate-200 pt-3">
-                            <p className="font-semibold text-slate-800">{q.question}</p>
-                            <p className="mt-2 text-xs font-bold text-green-700">
-                              Correct Answer:{" "}
-                              {isTita
-                                ? q.titaAnswer
-                                : `${String.fromCharCode(65 + q.answer)}. ${q.options[q.answer]}`}
-                            </p>
-                            <p className="mt-2 rounded-lg bg-white p-3 text-xs leading-5 text-slate-600">
-                              {q.explanation}
-                            </p>
-                          </div>
-                        )}
+                        <p className="mt-4 font-semibold leading-relaxed">{m.question}</p>
+                        <p className="mt-3 text-sm font-bold text-green-700">
+                          Correct Answer:{" "}
+                          {m.questionType === "TITA"
+                            ? m.titaAnswer
+                            : `${String.fromCharCode(65 + m.answer)}. ${m.options[m.answer]}`}
+                        </p>
+                        <p className="mt-2 rounded-xl bg-slate-50 p-3 text-sm text-slate-600">
+                          {m.explanation}
+                        </p>
                       </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Footer Navigation */}
-              <div className="flex flex-wrap justify-center gap-4 pb-8">
-                <button
-                  onClick={resetToDashboard}
-                  className="rounded-xl bg-blue-600 px-8 py-4 font-bold text-white hover:bg-blue-700"
-                >
-                  Back to Dashboard
-                </button>
-                {incorrectCount > 0 && (
-                  <button
-                    onClick={() => {
-                      setShowTest(false);
-                      setActiveNav("mistakes");
-                    }}
-                    className="rounded-xl border border-slate-300 bg-white px-6 py-4 font-bold text-slate-700 hover:bg-slate-50"
-                  >
-                    Review Mistakes in Notebook →
-                  </button>
+                    ))}
+                  </div>
                 )}
               </div>
-            </div>
-          )}
+            )}
 
-          {!showTest && (
-            <footer className="mt-12 border-t border-slate-200 pt-6 text-center text-xs text-slate-400">
-              CAT AI LAB · Your preparation, your progress.
-            </footer>
-          )}
-        </section>
-      
-      
+            {/* VIEW 4: ACTIVE CAT EXAM SCREEN */}
+            {showTest && !submitted && currentQuestion && (
+              <div className="mx-auto mt-2 max-w-6xl">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                        {isFullMockMode
+                          ? "OFFICIAL 40-MIN CAT QA SECTIONAL MOCK"
+                          : `CAT AI LAB · ${difficulty}`}
+                      </p>
+                      <span className="rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-bold text-green-800">
+                        {questionSource}
+                      </span>
+                    </div>
+                    <h2 className="mt-1 text-xl font-black md:text-2xl">
+                      {isFullMockMode
+                        ? `Quantitative Aptitude (${sessionQuestionCount} Questions · 40 Mins)`
+                        : selectedPractice}
+                    </h2>
+                  </div>
 
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setShowCalculator((prev) => !prev)}
+                      className={`rounded-xl border px-4 py-3 text-sm font-bold transition ${
+                        showCalculator
+                          ? "border-blue-600 bg-blue-600 text-white"
+                          : "border-slate-300 bg-slate-50 text-slate-800 hover:bg-slate-100"
+                      }`}
+                    >
+                      {showCalculator ? "Hide Calculator" : "CAT Calculator"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleCopyAllQuestions}
+                      className="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100"
+                    >
+                      {copiedAllQuestions ? "Copied All + Key!" : "Copy All + Key"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleDownloadMockPdf}
+                      className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700 hover:bg-blue-100"
+                    >
+                      Download PDF (Key)
+                    </button>
+
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-center">
+                      <p className="text-[11px] font-semibold uppercase text-slate-400">
+                        This Question
+                      </p>
+                      <p
+                        className={`text-lg font-black ${
+                          (questionTimes[currentIndex] || 0) > 180
+                            ? "text-red-600"
+                            : "text-slate-800"
+                        }`}
+                      >
+                        {formatTime(questionTimes[currentIndex] || 0)}
+                      </p>
+                    </div>
+
+                    <div
+                      className={`rounded-xl px-5 py-2.5 text-center ${
+                        secondsLeft <= 300 && timerMode === "Timed Practice"
+                          ? "bg-red-100 text-red-700"
+                          : "bg-blue-50 text-blue-700"
+                      }`}
+                    >
+                      <p className="text-[11px] font-semibold uppercase opacity-80">
+                        {timerMode === "Timed Practice" ? "Time Left" : "Total Time"}
+                      </p>
+                      <p className="text-xl font-black">
+                        {formatTime(
+                          timerMode === "Timed Practice" ? secondsLeft : elapsedSeconds
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Two-Column CAT Layout */}
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+                  {/* Left 2 Columns */}
+                  <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-2 md:p-8">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
+                      <div className="flex items-center gap-2.5">
+                        <p className="font-bold">
+                          Question {currentIndex + 1} of {sessionQuestionCount}
+                        </p>
+                        <span
+                          className={`rounded-md px-2.5 py-0.5 text-xs font-extrabold ${
+                            currentQuestion.questionType === "TITA"
+                              ? "bg-amber-100 text-amber-800"
+                              : "bg-blue-100 text-blue-800"
+                          }`}
+                        >
+                          {currentQuestion.questionType === "TITA"
+                            ? "TITA (Non-MCQ)"
+                            : "MCQ"}
+                        </span>
+                      </div>
+
+                      <span className="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600">
+                        {currentQuestion.questionType === "TITA"
+                          ? "Marks: +3 / 0 (No Negative)"
+                          : "Marks: +3 / −1"}
+                      </span>
+                    </div>
+
+                    <div className="mt-6">
+                      <p className="text-xs font-bold uppercase tracking-wider text-blue-600">
+                        {currentQuestion.category} · {currentQuestion.topic}
+                      </p>
+                      <h3 className="mt-4 text-lg font-semibold leading-relaxed md:text-xl">
+                        {currentQuestion.question}
+                      </h3>
+
+                      {currentQuestion.questionType === "TITA" ? (
+                        <div className="mt-7 max-w-sm rounded-2xl border border-slate-200 bg-slate-50 p-5">
+                          <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-500">
+                            Type Your Answer
+                          </label>
+                          <input
+                            type="text"
+                            value={titaAnswers[currentIndex] ?? ""}
+                            disabled={revealed.includes(currentIndex)}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              if (/^-?\d*\.?\d*$/.test(val)) {
+                                setTitaAnswers((prev) => ({
+                                  ...prev,
+                                  [currentIndex]: val,
+                                }));
+                              }
+                            }}
+                            placeholder="Enter integer answer..."
+                            className="w-full rounded-xl border-2 border-blue-300 bg-white px-4 py-3 font-mono text-xl font-black text-slate-900 focus:border-blue-600 focus:outline-none disabled:bg-slate-100"
+                          />
+
+                          {!revealed.includes(currentIndex) && (
+                            <div className="mt-3 grid grid-cols-3 gap-2 font-mono text-base font-bold">
+                              {["7", "8", "9", "4", "5", "6", "1", "2", "3", "-", "0", "."].map(
+                                (key) => (
+                                  <button
+                                    key={key}
+                                    type="button"
+                                    onClick={() => appendTitaChar(key)}
+                                    className="rounded-lg border border-slate-200 bg-white py-2.5 text-slate-800 shadow-sm hover:bg-blue-50"
+                                  >
+                                    {key}
+                                  </button>
+                                )
+                              )}
+                              <button
+                                type="button"
+                                onClick={backspaceTita}
+                                className="col-span-2 rounded-lg bg-amber-100 py-2 text-xs font-bold text-amber-900 hover:bg-amber-200"
+                              >
+                                ← Backspace
+                              </button>
+                              <button
+                                type="button"
+                                onClick={clearResponse}
+                                className="rounded-lg bg-red-100 py-2 text-xs font-bold text-red-700 hover:bg-red-200"
+                              >
+                                Clear
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="mt-7 space-y-3">
+                          {currentQuestion.options.map((option, index) => {
+                            const isCorrect = index === currentQuestion.answer;
+                            const isSelected = answers[currentIndex] === index;
+                            const isRevealed = revealed.includes(currentIndex);
+
+                            return (
+                              <label
+                                key={`${currentIndex}-${index}`}
+                                className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition ${
+                                  isRevealed && isCorrect
+                                    ? "border-green-500 bg-green-50"
+                                    : isRevealed && isSelected
+                                      ? "border-red-400 bg-red-50"
+                                      : isSelected
+                                        ? "border-blue-500 bg-blue-50"
+                                        : "border-slate-200 hover:bg-slate-50"
+                                }`}
+                              >
+                                <input
+                                  type="radio"
+                                  name={`answer-${currentIndex}`}
+                                  checked={isSelected}
+                                  disabled={isRevealed}
+                                  onChange={() =>
+                                    setAnswers((prev) => ({
+                                      ...prev,
+                                      [currentIndex]: index,
+                                    }))
+                                  }
+                                />
+                                <span className="font-semibold">
+                                  {String.fromCharCode(65 + index)}. {option}
+                                </span>
+                                {isRevealed && isCorrect && (
+                                  <span className="ml-auto text-sm font-bold text-green-700">
+                                    Correct (+3)
+                                  </span>
+                                )}
+                              </label>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {submitted && (
+                        <div className="mt-6 rounded-xl border border-blue-100 bg-blue-50 p-5">
+                          {(() => {
+                            const right = isQuestionCorrect(
+                              currentQuestion,
+                              currentIndex,
+                              answers,
+                              titaAnswers
+                            );
+                            const isTita = currentQuestion.questionType === "TITA";
+                            return (
+                              <>
+                                <p
+                                  className={`font-bold ${
+                                    right ? "text-green-700" : "text-red-700"
+                                  }`}
+                                >
+                                  {right
+                                    ? "Correct Answer! (+3 Marks)"
+                                    : isTita
+                                      ? `Incorrect Answer (0 Marks — No Negative in TITA). Correct Answer: ${currentQuestion.titaAnswer}`
+                                      : "Incorrect Answer (−1 Mark)"}
+                                </p>
+                                <p className="mt-2 text-sm leading-6 text-slate-700">
+                                  {currentQuestion.explanation}
+                                </p>
+                              </>
+                            );
+                          })()}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t pt-5">
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          disabled={currentIndex === 0}
+                          onClick={() => setCurrentIndex((prev) => prev - 1)}
+                          className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold disabled:opacity-40"
+                        >
+                          ← Previous
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={toggleMarkForReview}
+                          className="rounded-xl border border-purple-300 bg-purple-50 px-4 py-2.5 text-sm font-bold text-purple-800 hover:bg-purple-100"
+                        >
+                          {markedForReview.includes(currentIndex)
+                            ? "Unmark Review"
+                            : "Mark for Review & Next"}
+                        </button>
+
+                        {isQuestionAttempted(
+                          currentQuestion,
+                          currentIndex,
+                          answers,
+                          titaAnswers
+                        ) &&
+                          !revealed.includes(currentIndex) && (
+                            <button
+                              type="button"
+                              onClick={clearResponse}
+                              className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100"
+                            >
+                              Clear Response
+                            </button>
+                          )}
+                      </div>
+
+                      {isFullMockMode ? (
+                        <button
+                          type="button"
+                          onClick={goToNextQuestion}
+                          className="rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-bold text-white hover:bg-blue-700"
+                        >
+                          {currentIndex === sessionQuestionCount - 1
+                            ? "Save & Submit Mock"
+                            : "Save & Next →"}
+                        </button>
+                      ) : !revealed.includes(currentIndex) ? (
+                        <button
+                          type="button"
+                          onClick={submitAnswer}
+                          className="rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-bold text-white hover:bg-blue-700"
+                        >
+                          Check Answer
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={goToNextQuestion}
+                          className="rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-bold text-white hover:bg-blue-700"
+                        >
+                          {currentIndex === sessionQuestionCount - 1
+                            ? "Finish Test"
+                            : "Save & Next →"}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Right Column: Official CAT Question Palette */}
+                  <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <div>
+                      <p className="border-b pb-3 text-sm font-black uppercase tracking-wider text-slate-700">
+                        Question Palette
+                      </p>
+
+                      <div className="mt-4 grid grid-cols-2 gap-2.5 text-xs font-semibold text-slate-600">
+                        <div className="flex items-center gap-2">
+                          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-green-600 font-bold text-white">
+                            {attempted}
+                          </span>
+                          <span>Answered</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-red-500 font-bold text-white">
+                            {notAnsweredVisitedCount}
+                          </span>
+                          <span>Not Answered</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-purple-600 font-bold text-white">
+                            {markedCount}
+                          </span>
+                          <span>Marked</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-slate-200 font-bold text-slate-700">
+                            {notVisitedCount}
+                          </span>
+                          <span>Not Visited</span>
+                        </div>
+                      </div>
+
+                      <div className="mt-6 border-t pt-4">
+                        <p className="mb-3 text-xs font-bold uppercase text-slate-400">
+                          Choose a Question
+                        </p>
+                        <div className="grid grid-cols-5 gap-2">
+                          {activeQuestions.map((q, index) => {
+                            const isCurrent = currentIndex === index;
+                            const isAnswered = isQuestionAttempted(
+                              q,
+                              index,
+                              answers,
+                              titaAnswers
+                            );
+                            const isMarked = markedForReview.includes(index);
+                            const isVisited = visitedQuestions.includes(index);
+
+                            let paletteStyle = "bg-slate-100 text-slate-600 rounded-lg";
+                            if (isMarked && isAnswered) {
+                              paletteStyle =
+                                "bg-purple-600 text-white rounded-full ring-2 ring-green-400";
+                            } else if (isMarked) {
+                              paletteStyle = "bg-purple-600 text-white rounded-full";
+                            } else if (isAnswered) {
+                              paletteStyle = "bg-green-600 text-white rounded-lg";
+                            } else if (isVisited) {
+                              paletteStyle = "bg-red-500 text-white rounded-lg";
+                            }
+
+                            return (
+                              <button
+                                key={index}
+                                type="button"
+                                onClick={() => setCurrentIndex(index)}
+                                className={`h-10 w-10 text-sm font-bold transition ${paletteStyle} ${
+                                  isCurrent ? "ring-2 ring-blue-600 ring-offset-2" : ""
+                                }`}
+                              >
+                                {index + 1}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={finalizeTest}
+                      className="mt-8 w-full rounded-xl bg-red-600 py-3.5 text-sm font-bold text-white transition hover:bg-red-700"
+                    >
+                      Submit Section &amp; Finish
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {showCalculator && (
+              <CatCalculator onClose={() => setShowCalculator(false)} />
+            )}
+
+            {/* VIEW 5: CAT PERCENTILE PREDICTOR + TOPIC WEAK-AREA REPORT */}
+            {showTest && submitted && (
+              <div className="mx-auto mt-4 max-w-5xl space-y-6">
+                <div className="rounded-3xl bg-gradient-to-r from-[#101a32] to-[#1e3a8a] p-8 text-white shadow-lg">
+                  <div className="flex flex-wrap items-center justify-between gap-6">
+                    <div>
+                      <p className="text-xs font-bold uppercase tracking-widest text-blue-300">
+                        CAT QA PERCENTILE PREDICTOR
+                      </p>
+                      <h2 className="mt-2 text-4xl font-black text-amber-300 md:text-5xl">
+                        {percentileInsight.percentile}
+                      </h2>
+                      <p className="mt-2 text-base font-bold text-white">
+                        {percentileInsight.band}
+                      </p>
+                      <p className="mt-1 text-xs text-blue-200">
+                        {percentileInsight.cutoffStatus}
+                      </p>
+                    </div>
+
+                    <div className="rounded-2xl border border-white/15 bg-white/10 p-5 backdrop-blur">
+                      <p className="text-xs uppercase tracking-wider text-blue-200">
+                        Equivalent CAT QA Scaled Score
+                      </p>
+                      <p className="mt-1 text-3xl font-black">
+                        {percentileInsight.scaled66} / 66
+                      </p>
+                      <p className="mt-2 text-xs font-semibold text-amber-300">
+                        {percentileInsight.nextMilestone}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
+                  <h3 className="text-xl font-black">Your CAT Scorecard</h3>
+                  <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
+                    {[
+                      { label: "Raw Score (+3/−1/0)", value: `${catScore}/${maxScore}` },
+                      { label: "Correct / Wrong", value: `${correctCount} / ${incorrectCount}` },
+                      { label: "Accuracy", value: `${accuracy}%` },
+                      {
+                        label: "Total Time",
+                        value: formatTime(
+                          timerMode === "Timed Practice"
+                            ? totalDurationSeconds - secondsLeft
+                            : elapsedSeconds
+                        ),
+                      },
+                    ].map((item) => (
+                      <div key={item.label} className="rounded-xl bg-slate-50 p-4 text-center">
+                        <p className="text-xs text-slate-500">{item.label}</p>
+                        <p className="mt-2 text-2xl font-black">{item.value}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
+                  <h3 className="text-xl font-black">Topic-Wise Weak Area &amp; Speed Report</h3>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Identifies your high-scoring chapters vs. topics draining accuracy or time.
+                  </p>
+
+                  <div className="mt-5 overflow-x-auto">
+                    <table className="w-full text-left text-sm">
+                      <thead>
+                        <tr className="border-b text-xs uppercase text-slate-400">
+                          <th className="py-3 pr-4">Topic</th>
+                          <th className="py-3 px-3">Attempted</th>
+                          <th className="py-3 px-3">Correct</th>
+                          <th className="py-3 px-3">Accuracy</th>
+                          <th className="py-3 px-3">Avg Pace</th>
+                          <th className="py-3 pl-3">Diagnosis</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y">
+                        {topicBreakdown.map((t) => (
+                          <tr key={t.topic}>
+                            <td className="py-3.5 pr-4 font-bold text-slate-800">{t.topic}</td>
+                            <td className="py-3.5 px-3">
+                              {t.attempted}/{t.total}
+                            </td>
+                            <td className="py-3.5 px-3 font-semibold text-green-700">
+                              {t.correct}
+                            </td>
+                            <td className="py-3.5 px-3 font-bold">{t.accuracy}%</td>
+                            <td className="py-3.5 px-3 font-mono text-xs">
+                              {formatTime(t.avgSeconds)}
+                            </td>
+                            <td className="py-3.5 pl-3">
+                              <span
+                                className={`rounded-full px-3 py-1 text-xs font-bold ${
+                                  t.status === "Strong"
+                                    ? "bg-green-100 text-green-800"
+                                    : t.status === "Needs Speed"
+                                      ? "bg-amber-100 text-amber-800"
+                                      : t.status === "Weak Area"
+                                        ? "bg-red-100 text-red-700"
+                                        : "bg-slate-100 text-slate-600"
+                                }`}
+                              >
+                                {t.status}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h3 className="text-xl font-black">
+                        Question-by-Question Audit &amp; Solutions
+                      </h3>
+                      <p className="mt-1 text-xs text-slate-500">
+                        Ideal CAT target: under 02:00 per question.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowAllSolutions((prev) => !prev)}
+                      className="rounded-xl bg-blue-50 px-4 py-2.5 text-xs font-bold text-blue-700 hover:bg-blue-100"
+                    >
+                      {showAllSolutions ? "Hide Step-by-Step Solutions" : "Show All Step-by-Step Solutions"}
+                    </button>
+                  </div>
+
+                  <div className="mt-5 space-y-3">
+                    {activeQuestions.map((q, idx) => {
+                      const isUnattempted = !isQuestionAttempted(
+                        q,
+                        idx,
+                        answers,
+                        titaAnswers
+                      );
+                      const isRight =
+                        !isUnattempted &&
+                        isQuestionCorrect(q, idx, answers, titaAnswers);
+                      const spent = questionTimes[idx] || 0;
+                      const isTita = q.questionType === "TITA";
+
+                      return (
+                        <div
+                          key={q.id}
+                          className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex items-center gap-3">
+                              <span className="font-black text-slate-800">Q{idx + 1}</span>
+                              <span className="text-xs font-semibold text-slate-500">
+                                {q.topic}
+                              </span>
+                              {isTita && (
+                                <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                                  TITA
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="flex items-center gap-4">
+                              <span
+                                className={`font-mono text-xs font-bold ${
+                                  spent > 180 ? "text-red-600" : "text-slate-600"
+                                }`}
+                              >
+                                {formatTime(spent)}
+                              </span>
+                              <span
+                                className={`rounded-full px-3 py-0.5 text-xs font-bold ${
+                                  isUnattempted
+                                    ? "bg-slate-200 text-slate-700"
+                                    : isRight
+                                      ? "bg-green-100 text-green-800"
+                                      : "bg-red-100 text-red-700"
+                                }`}
+                              >
+                                {isUnattempted
+                                  ? "Skipped (0)"
+                                  : isRight
+                                    ? "Correct (+3)"
+                                    : isTita
+                                      ? "Wrong TITA (0)"
+                                      : "Wrong (−1)"}
+                              </span>
+                            </div>
+                          </div>
+
+                          {showAllSolutions && (
+                            <div className="mt-4 border-t border-slate-200 pt-3">
+                              <p className="font-semibold text-slate-800">{q.question}</p>
+                              <p className="mt-2 text-xs font-bold text-green-700">
+                                Correct Answer:{" "}
+                                {isTita
+                                  ? q.titaAnswer
+                                  : `${String.fromCharCode(65 + q.answer)}. ${q.options[q.answer]}`}
+                              </p>
+                              <p className="mt-2 rounded-lg bg-white p-3 text-xs leading-5 text-slate-600">
+                                {q.explanation}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Footer Navigation */}
+                <div className="flex flex-wrap justify-center gap-4 pb-8">
+                  <button
+                    type="button"
+                    onClick={resetToDashboard}
+                    className="rounded-xl bg-blue-600 px-8 py-4 font-bold text-white hover:bg-blue-700"
+                  >
+                    Back to Dashboard
+                  </button>
+                  {incorrectCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowTest(false);
+                        setActiveNav("mistakes");
+                      }}
+                      className="rounded-xl border border-slate-300 bg-white px-6 py-4 font-bold text-slate-700 hover:bg-slate-50"
+                    >
+                      Review Mistakes in Notebook →
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {!showTest && (
+              <footer className="mt-12 border-t border-slate-200 pt-6 text-center text-xs text-slate-400">
+                CAT AI LAB · Your preparation, your progress.
+              </footer>
+            )}
+          </section>
+        </div>
+      )}
 
       {vaultInspectorOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
@@ -3100,24 +3175,51 @@ return () => {
                 <h3 className="text-base font-semibold">Saved Vault Questions ({vaultQuestionsList.length})</h3>
                 <p className="text-xs text-slate-400">Live questions currently stored in your vault</p>
               </div>
-              <div className="flex items-center gap-2">
               <div className="flex flex-wrap items-center gap-2">
-                <select value={vaultSortBy} onChange={(e) => setVaultSortBy(e.target.value as "id" | "topic" | "question")} className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-200">
+                <select
+                  value={vaultSortBy}
+                  onChange={(e) => setVaultSortBy(e.target.value as "id" | "topic" | "question")}
+                  className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-200"
+                >
                   <option value="id">Sort: ID</option>
                   <option value="topic">Sort: Topic</option>
                   <option value="question">Sort: Question (A-Z)</option>
                 </select>
-                <button type="button" onClick={() => setVaultCompact((v) => !v)} className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700">
+                <button
+                  type="button"
+                  onClick={() => setVaultCompact((v) => !v)}
+                  className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700"
+                >
                   {vaultCompact ? "Compact: ON" : "Detailed"}
                 </button>
-                <button type="button" onClick={handleCopyVaultAll} className="rounded-lg border border-blue-500/40 bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700">
+                <button
+                  type="button"
+                  onClick={handleCopyVaultAll}
+                  className="rounded-lg border border-blue-500/40 bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
+                >
                   {vaultCopiedMsg || "Copy All"}
                 </button>
-                <button type="button" onClick={handleDownloadVaultPdf} className="rounded-lg border border-emerald-500/40 bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700">
+                <button
+                  type="button"
+                  onClick={handleDownloadVaultPdf}
+                  className="rounded-lg border border-emerald-500/40 bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                >
                   Download PDF
                 </button>
-                <button type="button" onClick={openVaultInspector} className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs hover:bg-slate-800">Refresh</button>
-                <button type="button" onClick={() => setVaultInspectorOpen(false)} className="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium hover:bg-slate-700">Close</button>
+                <button
+                  type="button"
+                  onClick={openVaultInspector}
+                  className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs hover:bg-slate-800"
+                >
+                  Refresh
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setVaultInspectorOpen(false)}
+                  className="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium hover:bg-slate-700"
+                >
+                  Close
+                </button>
               </div>
             </div>
             <div className="flex-1 space-y-3 overflow-y-auto p-5">
@@ -3127,21 +3229,37 @@ return () => {
                 <p className="text-sm text-slate-400">No questions currently stored in the vault.</p>
               ) : (
                 sortedVaultQuestions.map((q: any, idx: number) => (
-                  <div key={q.id || idx} className={`rounded-xl border border-slate-800 bg-slate-950/70 text-sm ${vaultCompact ? "p-2.5" : "p-4"}`}>
+                  <div
+                    key={q.id || idx}
+                    className={`rounded-xl border border-slate-800 bg-slate-950/70 text-sm ${
+                      vaultCompact ? "p-2.5" : "p-4"
+                    }`}
+                  >
                     <div className="mb-1 flex flex-wrap items-center gap-2 text-xs text-slate-400">
                       <span className="font-semibold text-indigo-300">#{idx + 1}</span>
                       <span>ID: {q.id || "—"}</span>
                       <span>•</span>
                       <span>{q.section || q.topic || "General"}</span>
                     </div>
-                    <p className="whitespace-pre-wrap font-medium text-slate-100">{q.question || q.prompt || JSON.stringify(q)}</p>
+                    <p className="whitespace-pre-wrap font-medium text-slate-100">
+                      {q.question || q.prompt || JSON.stringify(q)}
+                    </p>
                     {q.options && (
                       <div className="mt-2 grid grid-cols-1 gap-1 text-xs text-slate-300 sm:grid-cols-2">
-                        {Object.entries(q.options).map(([k, v]) => (
-                          <div key={k} className="rounded bg-slate-900 px-2.5 py-1">
-                            <span className="font-semibold text-amber-300">{k}:</span> {String(v)}
-                          </div>
-                        ))}
+                        {Array.isArray(q.options)
+                          ? q.options.map((v: any, oIdx: number) => (
+                              <div key={oIdx} className="rounded bg-slate-900 px-2.5 py-1">
+                                <span className="font-semibold text-amber-300">
+                                  {String.fromCharCode(65 + oIdx)}:
+                                </span>{" "}
+                                {String(v)}
+                              </div>
+                            ))
+                          : Object.entries(q.options).map(([k, v]) => (
+                              <div key={k} className="rounded bg-slate-900 px-2.5 py-1">
+                                <span className="font-semibold text-amber-300">{k}:</span> {String(v)}
+                              </div>
+                            ))}
                       </div>
                     )}
                     <p className="mt-2 text-xs text-emerald-400">
@@ -3154,9 +3272,8 @@ return () => {
           </div>
         </div>
       )}
-</div>
-      )}
-          <footer className="mx-auto max-w-6xl px-4 pb-6 pt-2 text-right text-xs text-slate-400">
+
+      <footer className="mx-auto max-w-6xl px-4 pb-6 pt-2 text-right text-xs text-slate-400">
         Built by Aakash
       </footer>
     </main>

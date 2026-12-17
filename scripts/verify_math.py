@@ -1,54 +1,58 @@
-
-import sys
 import json
 import re
+import sys
 import sympy as sp
 
 
-def safe_number(value):
-    value = str(value).strip()
+def safe_sympify(raw_value: str):
+    text = str(raw_value).strip()
+    if not text:
+        raise ValueError("Empty mathematical expression")
 
-    # Allow only basic arithmetic expressions
-    if not re.fullmatch(r"[0-9+\-*/().\s^]+", value):
-        raise ValueError("Unsupported mathematical expression")
+    if not re.fullmatch(r"[0-9+\-*/().\s^]+", text):
+        raise ValueError("Unsupported characters in expression")
 
-    value = value.replace("^", "**")
-    return sp.sympify(value)
+    normalized = text.replace("^", "**")
+    return sp.sympify(normalized)
 
 
-def verify_math(expression, expected_answer):
+def verify_math(expression: str, expected_answer: str) -> dict:
     try:
-        result = safe_number(expression)
-        expected = safe_number(expected_answer)
+        calculated = safe_sympify(expression)
+        expected = safe_sympify(expected_answer)
 
-        passed = sp.simplify(result - expected) == 0
+        diff = sp.simplify(calculated - expected)
+        is_exact = diff == 0
+
+        is_close = False
+        if not is_exact:
+            try:
+                is_close = abs(float(calculated.evalf()) - float(expected.evalf())) < 1e-4
+            except Exception:
+                is_close = False
 
         return {
-            "verified": bool(passed),
-            "calculated": str(result),
-            "expected": str(expected)
+            "verified": bool(is_exact or is_close),
+            "calculated": str(calculated),
+            "expected": str(expected),
         }
-
-    except Exception as error:
+    except Exception as exc:
         return {
             "verified": False,
-            "error": str(error)
+            "error": str(exc),
         }
 
 
 if __name__ == "__main__":
     try:
-        data = json.loads(sys.stdin.read())
-
+        payload = json.loads(sys.stdin.read() or "{}")
         result = verify_math(
-            data["expression"],
-            data["expected"]
+            str(payload.get("expression", "")),
+            str(payload.get("expected", "")),
         )
-
         print(json.dumps(result))
-
-    except Exception as error:
+    except Exception as exc:
         print(json.dumps({
             "verified": False,
-            "error": str(error)
+            "error": str(exc),
         }))

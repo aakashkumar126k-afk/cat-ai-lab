@@ -313,23 +313,89 @@ async function writeVarcVault(vault: VarcVaultState): Promise<void> {
   }
 }
 
+function decodeEntities(str: string): string {
+  const named: Record<string, string> = {
+    "&nbsp;": " ",
+    "&amp;": "&",
+    "&lt;": "<",
+    "&gt;": ">",
+    "&quot;": '"',
+    "&#39;": "'",
+    "&apos;": "'",
+    "&lsquo;": "‘",
+    "&rsquo;": "’",
+    "&ldquo;": "“",
+    "&rdquo;": "”",
+    "&mdash;": "—",
+    "&ndash;": "–",
+    "&hellip;": "…",
+    "&Delta;": "Δ",
+  };
+  return str
+    .replace(/&[a-zA-Z0-9]+;/g, (m) => named[m] ?? m)
+    .replace(/&#(\d+);/g, (_, dec) => {
+      const code = Number(dec);
+      return Number.isFinite(code) && code > 0 ? String.fromCharCode(code) : _;
+    })
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => {
+      const code = parseInt(hex, 16);
+      return Number.isFinite(code) && code > 0 ? String.fromCharCode(code) : _;
+    });
+}
+
+function isNoiseLine(line: string): boolean {
+  const t = line.trim();
+  if (!t) return true;
+  if (t.length < 35) return true;
+  return /\b(subscribe|sign up|log in|newsletter|cookie|privacy policy|terms of use|all rights reserved|share this|follow us|advertisement|sponsored|related articles)\b/i.test(t)
+    || /^context\s*[:\-–—]/i.test(t);
+}
+
+function formatReadableParagraphs(raw: string): string {
+  const cleaned = decodeEntities(raw)
+    .replace(/\r\n/g, "\n")
+    .split(/\n{2,}/)
+    .map((p) => p.replace(/\s+/g, " ").trim())
+    .filter((p) => p.length > 0 && !isNoiseLine(p));
+
+  if (cleaned.length >= 2) {
+    return cleaned.join("\n\n");
+  }
+
+  const singleBlock = cleaned.join(" ").replace(/\s+/g, " ").trim();
+  if (!singleBlock) return "";
+
+  const sentences = singleBlock.match(/[^.!?]+[.!?]+(?:\s|$)|[^.!?]+$/g) || [singleBlock];
+  const paras: string[] = [];
+  let bucket: string[] = [];
+  for (const s of sentences) {
+    const piece = s.trim();
+    if (!piece) continue;
+    bucket.push(piece);
+    if (bucket.length >= 3) {
+      paras.push(bucket.join(" "));
+      bucket = [];
+    }
+  }
+  if (bucket.length > 0) paras.push(bucket.join(" "));
+  return paras.join("\n\n");
+}
+
 function stripHtml(html: string): string {
-  return html
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+  const withoutTags = html
+    .replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, "$1")
     .replace(/<script[\s\S]*?<\/script>/gi, " ")
     .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<nav[\s\S]*?<\/nav>/gi, " ")
+    .replace(/<header[\s\S]*?<\/header>/gi, " ")
+    .replace(/<footer[\s\S]*?<\/footer>/gi, " ")
+    .replace(/<aside[\s\S]*?<\/aside>/gi, " ")
+    .replace(/<figcaption[\s\S]*?<\/figcaption>/gi, " ")
     .replace(/<\/p>/gi, "\n\n")
     .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&mdash;/g, "—")
-    .replace(/&ndash;/g, "–")
-    .replace(/[ \t]+/g, " ")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
+    .replace(/<[^>]+>/g, " ");
+
+  return formatReadableParagraphs(withoutTags);
 }
 
 function makeEssayId(url: string, title: string): string {
@@ -368,7 +434,7 @@ async function fetchFullArticleExcerpt(
     const combined = paragraphs.slice(0, 22).join("\n\n");
     const words = combined.split(/\s+/).filter(Boolean);
     if (words.length >= MIN_WORDS) {
-      return words.slice(0, MAX_WORDS).join(" ");
+      return formatReadableParagraphs(words.slice(0, MAX_WORDS).join(" "));
     }
     return fallbackText;
   } catch {
@@ -426,7 +492,7 @@ async function harvestFreshEssays(excludedIds: Set<string>): Promise<VarcEssay[]
             source: src.name,
             category: src.category,
             url,
-            excerpt: cappedWords.join(" "),
+            excerpt: formatReadableParagraphs(cappedWords.join(" ")),
             wordCount: cappedWords.length,
             addedAt: now,
           });

@@ -1,7 +1,8 @@
 import { GoogleGenAI } from "@google/genai";
+import { spawnSync } from "child_process";
+import fs from "fs";
 import { NextResponse } from "next/server";
-
-const GEMINI_MODELS = [
+import path from "path";const GEMINI_MODELS = [
   "gemini-3.5-flash-lite",
   "gemini-3.8-flash",
 ];
@@ -361,12 +362,19 @@ function isValidQuestion(q: any): q is Question {
     return false;
   }
 
-  const normalizedOptions = [
-    q.options.A.trim().toLowerCase(),
-    q.options.B.trim().toLowerCase(),
-    q.options.C.trim().toLowerCase(),
-    q.options.D.trim().toLowerCase(),
+  const rawOpts = [
+    q.options.A.trim(),
+    q.options.B.trim(),
+    q.options.C.trim(),
+    q.options.D.trim(),
   ];
+
+  // Reject blank or all-zero placeholder options like {"A":"0","B":"0","C":"0","D":"0"}
+  if (rawOpts.every((o) => o === "0" || o === "0.0" || o === "")) {
+    return false;
+  }
+
+  const normalizedOptions = rawOpts.map((o) => o.toLowerCase());
 
   if (normalizedOptions.some((o) => o.startsWith("tita") || o.startsWith("option "))) {
     return false;
@@ -456,10 +464,47 @@ function parseNumericOption(value: string): ParsedOption | null {
   return { primary: cleaned };
 }
 
+function resolvePythonScriptPath(): string | null {
+  const candidates = [
+    path.join(process.cwd(), "verify_math.py"),
+    path.join(process.cwd(), "verefy math.py"),
+  ];
+  for (const candidate of candidates) {
+    if (fs.existsSync(/*turbopackIgnore: true*/ candidate)) return candidate;
+  }
+  return null;
+}
+
 async function runPython(
   expression: string,
   expected: string
 ): Promise<{ verified: boolean }> {
+  const scriptPath = resolvePythonScriptPath();
+
+  if (scriptPath) {
+    const pyBins = ["python", "python3"];
+    for (const bin of pyBins) {
+      try {
+        const proc = spawnSync(/*turbopackIgnore: true*/ bin,
+          [scriptPath],
+          {
+            input: JSON.stringify({ expression, expected }),
+            encoding: "utf-8",
+            timeout: 4000,
+          }
+        );
+        if (!proc.error && proc.status === 0 && proc.stdout) {
+          const parsed = JSON.parse(proc.stdout.trim());
+          if (typeof parsed?.verified === "boolean") {
+            return { verified: parsed.verified };
+          }
+        }
+      } catch {
+        // Fallback below
+      }
+    }
+  }
+
   try {
     if (
       !/^[0-9+\-*/().\s^]+$/.test(expression) ||
@@ -657,19 +702,18 @@ function getDifficultyGuidelines(difficulty: string): string {
   if (d.includes("moderate-difficult") || d.includes("moderate difficult")) {
     return `CAT Moderate-Difficult: Multi-step reasoning requiring 2 linked equations, case-splitting, or non-obvious substitution. Reject single-formula or direct textbook problems.
 
-    - 
-    - STRICT 9.2+/10 CAT QUALITY & ZERO-DUPLICATION RULES:
-      * NEVER generate two questions in the same 22-question mock using the same starting equation, algebraic seed, or template (e.g., never use x^2 + 1/x^2 = k twice in one test).
-      * Every Difficult and Very Difficult problem MUST fuse at least two concepts (e.g., Quadratic + Number Theory integer roots, Geometry similarity + Circle power-of-a-point, Logarithms + Inequality domain, Arithmetic + AM-GM optimization, or Combinatorics + Multinomial/Case elimination).
-      * Avoid textbook single-theorem questions (like plain AP*PB = CP*PD or plain pipe filling without variable efficiency/leak shifts).
+- STRICT 9.2+/10 CAT QUALITY & ZERO-DUPLICATION RULES:
+  - NEVER generate two questions in the same 22-question mock using the same starting equation, algebraic seed, or template.
+  - Every Difficult and Very Difficult problem MUST fuse at least two concepts.
+  - Avoid textbook single-theorem questions.
 
-    - MANDATORY CAT 99+ PERCENTILE ALGEBRA & QUANT ARCHETYPES (include these styles heavily):
-      1. Variable-base logarithms with strict domain traps (e.g., log_{x-a}(x^2 - b) = log_{x-a}(x + c) + 2 where one root violates base > 0, base != 1, or argument > 0).
-      2. Nested polynomial & symmetric substitution (e.g., f(x) = (x^2 + px)(x^2 + px + 2) with sqrt(f(x) + 1) = K, or high-power reciprocal identities like x^2 + 1/x^2 = k => x^5 + 1/x^5 or x^7 + 1/x^7).
-      3. Range/extrema of rational quadratic functions f(x) = (ax + b)/(cx^2 + dx + e) using real-root discriminant D >= 0 and checking hole/cancellation points.
-      4. Multi-variable prime-exponent matching with natural number constraints (e.g., 12^{ax} * 4^{bx+c} * 5^{dy} = 8^{ez} * 20^{fx} * 243^{gx-h} => find x + y + z).
-      5. Digit-sum of large power expressions like (10^m + 10^n - k) or (10^m - k)^2.
-      6. Non-routine Geometry angle-chasing & similarity (e.g., isosceles triangle ABC with AB = AC, point D on BC, AD extended to E with angle ACB = angle AEB => find AE via similar triangles ABE ~ ADB).
+- MANDATORY CAT 99+ PERCENTILE ALGEBRA & QUANT ARCHETYPES:
+  1. Variable-base logarithms with strict domain traps.
+  2. Nested polynomial & symmetric substitution.
+  3. Range/extrema of rational quadratic functions using discriminant and hole/cancellation points.
+  4. Multi-variable prime-exponent matching with natural number constraints.
+  5. Digit-sum of large power expressions.
+  6. Non-routine Geometry angle-chasing & similarity.
 `;
   }
   if (d.includes("intermediate")) {
@@ -712,7 +756,7 @@ CRITICAL ACCURACY RULES:
   - First solve the problem concisely in "scratchpad_math".
   - Write "verification.expression" using ONLY pure numbers and + - * / ** ( ) (NEVER use round(), abs(), sqrt(), or variable letters).
   - Set "verification.expected" to the exact result of "verification.expression".
-  - For MCQ: Put that EXACT same numerical value into ONE option (say "B"), set "correctAnswer": "B", and put 3 DIFFERENT wrong distractor values in A, C, D. Double-check that options[correctAnswer] equals verification.expected!
+  - For MCQ: Put that EXACT same numerical value into ONE option (say "B"), set "correctAnswer": "B", and put 3 DIFFERENT wrong distractor values in A, C, D.
   - For TITA: Put that exact integer in "titaAnswer", and fill A, B, C, D with 4 distinct dummy numbers.
 4. Never use double quotes (") inside string values.
 5. Write a clear 3-sentence plain-text "explanation" (no LaTeX backslashes).
@@ -1045,7 +1089,6 @@ export async function POST(request: Request) {
             ].filter((b) => b.count > 0);
 
       const bandSchedule22: Array<{ section: string; bandDifficulty: string }> = [
-        // 8 Moderate (3 Arithmetic, 2 Algebra, 2 Geometry, 1 Number System)
         { section: "Arithmetic", bandDifficulty: "Intermediate (Moderate)" },
         { section: "Arithmetic", bandDifficulty: "Intermediate (Moderate)" },
         { section: "Arithmetic", bandDifficulty: "Intermediate (Moderate)" },
@@ -1054,20 +1097,17 @@ export async function POST(request: Request) {
         { section: "Geometry", bandDifficulty: "Intermediate (Moderate)" },
         { section: "Geometry", bandDifficulty: "Intermediate (Moderate)" },
         { section: "Number System", bandDifficulty: "Intermediate (Moderate)" },
-        // 6 Moderate-Difficult (2 Arithmetic, 1 Algebra, 1 Geometry, 1 Number System, 1 Modern Mathematics)
         { section: "Arithmetic", bandDifficulty: "Moderate-Difficult" },
         { section: "Arithmetic", bandDifficulty: "Moderate-Difficult" },
         { section: "Algebra", bandDifficulty: "Moderate-Difficult" },
         { section: "Geometry", bandDifficulty: "Moderate-Difficult" },
         { section: "Number System", bandDifficulty: "Moderate-Difficult" },
         { section: "Modern Mathematics", bandDifficulty: "Moderate-Difficult" },
-        // 5 Difficult (2 Arithmetic, 1 Algebra, 1 Geometry, 1 Number System)
         { section: "Arithmetic", bandDifficulty: "Hard (Difficult)" },
         { section: "Arithmetic", bandDifficulty: "Hard (Difficult)" },
         { section: "Algebra", bandDifficulty: "Hard (Difficult)" },
         { section: "Geometry", bandDifficulty: "Hard (Difficult)" },
         { section: "Number System", bandDifficulty: "Hard (Difficult)" },
-        // 3 Very Difficult (1 Arithmetic, 1 Algebra, 1 Modern Mathematics)
         { section: "Arithmetic", bandDifficulty: "Advanced (Very Difficult)" },
         { section: "Algebra", bandDifficulty: "Advanced (Very Difficult)" },
         { section: "Modern Mathematics", bandDifficulty: "Advanced (Very Difficult)" },
@@ -1116,10 +1156,6 @@ export async function POST(request: Request) {
         );
       }
 
-      console.log(
-        `Full Quant verified ${allQuestions.length}/${requestedCount} questions across all 5 CAT sections.`
-      );
-
       return NextResponse.json({
         questions: allQuestions,
         provider: Array.from(allProviders).join(" + "),
@@ -1140,10 +1176,6 @@ export async function POST(request: Request) {
         "All generated questions failed quality or mathematical verification. Please try again."
       );
     }
-
-    console.log(
-      `Successfully verified ${result.questions.length}/${requestedCount} questions for ${topic}.`
-    );
 
     return NextResponse.json({
       questions: result.questions,

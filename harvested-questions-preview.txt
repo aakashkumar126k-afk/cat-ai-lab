@@ -1,0 +1,227 @@
+#1 | ID: q_seed_arith_1 | Section/Topic: Arithmetic
+Question: A dishonest milkman mixes water with pure milk in the ratio 1:4 and claims to sell at cost price, but his weighing scale dispenses 850 ml instead of 1000 ml. If he gives a 10% discount on a 25% markup over pure milk cost, what is his overall profit percentage?
+Options: {"A":"30.50%","B":"32.35%","C":"35.29%","D":"28.40%"}
+Answer: B
+--------------------------------------------------
+
+#2 | ID: q_seed_arith_2 | Section/Topic: Arithmetic
+Question: Pipes A and B can fill a tank in 12 hours and 16 hours respectively, while outlet pipe C can empty the full tank in 24 hours. All three pipes are opened together at 8:00 AM, and pipe C is closed after 4 hours. At what time will the tank be completely filled?
+Options: {"A":"2:00 PM","B":"3:30 PM","C":"4:00 PM","D":"4:30 PM"}
+Answer: C
+--------------------------------------------------
+
+#3 | ID: q_seed_arith_3 | Section/Topic: Arithmetic
+Question: A vessel contains 60 litres of pure milk. 12 litres of milk is drawn out and replaced with water. This operation is repeated two more times. To the nearest integer, how many litres of milk remain in the vessel?
+Options: {"A":"30","B":"31","C":"32","D":"35"}
+Answer: B
+--------------------------------------------------
+
+#4 | ID: q_seed_arith_4 | Section/Topic: Arithmetic
+Question: Two trains start simultaneously from stations P and Q towards each other at speeds of 54 km/hr and 72 km/hr. When they meet, the faster train has travelled 63 km more than the slower train. What is the distance between P and Q?
+Options: {"A":"378 km","B":"441 km","C":"462 km","D":"504 km"}
+Answer: B
+--------------------------------------------------
+
+#5 | ID: q_seed_arith_5 | Section/Topic: Arithmetic
+Question: The difference between compound interest compounded annually and simple interest on a certain sum at 10% per annum for 3 years is ₹930. Find the principal sum in rupees.
+Options: {"A":"25000","B":"28000","C":"30000","D":"32000"}
+Answer: C
+--------------------------------------------------
+
+#6 | ID: q_seed_alg_1 | Section/Topic: Algebra
+Question: If the roots of the quadratic equation x^2 - (k + 3)x + (2k + 1) = 0 satisfy α^2 + β^2 = 31, what is the sum of all possible values of k?
+Options: {"A":"0","B":"-2","C":"2","D":"4"}
+Answer: B
+--------------------------------------------------
+
+#7 | ID: q_seed_alg_2 | Section/Topic: Algebra
+Question: If log_2(x - 3) + log_2(x + 1) = 5 for a real number x, find the value of x^2 + 3x.
+Options: {"A":"54","B":"70","C":"88","D":"108"}
+Answer: B
+--------------------------------------------------
+
+#8 | ID: q_seed_alg_3 | Section/Topic: Algebra
+Question: In an arithmetic progression of 25 terms, the sum of the first 10 terms is 210 and the sum of the last 10 terms is 810. What is the 13th term of this progression?
+Options: {"A":"47","B":"49","C":"51","D":"53"}
+Answer: C
+--------------------------------------------------
+
+#9 | ID: q_seed_alg_4 | Section/Topic: Algebra
+Question: How many integer values of x satisfy the inequality |x - 2| + |x + 3| <= 9?
+Options: {"A":"8","B":"9","C":"10","D":"11"}
+Answer: C
+--------------------------------------------------
+
+#10 | ID: q_seed_alg_5 | Section/Topic: Algebra
+Question: If f(x) + 2f(1 - x) = 6x for all real x, what is the value of f(2)?
+Options: {"A":"-8","B":"-4","C":"4","D":"8"}
+Answer: A
+--------------------------------------------------
+
+#11 | ID: q_seed_geo_1 | Section/Topic: Geometry
+Question: In triangle ABC, points D and E lie on sides AB and AC respectively such that AD:DB = 2:3 and AE:EC = 3:4. If the area of triangle ADE is 36 sq cm, what is the area of quadrilateral DBCE in sq cm?
+Options: {"A":"148 sq cm","B":"162 sq cm","C":"174 sq cm","D":"180 sq cm"}
+Answer: C
+--------------------------------------------------
+
+#12 | ID: q_seed_geo_2 | Section/Topic: Geometry
+Question: Two chords AB and CD of a circle intersect at an internal point P. If AP = 6 cm, PB = 8 cm, and CP = 4 cm, find the total length of chord CD in cm.
+Options: {"A":"12","B":"14","C":"16","D":"18"}
+Answer: C
+--------------------------------------------------
+
+#13 | ID: q_seed_geo_3 | Section/Topic: Geometry
+Question: A solid metallic sphere of radius 6 cm is melted and recast into a hollow right circular cylinder of outer radius 5 cm and height 18 cm. What is the inner radius of the cylinder in cm?
+Options: {"A":"2 cm","B":"3 cm","C":"4 cm","D":"4.5 cm"}
+Answer: B
+--------------------------------------------------
+
+#14 | ID: q_seed_geo_4 | Section/Topic: Geometry
+Question: In a regular polygon, each interior angle is 5 times the corresponding exterior angle. How many diagonals does this polygon have?
+Options: {"A":"44","B":"54","C":"65","D":"77"}
+Answer: B
+--------------------------------------------------
+
+#15 | ID: q_seed_geo_5 | Section/Topic: Geometry
+Question: A ladder 25 m long leans against a vertical wall with its foot 7 m away from the base of the wall. If the top of the ladder slips down the wall by 4 m, by how many meters does the foot slide away on the ground?
+Options: {"A":"6 m","B":"8 m","C":"9 m","D":"15 m"}
+Answer: B
+--------------------------------------------------
+
+#16 | ID: q_seed_num_1 | Section/Topic: Number System
+Question: How many positive integers n less than 500 leave a remainder of 4 when divided by 7, and a remainder of 3 when divided by 11?
+Options: {"A":"5","B":"6","C":"7","D":"8"}
+Answer: C
+--------------------------------------------------
+
+#17 | ID: q_seed_num_2 | Section/Topic: Number System
+Question: What is the highest power of 12 that completely divides 60! (60 factorial)?
+Options: {"A":"26","B":"28","C":"30","D":"56"}
+Answer: B
+--------------------------------------------------
+
+#18 | ID: q_seed_num_3 | Section/Topic: Number System
+Question: Find the remainder when 7^82 is divided by 100.
+Options: {"A":"1","B":"7","C":"43","D":"49"}
+Answer: D
+--------------------------------------------------
+
+#19 | ID: q_seed_num_4 | Section/Topic: Number System
+Question: The HCF and LCM of two positive integers are 14 and 588 respectively. If both numbers are greater than 50, what is their sum?
+Options: {"A":"168","B":"182","C":"196","D":"210"}
+Answer: B
+--------------------------------------------------
+
+#20 | ID: q_seed_num_5 | Section/Topic: Number System
+Question: A 6-digit number 479xyz is exactly divisible by 7, 11, and 13. Find the value of (x + y + z).
+Options: {"A":"16","B":"18","C":"20","D":"22"}
+Answer: C
+--------------------------------------------------
+
+#21 | ID: q_seed_mod_1 | Section/Topic: Modern Mathematics
+Question: In how many ways can 12 identical chocolates be distributed among 4 children such that each child receives at least 2 chocolates?
+Options: {"A":"20","B":"35","C":"56","D":"84"}
+Answer: B
+--------------------------------------------------
+
+#22 | ID: q_seed_mod_2 | Section/Topic: Modern Mathematics
+Question: In a survey of 200 students, 120 like Mathematics, 110 like Physics, and 90 like Chemistry. If every student likes at least one subject and 25 students like all three subjects, what is the number of students who like exactly two subjects?
+Options: {"A":"60","B":"70","C":"80","D":"95"}
+Answer: B
+--------------------------------------------------
+
+#23 | ID: q_seed_mod_3 | Section/Topic: Modern Mathematics
+Question: A bag contains 5 red, 4 blue, and 3 green balls. Three balls are drawn one by one without replacement. What is the probability that they are drawn in the exact order Red, Blue, Green?
+Options: {"A":"1/22","B":"3/22","C":"1/11","D":"5/66"}
+Answer: A
+--------------------------------------------------
+
+#24 | ID: q_seed_mod_4 | Section/Topic: Modern Mathematics
+Question: How many 4-digit even numbers greater than 5000 can be formed using the digits 1, 2, 4, 5, 6, 8 without repetition?
+Options: {"A":"108","B":"120","C":"132","D":"144"}
+Answer: B
+--------------------------------------------------
+
+#25 | ID: q_seed_mod_5 | Section/Topic: Modern Mathematics
+Question: Two fair six-sided dice are rolled simultaneously. What is the probability that the product of the two numbers appearing on top is a prime number?
+Options: {"A":"1/12","B":"1/6","C":"5/36","D":"7/36"}
+Answer: B
+--------------------------------------------------
+
+#26 | ID: q_1797007774887_1t4vq | Section/Topic: Arithmetic
+Question: A team of 15 men can complete a project in 20 days working 8 hours a day. After 5 days, 5 men leave and the remaining men work 6 hours a day for the next 5 days. How many additional men must be joined now so that the remaining work is completed in exactly 10 more days working 8 hours a day?
+Options: {"A":"0","B":"0","C":"0","D":"0"}
+Answer: A
+--------------------------------------------------
+
+#27 | ID: q_1797007971797_ezgem | Section/Topic: Algebra
+Question: Consider the quadratic equation (k - 2)x^2 - 2(k + 1)x + (k + 5) = 0, where k is an integer. If both roots of the equation are real, distinct, and strictly greater than 1, what is the sum of all possible integer values of k?
+Options: {"A":"42","B":"52","C":"54","D":"65"}
+Answer: B
+--------------------------------------------------
+
+#28 | ID: q_1797007971797_qgwqs | Section/Topic: Algebra
+Question: Let x, y, and z be positive real numbers satisfying the system of equations: log_3(x) + log_9(y) + log_9(z) = 2, log_4(y) + log_16(z) + log_16(x) = 2, and log_5(z) + log_25(x) + log_25(y) = 2. What is the value of 20x + 15y + 12z?
+Options: {"A":"180","B":"216","C":"240","D":"256"}
+Answer: B
+--------------------------------------------------
+
+#29 | ID: q_1797007993773_l6ayc | Section/Topic: Geometry
+Question: In triangle ABC, D and E are points on sides AB and AC respectively such that DE is parallel to BC. If the ratio of the area of triangle ADE to the area of trapezoid DBCE is 4:21, and the length of BC is 25 cm, what is the length of DE?
+Options: {"A":"8 cm","B":"10 cm","C":"12 cm","D":"15 cm"}
+Answer: B
+--------------------------------------------------
+
+#30 | ID: q_1797007993773_8awse | Section/Topic: Geometry
+Question: Two circles of radii 13 cm and 5 cm intersect each other, and the length of their common chord is 10 cm. What is the distance between their centers in centimeters?
+Options: {"A":"17 cm","B":"8 cm","C":"12 cm","D":"15 cm"}
+Answer: C
+--------------------------------------------------
+
+#31 | ID: q_1797007993773_1vyvg | Section/Topic: Geometry
+Question: A solid metallic right circular cylinder of radius 6 cm and height 12 cm is melted and recast into solid identical spherical balls of radius 2 cm each. Find the total number of spherical balls formed.
+Options: {"A":"","B":"","C":"","D":""}
+Answer: A
+--------------------------------------------------
+
+#32 | ID: q_1797008410757_z8sb7 | Section/Topic: Number System
+Question: How many positive integers n less than or equal to 2500 have the property that the total number of positive factors of n^2 is exactly three times the total number of positive factors of n?
+Options: {"A":"","B":"","C":"","D":""}
+Answer: A
+--------------------------------------------------
+
+#33 | ID: q_1797008410757_ifk8m | Section/Topic: Number System
+Question: Let N be the smallest positive integer such that when N is divided by 5, 7, 9, and 11, it leaves remainders of 1, 2, 3, and 4, respectively. What is the remainder when N is divided by 13?
+Options: {"A":"2","B":"5","C":"7","D":"9"}
+Answer: A
+--------------------------------------------------
+
+#34 | ID: q_1797008461760_fxu40 | Section/Topic: Modern Mathematics
+Question: Find the number of 4-digit numbers strictly greater than 4000 that can be formed using the digits 0, 1, 2, 3, 4, and 5, without repetition of any digit.
+Options: {"A":"0","B":"0","C":"0","D":"0"}
+Answer: A
+--------------------------------------------------
+
+#35 | ID: q_1797008461760_cjoux | Section/Topic: Modern Mathematics
+Question: A bag contains 4 red balls and 6 green balls. Two balls are drawn at random one after the other without replacement. What is the probability that the second ball drawn is red, given that the first ball drawn was green?
+Options: {"A":"2/5","B":"4/9","C":"1/3","D":"7/15"}
+Answer: B
+--------------------------------------------------
+
+#36 | ID: q_1797008461760_b9bm3 | Section/Topic: Modern Mathematics
+Question: In a survey of 100 students, 60 like Mathematics, 50 like Physics, and 40 like Chemistry. If 20 students like all three subjects, and every student likes at least one of the three subjects, find the number of students who like exactly two subjects.
+Options: {"A":"20","B":"25","C":"30","D":"40"}
+Answer: C
+--------------------------------------------------
+
+#37 | ID: q_1797008487913_h5bln | Section/Topic: Arithmetic
+Question: Two stations A and B are 300 km apart. Train P starts from A towards B at 60 km/h, and at the same time, Train Q starts from B towards A at 40 km/h. Both trains meet at a point. How many hours after the start do they meet?
+Options: {"A":"0","B":"0","C":"0","D":"0"}
+Answer: A
+--------------------------------------------------
+
+#38 | ID: q_1797008487913_x5nhn | Section/Topic: Arithmetic
+Question: A and B together can complete a piece of work in 12 days. B and C together can complete it in 15 days, while A and C together can complete it in 20 days. In how many days can A alone complete the work?
+Options: {"A":"24","B":"30","C":"36","D":"40"}
+Answer: B
+--------------------------------------------------
