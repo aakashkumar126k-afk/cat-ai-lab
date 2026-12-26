@@ -821,7 +821,7 @@ export default function VarcStudio() {
       ? queue
       : subTab === "bookmarks"
         ? bookmarks
-        : [];
+        : readHistory;
 
   const filteredList = displayedList.filter((e) => {
     if (subTab === "archive") {
