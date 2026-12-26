@@ -1,4 +1,4 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";type StoredQuestion = {
   id: string;
@@ -20,7 +20,7 @@ import path from "path";type StoredQuestion = {
 };
 
 const BANK_PATH = path.join(process.cwd(), "data", "verified_bank.json");
-const REDIS_KEY = "cat_ai_lab:verified_bank";
+const REDIS_KEY = "cat_ai_lab:verified_bank_v2";
 const MAX_VAULT_SIZE = 500;
 
 // Official CAT QA weightage ratio (sums to 22 questions per mock)
