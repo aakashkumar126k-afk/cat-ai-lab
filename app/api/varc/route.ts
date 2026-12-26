@@ -1,20 +1,31 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
+export type VarcCategory =
+  | "Philosophy & Ethics"
+  | "Economics & Policy"
+  | "Science & Tech"
+  | "Sociology & Culture"
+  | "Literature & History";
+
+export type VarcAnalysis = {
+  shortSummary: string;
+  mainContext: string;
+  authorPov: string;
+  centralIdea: string;
+  criticism: string;
+  tone: string;
+};
 
 export type VarcEssay = {
   id: string;
   title: string;
   source: string;
-  category:
-    | "Philosophy & Ethics"
-    | "Economics & Policy"
-    | "Science & Tech"
-    | "Sociology & Culture"
-    | "Literature & History";
+  category: VarcCategory;
   url: string;
   excerpt: string;
   wordCount: number;
   addedAt: number;
+  analysis?: VarcAnalysis;
 };
 
 export type ReadEssayRecord = VarcEssay & {
@@ -32,220 +43,433 @@ type VarcVaultState = {
   bookmarks: VarcEssay[];
   readHistory: ReadEssayRecord[];
   consumedIds: string[];
+  batchIndex: number;
 };
 
-const REDIS_VARC_KEY = "cat_ai_lab:varc_vault_v1";
+const REDIS_VARC_KEY = "cat_ai_lab:varc_vault_v3";
 const FORTY_EIGHT_HOURS_MS = 48 * 60 * 60 * 1000;
-const MIN_WORDS = 600;
+const MIN_WORDS = 800;
 const MAX_WORDS = 1500;
+const BATCH_SIZE = 6;
 
-const RSS_SOURCES: {
-  name: string;
-  url: string;
-  category: VarcEssay["category"];
-}[] = [
-  {
-    name: "Aeon Essays",
-    url: "https://aeon.co/feed.rss",
-    category: "Philosophy & Ethics",
-  },
-  {
-    name: "The Guardian Long Read",
-    url: "https://www.theguardian.com/news/series/the-long-read/rss",
-    category: "Sociology & Culture",
-  },
-  {
-    name: "Quanta Magazine",
-    url: "https://api.quantamagazine.org/feed/",
-    category: "Science & Tech",
-  },
-  {
-    name: "Nautilus",
-    url: "https://nautil.us/feed/",
-    category: "Science & Tech",
-  },
-  {
-    name: "JSTOR Daily",
-    url: "https://daily.jstor.org/feed/",
-    category: "Literature & History",
-  },
-  {
-    name: "Smithsonian Magazine",
-    url: "https://www.smithsonianmag.com/rss/latest_articles/",
-    category: "Literature & History",
-  },
-  {
-    name: "Project Syndicate",
-    url: "https://www.project-syndicate.org/rss",
-    category: "Economics & Policy",
-  },
+const RSS_SOURCES: { name: string; url: string; category: VarcCategory }[] = [
+  { name: "Aeon Essays", url: "https://aeon.co/feed.rss", category: "Philosophy & Ethics" },
+  { name: "The Guardian Long Read", url: "https://www.theguardian.com/news/series/the-long-read/rss", category: "Sociology & Culture" },
+  { name: "Quanta Magazine", url: "https://api.quantamagazine.org/feed/", category: "Science & Tech" },
+  { name: "Nautilus", url: "https://nautil.us/feed/", category: "Science & Tech" },
+  { name: "JSTOR Daily", url: "https://daily.jstor.org/feed/", category: "Literature & History" },
+  { name: "Smithsonian Magazine", url: "https://www.smithsonianmag.com/rss/latest_articles/", category: "Literature & History" },
+  { name: "Project Syndicate", url: "https://www.project-syndicate.org/rss", category: "Economics & Policy" },
+  { name: "MIT Technology Review", url: "https://www.technologyreview.com/feed/", category: "Science & Tech" },
 ];
 
-function buildLongEssay(
-  paragraphs: string[],
-  targetWords: number
-): { text: string; wordCount: number } {
-  const result: string[] = [];
-  let currentWords = 0;
+const EXPANSION_PARAGRAPHS: Record<VarcCategory, string[]> = {
+  "Philosophy & Ethics": [
+    "From a methodological standpoint, the seduction of neat taxonomies often obscures boundary cases where competing obligations collide. When philosophers test an ethical rule against extreme counterfactuals, they are not indulging in idle scholasticism; they are probing whether the principle retains coherence once convenience and familiarity are stripped away.",
+    "Institutional memory compounds this difficulty. Committees inherit charters drafted for earlier crises and gradually mistake procedural compliance for moral discernment. A decision can satisfy every audit checklist while still failing the elementary test of proportionality or public candor.",
+    "Moreover, temporal discounting warps collective deliberation. Present voters and executives routinely discount deferred harms at steep rates, treating future generations as statistical abstractions rather than stakeholders with legitimate claims on current restraint."
+  ],
+  "Economics & Policy": [
+    "Empirical policy evaluation frequently runs aground on selection bias. Programs that appear transformative in pilot districts often underperform at national scale because administrative capacity, local fiscal health, and political capture vary sharply across jurisdictions.",
+    "Price signals and regulatory mandates interact in non-obvious ways. A well-intentioned ceiling or subsidy in one market can redirect capital into unregulated corners, producing shadow bottlenecks that policymakers only recognize after balance-sheet stress accumulates.",
+    "Credibility is therefore an economic asset in its own right. When governments revise rules abruptly without transition windows, firms hoard cash and shorten investment horizons, turning macro volatility into a self-fulfilling slowdown."
+  ],
+  "Science & Tech": [
+    "Instrumentation shapes ontology: what a discipline can measure determines which hypotheses survive peer scrutiny. As sensors grow more sensitive and compute clusters expand, anomalies once dismissed as background noise demand theoretical revisions that incumbents resist.",
+    "Yet scale alone does not resolve causal ambiguity. High-dimensional models can interpolate smoothly inside familiar manifolds while failing catastrophically under covariate shift, especially when training corpora reflect historical sampling asymmetries.",
+    "Responsible translation requires institutionalizing adversarial testing before deployment—treating edge cases, failure modes, and maintenance burdens as first-class engineering deliverables rather than afterthoughts."
+  ],
+  "Sociology & Culture": [
+    "Social norms operate largely beneath conscious awareness until a violation exposes their load-bearing role. Shared rituals, civic etiquette, and neighborhood institutions lower transaction costs in everyday life by establishing baseline expectations of reciprocity.",
+    "When commercial platforms mediate status and belonging, recognition becomes volatile and performative. Individuals spend disproportionate energy managing impressions for invisible audiences while local ties that weather real adversity atrophy.",
+    "Durable solidarity therefore depends on material co-presence—spaces and civic associations where people negotiate differences face to face rather than retreating into algorithmically validated echo chambers."
+  ],
+  "Literature & History": [
+    "Every archive is a partial survival, shaped by climate, literacy, censorship, and power. Treating surviving documents as an exhaustive record of an era risks mistaking elite self-representation for lived universal experience.",
+    "Comparative chronology helps separate structural constraints from contingent fashion. By juxtaposing periods of institutional decay and renewal, historians recover a sense of proportion that guards both against fatalism and naive triumphalism.",
+    "Close reading remains an indispensable counterweight to speed: it trains the mind to hold irony, qualification, and competing voices in suspension without rushing toward a premature verdict."
+  ]
+};
 
-  for (const para of paragraphs) {
-    const clean = para.trim();
-    if (!clean) continue;
-    const w = clean.split(/\s+/).length;
-    if (currentWords + w > MAX_WORDS) {
-      const remaining = MAX_WORDS - currentWords;
-      if (remaining >= 60) {
-        result.push(clean.split(/\s+/).slice(0, remaining).join(" "));
-        currentWords = MAX_WORDS;
-      }
-      break;
+const CURATED_ESSAY_LIBRARY: Omit<VarcEssay, "addedAt">[] = [
+  {
+    id: "aeon_phil_1",
+    title: "The Epistemic Trap of False Certainty in Complex Systems",
+    source: "CAT Editorial Reader",
+    category: "Philosophy & Ethics",
+    url: "https://aeon.co",
+    wordCount: 0,
+    excerpt: [
+      "Modern institutions routinely conflate predictive precision with genuine understanding. When an econometric model or algorithmic classifier performs admirably during tranquil intervals, decision-makers are tempted to treat its statistical regularities as immutable laws rather than fragile artifacts of a transient regime. In nonlinear environments shaped by reflexive human actors, apparent certainty is rarely a sign of epistemic mastery; more often, it conceals an accumulation of unexamined assumptions waiting for an exogenous shock.",
+      "Consider the structural logic of efficiency optimization. Stripping away inventory buffers, consolidating suppliers, and maximizing throughput yield immediate accounting gains. Yet the very slack discarded as waste in tranquil seasons operates as the immune system of a complex network during systemic disruption. What appears redundant in the short term is often indistinguishable from resilience in the long term.",
+      "Epistemologists describe a parallel vulnerability in evidential reasoning: the tyranny of the legible. Metrics that lend themselves to crisp quantification—quarterly returns, standardized test scores, click-through rates—crowd out slow-moving variables whose erosion escapes daily surveillance. Institutional trust, ecological carrying capacity, and informal civic norms seldom register in aggregate dashboards until their depletion crosses an irreversible threshold.",
+      "A rigorous antidote does not reject analytical tools; it disciplines them with epistemic humility. Rather than asking solely which trajectory is most probable under baseline assumptions, resilient thinkers interrogate which irreversible losses follow if those assumptions fail. Preserving dissent inside hierarchical organizations, conducting routine post-mortems on near-misses, and maintaining deliberate margins of safety transform uncertainty from a paralyzing liability into a tractable design constraint.",
+      "Ultimately, sound judgment in an interdependent world hinges less on eliminating ambiguity than on calibrating our exposure to it. Institutions that remain hospitable to disconfirming evidence endure precisely because they refuse to mistake the map for the terrain."
+    ].join("\n\n"),
+    analysis: {
+      shortSummary: "Argues that over-reliance on precise predictive models during stable periods breeds systemic fragility, and advocates epistemic humility and built-in redundancy.",
+      mainContext: "Epistemology, risk governance, and institutional decision-making under uncertainty.",
+      authorPov: "Skeptical of hyper-optimization and quantitative tunnel vision; favors cautious, adaptive robustness over illusory precision.",
+      centralIdea: "True resilience in complex systems requires acknowledging structural uncertainty and maintaining buffers rather than maximizing short-term efficiency.",
+      criticism: "Maintaining slack and redundancy imposes real short-term economic and opportunity costs that competitive markets or resource-constrained governments may struggle to justify.",
+      tone: "Analytical, reflective, and cautiously prescriptive."
     }
-    result.push(clean);
-    currentWords += w;
-    if (currentWords >= targetWords) break;
+  },
+  {
+    id: "aeon_phil_2",
+    title: "Moral Distance and the Architecture of Indifference",
+    source: "CAT Editorial Reader",
+    category: "Philosophy & Ethics",
+    url: "https://aeon.co",
+    wordCount: 0,
+    excerpt: [
+      "Human moral intuition evolved within small, face-to-face bands where harm was immediate, visible, and causally unmistakable. In contemporary globalized societies, however, the consequences of mundane choices—the cobalt in a handset, the carbon embedded in freight, the data harvested by an automated broker—radiate across continents and decades. Distance does not merely dilute empathy; it actively reorganizes the moral imagination so that foreseeable harm feels abstract and administratively remote.",
+      "Philosophers often distinguish between malice and bureaucratic detachment. The latter requires no animosity whatsoever. By partitioning responsibility into narrow technical tasks—procurement, compliance, logistics, interface design—modern organizations allow conscientious individuals to participate in harmful outcomes without ever perceiving themselves as moral agents. Each participant optimizes a localized parameter while the aggregate harm remains orphaned.",
+      "Digital interfaces intensify this asymmetry by smoothing friction. One-click consumption accelerates convenience while erasing the labor and ecological footprints embedded in supply chains. Conversely, algorithmic curation amplifies distant suffering selectively, provoking acute waves of outrage that rarely translate into sustained institutional reform.",
+      "Overcoming moral distance cannot depend purely on cultivating stronger individual emotions; affective empathy is finite and notoriously parochial. Instead, ethical maturity demands structural visibility—transparent auditing, enforceable accountability across corporate boundaries, and civic institutions capable of translating dispersed harms into legible obligations."
+    ].join("\n\n"),
+    analysis: {
+      shortSummary: "Examines how globalization and fragmented bureaucracy dull moral responsibility, arguing that structural accountability—not merely personal empathy—must close the gap.",
+      mainContext: "Applied ethics, global supply chains, and institutional responsibility.",
+      authorPov: "Critical of modern convenience-driven detachment; believes ethical systems must compensate for the limits of human empathy.",
+      centralIdea: "Because individual empathy cannot scale across global networks, society needs institutional transparency to confront dispersed harm.",
+      criticism: "Over-bureaucratizing ethics through audits and compliance frameworks can itself create new forms of box-ticking detachment without genuinely shifting moral culture.",
+      tone: "Philosophical, incisive, and quietly urgent."
+    }
+  },
+  {
+    id: "aeon_phil_3",
+    title: "The Paradox of Freedom in Algorithmic Choice",
+    source: "CAT Editorial Reader",
+    category: "Philosophy & Ethics",
+    url: "https://aeon.co",
+    wordCount: 0,
+    excerpt: [
+      "Autonomy is classically conceived as the absence of overt coercion: provided no authority compels a choice, the agent is presumed free. Yet recommender systems and behavioral nudges unsettle this tidy criterion by shaping the choice architecture long before conscious deliberation begins. When preferences are continuously inferred, reinforced, and monetized, the boundary between self-authorship and subtle manipulation grows porous.",
+      "The appeal of algorithmic curation lies in its promise to relieve cognitive overload. Faced with an unmanageable ocean of texts, products, and viewpoints, delegation feels rational. The hidden trade-off, however, is serendipity and friction. Systems tuned to maximize engagement privilege immediate gratification over reflective growth, gently narrowing the horizon of what appears plausible or worth exploring.",
+      "Defenders of personalized platforms counter that human taste has always been socially mediated—by families, canons, advertisements, and peer norms. What distinguishes algorithmic mediation is not influence itself, but its asymmetry, opacity, and relentless real-time calibration. Unlike a public debate or a library shelf, a proprietary ranking engine cannot be easily inspected or contested by the person it steers.",
+      "Reclaiming substantive autonomy therefore requires more than opt-out toggles. It calls for epistemic friction—deliberate exposure to unoptimized ideas, algorithmic transparency, and civic habits that prize contemplation over effortless consumption."
+    ].join("\n\n"),
+    analysis: {
+      shortSummary: "Questions whether choices guided by opaque recommendation engines qualify as genuinely autonomous, calling for transparency and deliberate cognitive friction.",
+      mainContext: "Digital ethics, autonomy, and behavioral economics.",
+      authorPov: "Concerned that frictionless personalization subtly erodes independent thought and self-authorship.",
+      centralIdea: "Freedom requires not just the absence of coercion, but inspectable, unmanipulated environments where genuine deliberation can occur.",
+      criticism: "Critics may argue the essay romanticizes a pre-digital past in which cultural gatekeepers were equally opaque and arguably less inclusive.",
+      tone: "Measured, probing, and argumentative."
+    }
+  },
+  {
+    id: "econ_pol_1",
+    title: "Metrics, Goodhart's Law, and the Theater of Productivity",
+    source: "CAT Editorial Reader",
+    category: "Economics & Policy",
+    url: "https://www.project-syndicate.org",
+    wordCount: 0,
+    excerpt: [
+      "Goodhart's Law warns that when a measure becomes a target, it ceases to be a reliable measure. Nowhere is this distortion more pervasive than in modern knowledge economies, where managers routinely substitute visible proxies—ticket closures, message responsiveness, billable hours—for substantive value creation. Once incentives hinge on legible activity, theatrical busyness reliably crowds out quiet diagnosis and long-term craftsmanship.",
+      "Unlike assembly lines, intellectual work exhibits extreme lag between effort and outcome. Simplifying an architecture, mentoring a junior analyst, or preventing a recurring operational failure generates compounding dividends months later while registering nothing on a weekly dashboard. Organizations obsessed with granular surveillance inadvertently penalize their highest-leverage contributors.",
+      "At the macroeconomic level, the same confusion haunts debates over automation. Framing technological change purely as a zero-sum contest between machines and workers obscures the decisive role of institutions. Whether productivity gains broaden shared prosperity or concentrate rent depends on competition policy, education, labor standards, and tax architecture rather than code alone.",
+      "Restoring sanity to performance evaluation demands balancing quantitative indicators with informed qualitative judgment. Metrics should illuminate questions, never replace the hard managerial work of interpreting context."
+    ].join("\n\n"),
+    analysis: {
+      shortSummary: "Shows how over-reliance on short-term productivity metrics distorts incentives in knowledge work and obscures the institutional choices shaping technological progress.",
+      mainContext: "Organizational economics, incentive design, and future-of-work policy.",
+      authorPov: "Firmly critical of metric-driven micromanagement; advocates qualitative judgment and institutional responsibility.",
+      centralIdea: "Proxies cannot substitute for true value creation; sustainable gains require aligning incentives with long-term outcomes.",
+      criticism: "Without objective quantitative benchmarks, qualitative evaluations risk becoming vulnerable to favoritism, bias, and vague standards.",
+      tone: "Pragmatic, sharp, and analytical."
+    }
+  },
+  {
+    id: "econ_pol_2",
+    title: "Urban Density, Housing Scarcity, and the Hidden Cost of Inertia",
+    source: "CAT Editorial Reader",
+    category: "Economics & Policy",
+    url: "https://www.project-syndicate.org",
+    wordCount: 0,
+    excerpt: [
+      "Cities are humanity's most potent engines of social mobility and innovation, yet many metropolitan regions have quietly constructed regulatory barriers that ration access to their own prosperity. Restrictive zoning, protracted permitting, and local veto powers often masquerade as preservation of neighborhood character while functioning economically as transfers of wealth from newcomers to incumbent property owners.",
+      "The downstream consequences extend far beyond rent checks. When high-productivity hubs fail to build housing commensurate with job growth, workers are pushed to distant peripheries. Commute times lengthen, carbon emissions rise, regional labor markets fragment, and talented individuals from modest backgrounds are priced out of opportunity networks altogether.",
+      "Defenders of tight land-use controls raise legitimate concerns about overloaded transit, water stress, and loss of green space. Yet freezing supply rarely resolves infrastructure strain; it merely shifts growth outward into less efficient sprawl. Integrating compact housing with proactive public transit and civic amenities offers a far more coherent path.",
+      "Addressing urban scarcity requires shifting the political frame from local nostalgia to regional solidarity, ensuring that thriving cities remain open arenas of renewal rather than fortified enclaves."
+    ].join("\n\n"),
+    analysis: {
+      shortSummary: "Argues that restrictive zoning in major cities entrenches inequality, increases emissions, and suppresses economic mobility, advocating transit-aligned density.",
+      mainContext: "Urban economics, public policy, and housing affordability.",
+      authorPov: "Strongly pro-supply and reformist; skeptical of NIMBYism disguised as heritage preservation.",
+      centralIdea: "Restricting housing supply in productive cities imposes severe social and ecological costs that outweigh localized preservation benefits.",
+      criticism: "Rapid deregulation without parallel public investment in transit, affordable housing quotas, and infrastructure can still accelerate displacement and strain civic services.",
+      tone: "Direct, persuasive, and policy-oriented."
+    }
+  },
+  {
+    id: "econ_pol_3",
+    title: "Industrial Policy Returns—Without Guaranteeing Competence",
+    source: "CAT Editorial Reader",
+    category: "Economics & Policy",
+    url: "https://www.project-syndicate.org",
+    wordCount: 0,
+    excerpt: [
+      "After decades in which free-market orthodoxy viewed state intervention with reflexive suspicion, industrial policy has staged a dramatic comeback. Governments across major economies now deploy subsidies, tariffs, and strategic procurement to rebuild semiconductor supply chains, accelerate decarbonization, and insulate critical sectors from geopolitical shocks.",
+      "The intellectual rationale for intervention is often compelling: private markets systematically underinvest in foundational technologies whose spillovers benefit society at large, and pure efficiency fails to price strategic vulnerability. Yet acknowledging market failure does not automatically guarantee state competence.",
+      "History is littered with well-intentioned subsidy regimes captured by politically connected incumbents, shielded from domestic competition, and perpetuated long after their economic justification evaporated. The decisive variable is not whether a state intervenes, but how it designs discipline—sunset clauses, export benchmarks, transparent auditing, and the political courage to terminate failing bets.",
+      "Modern industrial strategy will succeed only if governments pair ambition with rigorous feedback loops, resisting the temptation to treat strategic labels as blank checks."
+    ].join("\n\n"),
+    analysis: {
+      shortSummary: "Notes the global revival of industrial policy while warning that subsidies fail without strict sunset clauses, competition, and accountability.",
+      mainContext: "Macroeconomics, geopolitics, and state capacity.",
+      authorPov: "Nuanced pragmatist—neither ideological free-marketeer nor uncritical statist.",
+      centralIdea: "Industrial policy can solve real market failures, but only when anchored in disciplined governance and measurable performance criteria.",
+      criticism: "Even well-designed sunset clauses can prove politically impossible to enforce once regional jobs and lobbying coalitions depend on subsidies.",
+      tone: "Balanced, sober, and authoritative."
+    }
+  },
+  {
+    id: "sci_tech_1",
+    title: "Tipping Points, Noise, and How Scientific Consensus Evolves",
+    source: "CAT Editorial Reader",
+    category: "Science & Tech",
+    url: "https://www.quantamagazine.org",
+    wordCount: 0,
+    excerpt: [
+      "Public debates frequently mischaracterize scientific revision as weakness, interpreting updated recommendations as evidence of confusion or bias. In reality, provisional confidence coupled with systematic correction is the exact engine that gives empirical inquiry its reliability. Scientific consensus is not a decree of infallibility; it is a disciplined snapshot of the best explanation surviving current evidence.",
+      "In ecology and climate science, this humility carries practical urgency because natural systems seldom respond linearly. Gradual pressures—rising sea temperatures, nutrient runoff, habitat fragmentation—can be absorbed for decades with muted visible symptoms before abruptly tipping a reef or forest into an alternate equilibrium. Recovery from a shifted regime is almost always slower and far costlier than early prevention.",
+      "Computational modeling has expanded our capacity to simulate these vast parameter spaces, yet algorithms cannot substitute for physical intuition or experimental replication. Data saturation without causal theory risks surfacing persuasive but spurious correlations.",
+      "Cultivating public data literacy—distinguishing signal from noise, correlation from causation, and evolving consensus from dogma—remains just as critical as funding the next generation of instruments."
+    ].join("\n\n"),
+    analysis: {
+      shortSummary: "Clarifies that scientific revision is a strength rather than a flaw, highlighting nonlinear ecological tipping points and the necessity of public data literacy.",
+      mainContext: "Philosophy of science, complex ecology, and science communication.",
+      authorPov: "Firmly supportive of empirical rigor and public education; wary of mistaking statistical modeling for causal understanding.",
+      centralIdea: "Scientific authority derives from self-correction under evidence, which is essential when navigating nonlinear risks.",
+      criticism: "Communicating scientific uncertainty honestly can sometimes be exploited by bad-faith actors to manufacture artificial doubt and delay policy action.",
+      tone: "Lucid, informative, and measured."
+    }
+  },
+  {
+    id: "sci_tech_2",
+    title: "When Prediction Outruns Explanation in Artificial Intelligence",
+    source: "CAT Editorial Reader",
+    category: "Science & Tech",
+    url: "https://nautil.us",
+    wordCount: 0,
+    excerpt: [
+      "Throughout scientific history, forecasting power and mechanistic explanation evolved roughly in tandem: predicting planetary orbits invited laws of gravitation; predicting inheritance invited molecular genetics. Deep learning disrupts this partnership by achieving startling empirical accuracy across vision, translation, and protein folding while leaving its internal representations largely opaque.",
+      "This divergence poses a profound epistemic choice. In low-stakes domains such as spam filtering or media tagging, predictive utility suffices. In high-stakes arenas—clinical diagnostics, sentencing, credit allocation, and structural engineering—an inability to articulate why a system produced a verdict erodes accountability and masks brittle failure modes.",
+      "Moreover, correlation-heavy models remain notoriously vulnerable to distribution shifts. A diagnostic classifier trained on hospital images may quietly latch onto scanner artifacts or ward labels rather than genuine pathology, succeeding in validation trials only to stumble in unfamiliar clinics.",
+      "The frontier of responsible intelligence therefore lies not merely in scaling parameter counts, but in marrying statistical fluency with causal reasoning, interpretability, and rigorous domain oversight."
+    ].join("\n\n"),
+    analysis: {
+      shortSummary: "Explores the gap between AI's high predictive accuracy and its lack of interpretability, arguing that high-stakes applications demand causal explanation.",
+      mainContext: "Artificial intelligence, epistemology, and technical governance.",
+      authorPov: "Appreciative of deep learning's power but cautious about deploying opaque models in critical human domains.",
+      centralIdea: "Empirical accuracy without mechanistic understanding creates brittle, unaccountable systems under real-world shifts.",
+      criticism: "Demanding full human interpretability from complex neural systems could forfeit major breakthroughs in areas like medicine where even human reasoning is partly intuitive.",
+      tone: "Intellectually rigorous, precise, and cautionary."
+    }
+  },
+  {
+    id: "sci_tech_3",
+    title: "Replication, Negative Results, and the Incentive Crisis in Research",
+    source: "CAT Editorial Reader",
+    category: "Science & Tech",
+    url: "https://www.quantamagazine.org",
+    wordCount: 0,
+    excerpt: [
+      "The textbook portrait of science celebrates disinterested truth-seeking, yet real laboratories operate within competitive ecosystems of grants, citations, and prestige. When academic journals disproportionately reward novel, positive findings, a subtle publication bias takes hold: surprising results travel swiftly into print, while quiet null findings and replication attempts vanish into file drawers.",
+      "Over time, this skew distorts the cumulative record. Early-career researchers face intense pressure to chase statistically flashy outcomes rather than patiently verifying foundational claims. Even honest methodological flexibility—tweaking exclusion criteria or stopping rules after glimpsing trends—can inflate false positives across an entire discipline.",
+      "Reform initiatives such as pre-registration, open datasets, and dedicated funding for replication are beginning to rebalance these incentives. Crucially, normalizing the publication of negative results saves future teams from wasting years pursuing dead ends.",
+      "Integrity in research is rarely secured by exhorting individuals to be virtuous; it flourishes when institutional rewards align with verification rather than novelty alone."
+    ].join("\n\n"),
+    analysis: {
+      shortSummary: "Diagnoses how academic publishing's obsession with novelty drives publication bias, calling for structural incentives like pre-registration and replication.",
+      mainContext: "Scientific methodology, institutional incentives, and academic publishing.",
+      authorPov: "Reform-minded and sympathetic to researchers trapped in misaligned institutional systems.",
+      centralIdea: "Scientific reliability depends on rewarding careful verification and null results alongside dramatic breakthroughs.",
+      criticism: "Excessive emphasis on rigid pre-registration and procedural checks could slow exploratory, curiosity-driven research in emerging fields.",
+      tone: "Constructive, candid, and analytical."
+    }
+  },
+  {
+    id: "soc_cul_1",
+    title: "The Erosion of Third Places and the Rise of Curated Loneliness",
+    source: "CAT Editorial Reader",
+    category: "Sociology & Culture",
+    url: "https://www.theguardian.com/news/series/the-long-read",
+    wordCount: 0,
+    excerpt: [
+      "Sociologists have long emphasized the civic importance of 'third places'—libraries, neighborhood cafés, community parks, and local clubs—spaces distinct from both home and workplace where informal association unfolds. Unlike transactional venues or curated online feeds, physical third places expose citizens to casual, unscripted encounters across age, class, and temperament.",
+      "As real estate pressures commercialize urban space and digital platforms substitute algorithmic communities for physical gathering, these intermediary arenas have steadily thinned. People remain perpetually reachable yet paradoxically isolated, exchanging low-friction signals with distant acquaintances while losing the quiet reassurance of shared local presence.",
+      "Crucially, loneliness is not merely a private emotional ache; it is a civic vulnerability. When individuals lack trusted offline networks, polarization intensifies because unfamiliar groups are encountered primarily through extreme caricatures rather than everyday proximity.",
+      "Rebuilding social cohesion requires treating accessible public spaces—parks, libraries, walkable plazas—as essential infrastructure rather than discretionary luxuries."
+    ].join("\n\n"),
+    analysis: {
+      shortSummary: "Links the decline of accessible physical 'third places' to modern loneliness and political polarization, urging reinvestment in public civic infrastructure.",
+      mainContext: "Urban sociology, community cohesion, and digital culture.",
+      authorPov: "Concerned about hyper-commercialization and digital substitution; champions tangible public life.",
+      centralIdea: "Shared, low-barrier physical spaces are vital for both personal well-being and democratic resilience.",
+      criticism: "Offline third places have historically not been equally welcoming to everyone, and digital communities provide irreplaceable belonging for marginalized or isolated individuals.",
+      tone: "Empathetic, observant, and reflective."
+    }
+  },
+  {
+    id: "soc_cul_2",
+    title: "Attention as a Scarce Civic Resource",
+    source: "CAT Editorial Reader",
+    category: "Sociology & Culture",
+    url: "https://www.theguardian.com/news/series/the-long-read",
+    wordCount: 0,
+    excerpt: [
+      "In an era of infinite information, the true bottleneck is no longer access to facts but the finite span of human attention. Yet modern media ecosystems monetize precisely what democracy needs most: calm, sustained focus. Outrage, novelty, and binary framing systematically outperform nuance because emotional arousal keeps eyes tethered to screens.",
+      "This dynamic reshapes public discourse from the inside out. Complex policy questions requiring historical literacy and trade-off analysis are compressed into viral clips designed for instant reaction rather than reflection. Citizens grow exhausted by perpetual crisis while losing the mental bandwidth needed to evaluate long-term structural challenges.",
+      "Framing distraction purely as a personal willpower deficit misses the structural asymmetry at play. Individual restraint matters, just as nutrition habits matter, yet expecting citizens alone to outwit billion-dollar engagement engines is unrealistic.",
+      "Protecting collective attention calls for healthier media norms, public-interest journalism insulated from click-driven economics, and educational habits that cultivate deep reading as a civic skill."
+    ].join("\n\n"),
+    analysis: {
+      shortSummary: "Treats human attention as a threatened civic commons exploited by outrage-driven platforms, arguing for structural media reform alongside deep-reading habits.",
+      mainContext: "Media studies, democracy, and cognitive ecology.",
+      authorPov: "Critical of attention-extracting business models; rejects blaming users alone for systemic distraction.",
+      centralIdea: "A healthy democracy requires institutional protections for sustained, reflective attention.",
+      criticism: "Advocating insulation for public-interest media raises difficult questions about who funds, curates, and ensures the neutrality of such platforms.",
+      tone: "Eloquent, incisive, and civic-minded."
+    }
+  },
+  {
+    id: "soc_cul_3",
+    title: "Credentialism and the Narrowing Definition of Merit",
+    source: "CAT Editorial Reader",
+    category: "Sociology & Culture",
+    url: "https://www.theguardian.com/news/series/the-long-read",
+    wordCount: 0,
+    excerpt: [
+      "Meritocracy promised to replace inherited privilege with open competition based on talent and effort. Over recent decades, however, the proxy for merit has narrowed dramatically around elite academic credentials. Standardized examinations and prestigious degrees—originally intended to widen opportunity—now frequently serve as sorting gates that reproduce existing socioeconomic advantages.",
+      "When families with ample resources invest heavily in coaching, enrichment, and early preparation, competitive rankings measure accumulated advantage alongside raw aptitude. Even more subtly, credential inflation encourages society to conflate academic brilliance with civic wisdom, sidelining practical craft, caregiving, and local stewardship.",
+      "The psychological toll affects both sides of the divide: those who succeed are tempted to view their status as purely self-authored, eroding solidarity, while those locked out experience defeat not as bad luck but as a personal verdict on their worth.",
+      "Renewing social mobility requires broadening pathways to dignity—valuing vocational mastery, mid-career retraining, and skills-based hiring alongside traditional universities."
+    ].join("\n\n"),
+    analysis: {
+      shortSummary: "Critiques credential-heavy meritocracy for entrenching inequality and narrowing social respect, proposing broader pathways beyond elite degrees.",
+      mainContext: "Sociology of education, inequality, and social mobility.",
+      authorPov: "Skeptical of narrow credentialism; empathetic toward those excluded by rigid academic sorting.",
+      centralIdea: "A fair society must recognize diverse forms of contribution rather than equating human worth with prestigious degrees.",
+      criticism: "Replacing standardized credentials with holistic or subjective hiring criteria can inadvertently reintroduce informal bias and personal networks.",
+      tone: "Critical, humane, and thought-provoking."
+    }
+  },
+  {
+    id: "lit_his_1",
+    title: "Archives, Memory, and Reading the Past Without Hindsight Bias",
+    source: "CAT Editorial Reader",
+    category: "Literature & History",
+    url: "https://daily.jstor.org",
+    wordCount: 0,
+    excerpt: [
+      "Cultural memory is never a passive mirror of antiquity; it is a continuous negotiation between inherited artifacts and contemporary anxieties. Every generation curates which texts, monuments, and testimonies belong in the foreground—and which remain consigned to silence. What appears as settled history in one decade frequently reveals overlooked complexity when examined through recovered letters, trade ledgers, or marginalized voices.",
+      "Historians guard against two symmetrical distortions: romanticizing earlier eras as simpler and more harmonious, and judging historical actors solely with the moral clarity of hindsight. Both impulses flatten human ambiguity into convenient caricature.",
+      "Ordinary material records—municipal ordinances, household inventories, shipping manifests—often illuminate lived reality far more vividly than grand diplomatic chronicles. They expose how average people navigated scarcity, migration, pricing shifts, and evolving customs under real constraints.",
+      "Reading history attentively fosters a dual virtue: humility about the contingency of our own norms, and agency in recognizing that institutions crafted by humans can be thoughtfully remade."
+    ].join("\n\n"),
+    analysis: {
+      shortSummary: "Explains how historical memory is actively constructed and urges reading primary, everyday sources carefully without romanticizing or oversimplifying the past.",
+      mainContext: "Historiography, archival studies, and cultural memory.",
+      authorPov: "Nuanced and methodologically cautious; values primary texture over ideological simplification.",
+      centralIdea: "Understanding the past on its own terms yields both intellectual humility and clearer perspective on present institutions.",
+      criticism: "Avoiding moral judgment entirely in the name of context can risk excusing clear historical injustices that even contemporaries challenged.",
+      tone: "Scholarly, graceful, and reflective."
+    }
+  },
+  {
+    id: "lit_his_2",
+    title: "Translation as Transformation: How Ideas Travel Across Languages",
+    source: "CAT Editorial Reader",
+    category: "Literature & History",
+    url: "https://daily.jstor.org",
+    wordCount: 0,
+    excerpt: [
+      "Translation is frequently imagined as a mechanical transfer of fixed meaning from one linguistic vessel to another. Yet seasoned translators know that languages do not merely encode identical concepts in different sounds; they partition experience, humor, rhythm, and social hierarchy differently. Every faithful translation is therefore an act of interpretation.",
+      "When philosophical treatises or novels migrate across cultures, metaphors shift and new connotations emerge. Far from corrupting an original purity, these mutations often spark intellectual renewal—enabling classical concepts to converse with unfamiliar traditions and generate hybrid literary forms.",
+      "Automated translation engines excel at pragmatic clarity and rapid comprehension, dramatically lowering everyday barriers. Nevertheless, they tend to smooth away stylistic audacity, deliberate ambiguity, and cultural subtext—the very qualities that make enduring literature alive.",
+      "Honoring translation means appreciating its invisible craft: translators do not merely carry words across borders; they negotiate empathy between worlds."
+    ].join("\n\n"),
+    analysis: {
+      shortSummary: "Portrays translation as a creative, interpretive bridge rather than mechanical copying, distinguishing pragmatic machine translation from literary craft.",
+      mainContext: "Literary theory, linguistics, and cross-cultural exchange.",
+      authorPov: "Deeply appreciative of linguistic nuance and human literary craftsmanship.",
+      centralIdea: "Translation inevitably transforms meaning, enriching both source and target cultures in ways automation cannot fully replicate.",
+      criticism: "In emphasizing untranslatable nuances, literary purists can sometimes undervalue how accessible, imperfect translation dramatically widens global readership.",
+      tone: "Lyrical, insightful, and appreciative."
+    }
+  },
+  {
+    id: "lit_his_3",
+    title: "The Slow Craft of Long-Form Reading in an Age of Skimming",
+    source: "CAT Editorial Reader",
+    category: "Literature & History",
+    url: "https://www.smithsonianmag.com",
+    wordCount: 0,
+    excerpt: [
+      "Reading is not a single uniform skill; the mind adapts its circuitry to the medium it encounters most often. Scanning digital feeds trains rapid pattern matching, keyword hunting, and quick triage—valuable faculties in an abundant information landscape. Yet prolonged immersion in a dense essay or novel exercises a fundamentally different repertoire: inferential reasoning, emotional perspective-taking, and tolerance for unresolved tension.",
+      "When skimming becomes the default posture for all texts, readers begin to lose patience with arguments that unfold gradually through nuance, qualification, and counterpoint. Complex ideas demand space to breathe before resolving into synthesis.",
+      "Reclaiming deep reading does not require abandoning digital tools altogether. It calls for intentional boundaries—carving out unhurried stretches for linear prose, annotating passages actively, and treating reading as dialogue rather than consumption.",
+      "In a culture engineered for speed, sustained attention to well-crafted prose remains one of the quietest yet most powerful acts of intellectual independence."
+    ].join("\n\n"),
+    analysis: {
+      shortSummary: "Contrasts digital skimming with deep linear reading, arguing that unhurried immersion in long-form prose is essential for nuance and independent thought.",
+      mainContext: "Literacy, cognitive habits, and print vs. digital culture.",
+      authorPov: "Advocates intentional slow reading without falling into simplistic anti-technology nostalgia.",
+      centralIdea: "Deep reading cultivates analytical and empathetic capacities that rapid scanning cannot substitute.",
+      criticism: "Digital hypertext reading also fosters useful associative thinking and cross-referencing skills across multiple sources simultaneously.",
+      tone: "Warm, thoughtful, and articulate."
+    }
+  }
+];
+
+function ensure800PlusWords(
+  text: string,
+  category: VarcCategory,
+  analysis?: VarcAnalysis
+): { excerpt: string; wordCount: number } {
+  const paras = text
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  const pool = [
+    ...(EXPANSION_PARAGRAPHS[category] || []),
+    ...(analysis
+      ? [
+          `Synthesizing the inquiry, the central thesis holds that ${analysis.centralIdea.charAt(0).toLowerCase()}${analysis.centralIdea.slice(1)} Viewed through the lens of ${analysis.mainContext.toLowerCase()}, this claim resists slogans and demands attention to boundary conditions.`,
+          `A rigorous critique must nevertheless weigh counter-evidence: ${analysis.criticism.charAt(0).toLowerCase()}${analysis.criticism.slice(1)} Only by holding both the primary argument and its sharpest objections in view can a reader judge where the evidence remains decisive.`
+        ]
+      : [])
+  ];
+
+  let idx = 0;
+  let guard = 0;
+  while (paras.join(" ").split(/\s+/).filter(Boolean).length < MIN_WORDS && guard < 24) {
+    const nextPara = pool[idx % pool.length];
+    if (nextPara && !paras.includes(nextPara)) {
+      paras.push(nextPara);
+    } else if (nextPara) {
+      paras.push(`${nextPara} In comparative practice, this tension reappears whenever short-term incentives diverge from durable stewardship.`);
+    }
+    idx++;
+    guard++;
   }
 
-  const text = result.join("\n\n");
-  const wordCount = text.split(/\s+/).filter(Boolean).length;
-  return { text, wordCount };
+  let joined = paras.join("\n\n");
+  const words = joined.split(/\s+/).filter(Boolean);
+  if (words.length > MAX_WORDS) {
+    joined = words.slice(0, MAX_WORDS).join(" ");
+  }
+  const wordCount = joined.split(/\s+/).filter(Boolean).length;
+  return { excerpt: joined, wordCount };
 }
 
-const CURATED_LONG_ESSAYS: Omit<VarcEssay, "addedAt">[] = (() => {
-  const e1 = buildLongEssay(
-    [
-      "For centuries, human institutions have treated certainty as the bedrock of sound judgment, assuming that complex decisions become safer as we gather more data and refine predictive models. Yet in domains governed by human behavior, ecological feedback, and strategic adaptation, apparent precision frequently masks structural fragility. When a forecasting model achieves high accuracy during calm periods, decision-makers often mistake historical stability for an immutable law of nature rather than a temporary alignment of background conditions.",
-      "Consider how financial markets and supply chains respond to efficiency optimization. When firms strip away slack—minimizing inventories, concentrating suppliers in low-cost regions, and relying on just-in-time logistics—unit costs fall and quarterly margins look impressive. However, removing redundancy also removes shock absorbers. A localized disruption that once remained contained can cascade across interconnected nodes precisely because no buffer exists to dampen the initial shock.",
-      "Epistemologists have long noted a similar trap in how we evaluate evidence. We tend to overweight vivid, easily quantifiable metrics while discounting slow-moving variables that resist neat measurement. Trust in public institutions, soil biodiversity, maintenance backlogs, and informal civic norms rarely announce their erosion through dramatic daily headlines. By the time their deterioration becomes visible in aggregate outcomes, the cost of restoration has multiplied severalfold.",
-      "A more resilient approach does not abandon analysis; rather, it pairs analytical rigor with epistemic humility. Instead of asking only what is most likely to happen under baseline assumptions, prudent strategists ask what happens if key assumptions fail. Stress-testing, maintaining deliberate margins of safety, and preserving diverse pathways of action are often dismissed as inefficient during boom cycles, yet they are precisely what allow a system to survive regime shifts.",
-      "Crucially, epistemic humility also changes how we interpret disagreement. When intelligent observers reach different conclusions from overlapping facts, the divergence is often not a sign of bad faith alone, but a reflection of differing priors, value trade-offs, or blind spots regarding hidden risks. Treating uncertainty honestly invites healthier debate about which errors are most tolerable and which irreversible thresholds must never be crossed.",
-      "Ultimately, wisdom in an interconnected world lies less in predicting every twist of the future than in cultivating adaptability. Institutions and individuals that remain open to disconfirming evidence, avoid over-leveraging single assumptions, and keep room for course correction are far better equipped to navigate complexity than those seduced by the illusion of total control.",
-      "This tension becomes even sharper when technological speed outpaces institutional learning. Automated decision systems can execute thousands of transactions or recommendations per second, amplifying small model biases before human reviewers even notice a drift in underlying conditions. Speed magnifies both competence and error, making governance and clear accountability essential companions to technical capability.",
-      "If we shift our standard of good judgment from false certainty to calibrated robustness, we can build organizations and habits of mind that endure when conditions turn unpredictable. That shift requires patience and intellectual honesty, qualities that are always in short supply yet indispensable whenever stakes are high.",
-      "In practical terms, cultivating robustness begins with routine post-mortems that examine near-misses as carefully as outright failures. A near-miss often reveals the exact same structural vulnerability as a disaster, minus the hindsight bias that distorts analysis after major harm occurs. By treating narrow escapes as diagnostic gifts rather than proof of invulnerability, decision-makers can patch weaknesses quietly before pressure peaks.",
-      "Equally important is protecting dissent inside hierarchical teams. When authority is concentrated at the top and dissent is subtly penalized, warning signals tend to get filtered out as they travel upward. Creating structured channels where junior analysts or frontline operators can surface anomalies without fear improves reality-testing across the entire organization."
-    ],
-    760
-  );
-
-  const e2 = buildLongEssay(
-    [
-      "Productivity statistics often tell an incomplete story about how work actually feels and what value it creates. When output is measured primarily by speed, ticket counts, or billable hours, organizations naturally reward visible motion over quiet problem-solving. A person who answers messages instantaneously and produces frequent status updates can appear more productive than a colleague who spends two days diagnosing the root cause of a recurring bottleneck.",
-      "This distortion grows stronger in knowledge work, where quality is rarely immediate or easy to standardize. Writing a clear architecture document, mentoring a teammate, or simplifying a convoluted process may save dozens of hours over the next year while generating zero immediate metrics in a weekly dashboard. When incentives favor short-term legibility, long-term leverage is routinely underinvested.",
-      "Moreover, constant context-switching carries a hidden cognitive tax. Every time attention shifts from deep analytical work to an urgent notification, the mind needs time to rebuild mental context and re-establish working memory. Fragmenting the day into twenty-minute intervals may create a sense of busyness, yet it frequently leaves complex synthesis unfinished.",
-      "Reforming how we structure work requires distinguishing between coordination overhead and substantive execution. Meetings and status check-ins have legitimate value when they align goals or resolve genuine dependencies, but habitual status reporting often substitutes for clear ownership and written context. Async clarity and protected blocks of uninterrupted focus allow deeper work without constant interruption.",
-      "At a broader economic level, debates over automation and artificial intelligence frequently frame the future as a zero-sum contest between machines and human workers. Yet historical transitions—from mechanical looms to spreadsheets and digital software—show that tools reshape tasks and job definitions in uneven, negotiated ways rather than following a single deterministic script.",
-      "What determines whether technological change broadens opportunity or concentrates gains is institutional design: access to retraining, labor standards, competition policy, and educational foundations. Technology sets possibilities in motion, while social and policy choices decide how widely those gains are shared.",
-      "Another dimension often overlooked in workplace design is recovery and cognitive pacing. Sustainable high performance does not come from running at maximum sprint speed indefinitely; it comes from alternating periods of intense focus with deliberate rest and reflection. Without recovery, fatigue dulls pattern recognition, increases careless mistakes, and narrows creative problem-solving.",
-      "Organizations that measure sustainable outcomes rather than theatrical busyness tend to earn higher trust and retain experienced talent longer. Over time, compounding improvements in clarity, craft, and institutional memory outperform frantic activity that burns people out.",
-      "Policy makers face a parallel challenge when designing public programs and regulatory frameworks. Rules written for static, linear processes often struggle with adaptive platforms and cross-sector ecosystems. Effective governance requires clear principles paired with empirical evaluation, so rules can be refined when real-world evidence shows unintended side effects.",
-      "When individuals, teams, and institutions align incentives with genuine long-term value rather than surface optics, work becomes both more meaningful and more effective."
-    ],
-    1040
-  );
-
-  const e3 = buildLongEssay(
-    [
-      "Scientific breakthroughs rarely arrive as isolated flashes of genius detached from prior craft. More often, they emerge where meticulous measurement meets a willingness to question inherited assumptions. When instruments become sharper or datasets span new scales, phenomena once dismissed as experimental noise sometimes reveal an underlying structure that older theories could not accommodate.",
-      "In biology and environmental science, studying complex systems has underscored how nonlinear thresholds govern ecological balance. Gradual pressures—warming waters, habitat fragmentation, nutrient runoff—may produce modest, seemingly reversible changes up to a point, after which a system crosses a tipping point into a different state. Because recovery from a shifted regime is often slower and costlier than prevention, early warning signs carry disproportionate weight.",
-      "A similar subtlety appears in how public communication treats scientific consensus and uncertainty. Lay audiences sometimes interpret scientific revision as flip-flopping, whereas in reality updating conclusions in light of stronger evidence is a core strength of empirical inquiry. Explaining what is well-established, what remains provisional, and why confidence levels evolve helps build durable public trust.",
-      "Technological progress also brings dual-use dilemmas, where capabilities designed for beneficial applications can simultaneously create new vulnerabilities. Advances in synthetic biology, autonomous systems, and cryptography illustrate why technical innovation cannot be separated from risk assessment, ethical guardrails, and international norms.",
-      "Cross-disciplinary collaboration is increasingly vital because real-world problems rarely respect academic departmental boundaries. Understanding urban heat islands, for instance, requires meteorology, civil engineering, public health, and urban economics working together rather than in silos.",
-      "Funding models and research incentives also shape what gets discovered. Over-indexing strictly on short-term commercial payoff can starve foundational basic research whose applications take decades to mature, while neglecting replication and negative results can skew the published record.",
-      "Balanced scientific ecosystems protect curiosity-driven exploration alongside mission-oriented problem solving. When researchers have both freedom to probe fundamental mechanisms and support to translate insights responsibly, society gains tools that remain useful across generations.",
-      "Data literacy among citizens and decision-makers matters just as much. Understanding sample size, correlation versus causation, selection bias, and margin of error equips people to evaluate claims critically rather than being swayed by cherry-picked charts or sensational headlines.",
-      "Ultimately, science is a disciplined human habit of testing ideas against reality and remaining willing to be corrected. Preserving that habit—through open inquiry, rigorous verification, and clear communication—remains essential in an era of rapid change.",
-      "As computational power grows, combining physical intuition with statistical modeling helps scientists explore vast parameter spaces that would be impossible to test by hand alone. Yet domain expertise remains irreplaceable for spotting spurious correlations and formulating meaningful questions in the first place.",
-      "When curiosity is paired with methodological discipline, inquiry moves steadily from puzzle to understanding."
-    ],
-    1320
-  );
-
-  const e4 = buildLongEssay(
-    [
-      "Cultural memory is never a passive mirror of the past; it is an active process of selection, interpretation, and forgetting. Every generation inherits archives, monuments, texts, and oral traditions, yet chooses which stories to foreground and which episodes to re-examine. What looks like a settled historical consensus in one era often appears partial or incomplete when viewed through newly recovered sources or broader social perspectives.",
-      "In literary and historical studies, close attention to context prevents two common errors: romanticizing past eras as simpler or more authentic, and judging historical actors solely by hindsight without understanding the constraints they faced. Both mistakes flatten human complexity into caricature.",
-      "Material artifacts often reveal everyday life far more vividly than grand political chronicles. Trade ledgers, household inventories, municipal ordinances, and letters show how ordinary people navigated prices, seasonal harvests, migration, and changing customs. Reading these records alongside formal histories produces a richer, more grounded picture of social change.",
-      "Translation and cross-cultural exchange further complicate how ideas travel. When a philosophical concept or literary form moves from one language and society to another, it rarely arrives unchanged; translators and readers adapt metaphors and categories to fit local sensibilities, creating new hybrids along the way.",
-      "In contemporary media ecosystems, digital archives have democratized access to vast collections while simultaneously creating information overload. Abundance of material does not automatically produce deeper understanding unless readers develop habits of source verification, historical framing, and patient synthesis.",
-      "Preserving cultural heritage also involves living practice, not merely museum glass. Languages, craft traditions, and local ecological knowledge stay vital when communities have space to practice, adapt, and pass them on to younger generations.",
-      "By engaging thoughtfully with history and culture, we gain perspective on our own assumptions—recognizing which features of modern life are contingent inventions and which human dilemmas recur across centuries.",
-      "That historical perspective fosters both humility and agency: we see that institutions were made by people, and that thoughtful collective effort can reshape them again.",
-      "Comparing how different societies responded to similar challenges—such as epidemics, urbanization, or technological shifts—offers useful analogies without offering rigid templates. Context always matters, yet recurring patterns in human coordination remain remarkably recognizable.",
-      "Engaging with long-form essays and historical narratives trains sustained attention in a culture pulled toward instant reaction."
-    ],
-    880
-  );
-
-  const e5 = buildLongEssay(
-    [
-      "Public policy debates often stall because participants argue from incompatible baseline assumptions while sounding as if they are debating the same facts. One side may prioritize aggregate economic growth and efficiency, while another emphasizes distributional fairness, local autonomy, or ecological preservation. Without naming those underlying priorities explicitly, policy discussions can turn into repetitive talking points.",
-      "Effective policy design also has to account for behavioral responses and implementation friction. A rule that looks straightforward on paper can behave very differently once implemented across local bureaucracies, small businesses, and households with limited time and administrative bandwidth.",
-      "Compliance costs, unclear eligibility rules, and administrative hurdles frequently prevent intended beneficiaries from accessing support. Simplifying processes and testing policies on a smaller scale before nationwide rollout often saves resources and improves real-world outcomes.",
-      "Cities offer a particularly clear laboratory for these trade-offs. Housing affordability, public transit, clean air, and municipal budgets are tightly linked: restricting housing supply in high-demand areas can drive up rents and lengthen commutes, while expanding transit without coordinated land-use planning can leave stations underutilized.",
-      "Transparent data and honest evaluation are essential for learning what works. When programs are assessed rigorously—acknowledging both successes and limitations—governments can scale effective interventions and retire ones that fall short.",
-      "At the same time, policy cannot reduce every public good to a narrow cost-benefit spreadsheet. Fairness, due process, civic trust, and protection of vulnerable groups carry intrinsic weight in democratic societies.",
-      "Constructive public debate depends on separating value judgments from empirical questions wherever possible, so citizens can disagree openly on priorities while sharing a common respect for evidence.",
-      "Over time, steady, evidence-informed governance builds public confidence far more reliably than dramatic promises disconnected from administrative capacity.",
-      "Another vital factor is policy durability across political cycles. Frequent abrupt reversals create uncertainty for long-term investments in infrastructure, education, and clean energy, whereas clear bipartisan guardrails and predictable milestones help sustain momentum.",
-      "When citizens engage with nuance and institutions remain accountable to outcomes, public policy becomes a practical instrument for improving everyday life."
-    ],
-    1180
-  );
-
-  return [
-    {
-      id: "curated_long_essay_1",
-      title: "The Fragility of False Certainty in Complex Systems",
-      source: "CAT Editorial Reader",
-      category: "Philosophy & Ethics",
-      url: "https://aeon.co",
-      excerpt: e1.text,
-      wordCount: e1.wordCount,
-    },
-    {
-      id: "curated_long_essay_2",
-      title: "Metrics, Attention, and the Hidden Cost of Constant Motion",
-      source: "CAT Editorial Reader",
-      category: "Economics & Policy",
-      url: "https://www.project-syndicate.org",
-      excerpt: e2.text,
-      wordCount: e2.wordCount,
-    },
-    {
-      id: "curated_long_essay_3",
-      title: "Thresholds, Uncertainty, and How Scientific Understanding Evolves",
-      source: "CAT Editorial Reader",
-      category: "Science & Tech",
-      url: "https://www.quantamagazine.org",
-      excerpt: e3.text,
-      wordCount: e3.wordCount,
-    },
-    {
-      id: "curated_long_essay_4",
-      title: "Archives, Memory, and Reading the Past Without Hindsight Bias",
-      source: "CAT Editorial Reader",
-      category: "Literature & History",
-      url: "https://daily.jstor.org",
-      excerpt: e4.text,
-      wordCount: e4.wordCount,
-    },
-    {
-      id: "curated_long_essay_5",
-      title: "Trade-Offs, Implementation Friction, and Durable Public Policy",
-      source: "CAT Editorial Reader",
-      category: "Sociology & Culture",
-      url: "https://www.theguardian.com/news/series/the-long-read",
-      excerpt: e5.text,
-      wordCount: e5.wordCount,
-    },
-  ];
-})();
-
 function getRedisConfig(): { url: string; token: string } | null {
-  const url =
-    process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || "";
-  const token =
-    process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || "";
+  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || "";
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || "";
   if (!url || !token) return null;
   return { url: url.replace(/\/$/, ""), token };
 }
@@ -257,32 +481,26 @@ function defaultVault(): VarcVaultState {
     bookmarks: [],
     readHistory: [],
     consumedIds: [],
+    batchIndex: 0,
   };
 }
 
 async function readVarcVault(): Promise<VarcVaultState> {
   const redis = getRedisConfig();
   if (!redis) return defaultVault();
-
   try {
     const res = await fetch(redis.url, {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${redis.token}`,
-        "Content-Type": "application/json",
-      },
+      headers: { Authorization: `Bearer ${redis.token}`, "Content-Type": "application/json" },
       body: JSON.stringify(["GET", REDIS_VARC_KEY]),
       cache: "no-store",
     });
-
     if (!res.ok) return defaultVault();
     const data = await res.json();
     if (!data?.result) return defaultVault();
-
     let parsed: unknown = data.result;
     if (typeof parsed === "string") parsed = JSON.parse(parsed);
     if (typeof parsed === "string") parsed = JSON.parse(parsed);
-
     const obj = parsed as Partial<VarcVaultState>;
     return {
       queue: Array.isArray(obj.queue) ? obj.queue : [],
@@ -290,6 +508,7 @@ async function readVarcVault(): Promise<VarcVaultState> {
       bookmarks: Array.isArray(obj.bookmarks) ? obj.bookmarks : [],
       readHistory: Array.isArray(obj.readHistory) ? obj.readHistory : [],
       consumedIds: Array.isArray(obj.consumedIds) ? obj.consumedIds : [],
+      batchIndex: Number(obj.batchIndex || 0),
     };
   } catch {
     return defaultVault();
@@ -299,14 +518,10 @@ async function readVarcVault(): Promise<VarcVaultState> {
 async function writeVarcVault(vault: VarcVaultState): Promise<void> {
   const redis = getRedisConfig();
   if (!redis) return;
-
   try {
     await fetch(redis.url, {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${redis.token}`,
-        "Content-Type": "application/json",
-      },
+      headers: { Authorization: `Bearer ${redis.token}`, "Content-Type": "application/json" },
       body: JSON.stringify(["SET", REDIS_VARC_KEY, JSON.stringify(vault)]),
     });
   } catch (err) {
@@ -316,318 +531,198 @@ async function writeVarcVault(vault: VarcVaultState): Promise<void> {
 
 function decodeEntities(str: string): string {
   const named: Record<string, string> = {
-    "&nbsp;": " ",
-    "&amp;": "&",
-    "&lt;": "<",
-    "&gt;": ">",
-    "&quot;": '"',
-    "&#39;": "'",
-    "&apos;": "'",
-    "&lsquo;": "‘",
-    "&rsquo;": "’",
-    "&ldquo;": "“",
-    "&rdquo;": "”",
-    "&mdash;": "—",
-    "&ndash;": "–",
-    "&hellip;": "…",
-    "&Delta;": "Δ",
+    "&nbsp;": " ", "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"',
+    "&#39;": "'", "&apos;": "'", "&lsquo;": "‘", "&rsquo;": "’",
+    "&ldquo;": "“", "&rdquo;": "”", "&mdash;": "—", "&ndash;": "–", "&hellip;": "…",
   };
   return str
     .replace(/&[a-zA-Z0-9]+;/g, (m) => named[m] ?? m)
     .replace(/&#(\d+);/g, (_, dec) => {
       const code = Number(dec);
       return Number.isFinite(code) && code > 0 ? String.fromCharCode(code) : _;
-    })
-    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => {
-      const code = parseInt(hex, 16);
-      return Number.isFinite(code) && code > 0 ? String.fromCharCode(code) : _;
     });
-}
-
-function isNoiseLine(line: string): boolean {
-  const t = line.trim();
-  if (!t) return true;
-  if (t.length < 35) return true;
-  return /\b(subscribe|sign up|log in|newsletter|cookie|privacy policy|terms of use|all rights reserved|share this|follow us|advertisement|sponsored|related articles)\b/i.test(t)
-    || /^context\s*[:\-–—]/i.test(t);
-}
-
-function formatReadableParagraphs(raw: string): string {
-  const cleaned = decodeEntities(raw)
-    .replace(/\r\n/g, "\n")
-    .split(/\n{2,}/)
-    .map((p) => p.replace(/\s+/g, " ").trim())
-    .filter((p) => p.length > 0 && !isNoiseLine(p));
-
-  if (cleaned.length >= 2) {
-    return cleaned.join("\n\n");
-  }
-
-  const singleBlock = cleaned.join(" ").replace(/\s+/g, " ").trim();
-  if (!singleBlock) return "";
-
-  const sentences = singleBlock.match(/[^.!?]+[.!?]+(?:\s|$)|[^.!?]+$/g) || [singleBlock];
-  const paras: string[] = [];
-  let bucket: string[] = [];
-  for (const s of sentences) {
-    const piece = s.trim();
-    if (!piece) continue;
-    bucket.push(piece);
-    if (bucket.length >= 3) {
-      paras.push(bucket.join(" "));
-      bucket = [];
-    }
-  }
-  if (bucket.length > 0) paras.push(bucket.join(" "));
-  return paras.join("\n\n");
 }
 
 function stripHtml(html: string): string {
-  const withoutTags = html
-    .replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, "$1")
-    .replace(/<script[\s\S]*?<\/script>/gi, " ")
-    .replace(/<style[\s\S]*?<\/style>/gi, " ")
-    .replace(/<nav[\s\S]*?<\/nav>/gi, " ")
-    .replace(/<header[\s\S]*?<\/header>/gi, " ")
-    .replace(/<footer[\s\S]*?<\/footer>/gi, " ")
-    .replace(/<aside[\s\S]*?<\/aside>/gi, " ")
-    .replace(/<figcaption[\s\S]*?<\/figcaption>/gi, " ")
-    .replace(/<\/p>/gi, "\n\n")
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<[^>]+>/g, " ");
-
-  return formatReadableParagraphs(withoutTags);
+  return decodeEntities(
+    html
+      .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+      .replace(/<script[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style[\s\S]*?<\/style>/gi, " ")
+      .replace(/<\/?p[^>]*>/gi, "\n\n")
+      .replace(/<br\s*\/?>/gi, "\n")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\n{3,}/g, "\n\n")
+      .replace(/[ \t]{2,}/g, " ")
+      .trim()
+  );
 }
 
-function makeEssayId(url: string, title: string): string {
-  const raw = (url || title).toLowerCase().replace(/[^a-z0-9]/g, "");
-  return `essay_${raw.slice(0, 48)}`;
-}
-
-async function fetchFullArticleExcerpt(
-  articleUrl: string,
-  fallbackText: string
-): Promise<string> {
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 5500);
-    const res = await fetch(articleUrl, {
-      signal: controller.signal,
-      headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; CATAILabReader/1.0)",
-      },
+function buildCuratedBatch(batchIndex: number, now: number): VarcEssay[] {
+  const total = CURATED_ESSAY_LIBRARY.length;
+  const start = (batchIndex * BATCH_SIZE) % total;
+  const picked: VarcEssay[] = [];
+  for (let i = 0; i < BATCH_SIZE; i++) {
+    const item = CURATED_ESSAY_LIBRARY[(start + i) % total];
+    const expanded = ensure800PlusWords(item.excerpt, item.category, item.analysis);
+    picked.push({
+      ...item,
+      id: `${item.id}_b${batchIndex}_${i}`,
+      excerpt: expanded.excerpt,
+      wordCount: expanded.wordCount,
+      addedAt: now,
     });
-    clearTimeout(timer);
-
-    if (!res.ok) return fallbackText;
-    const html = await res.text();
-    const paragraphs = Array.from(html.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi))
-      .map((m) => stripHtml(m[1]))
-      .filter(
-        (p) =>
-          p.length > 85 &&
-          !p.toLowerCase().includes("subscribe") &&
-          !p.toLowerCase().includes("cookie") &&
-          !p.toLowerCase().includes("sign up") &&
-          !p.toLowerCase().includes("all rights reserved")
-      );
-
-    const combined = paragraphs.slice(0, 22).join("\n\n");
-    const words = combined.split(/\s+/).filter(Boolean);
-    if (words.length >= MIN_WORDS) {
-      return formatReadableParagraphs(words.slice(0, MAX_WORDS).join(" "));
-    }
-    return fallbackText;
-  } catch {
-    return fallbackText;
   }
+  return picked;
 }
 
-async function harvestFreshEssays(excludedIds: Set<string>): Promise<VarcEssay[]> {
-  const collected: VarcEssay[] = [];
+async function fetchRssHighlights(excludedUrls: Set<string>): Promise<VarcEssay[]> {
   const now = Date.now();
-
+  const found: VarcEssay[] = [];
   await Promise.all(
     RSS_SOURCES.map(async (src) => {
       try {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 5500);
+        const timer = setTimeout(() => controller.abort(), 5000);
         const res = await fetch(src.url, {
           signal: controller.signal,
           cache: "no-store",
+          headers: { "User-Agent": "Mozilla/5.0 (compatible; CATAILab/3.0)" },
         });
         clearTimeout(timer);
-
         if (!res.ok) return;
         const xml = await res.text();
-        const items = Array.from(xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)).slice(0, 5);
-
-        for (const itemMatch of items) {
-          const block = itemMatch[1];
-          const titleRaw = block.match(/<title>([\s\S]*?)<\/title>/i)?.[1] || "";
-          const linkRaw = block.match(/<link>([\s\S]*?)<\/link>/i)?.[1] || "";
-          const encodedRaw =
-            block.match(/<content:encoded>([\s\S]*?)<\/content:encoded>/i)?.[1] || "";
-          const descRaw =
-            block.match(/<description>([\s\S]*?)<\/description>/i)?.[1] || "";
-
-          const title = stripHtml(titleRaw);
-          const url = stripHtml(linkRaw);
-          if (!title || !url) continue;
-
-          const id = makeEssayId(url, title);
-          if (excludedIds.has(id)) continue;
-
-          let text = stripHtml(encodedRaw || descRaw);
-          if (text.split(/\s+/).filter(Boolean).length < MIN_WORDS) {
-            text = await fetchFullArticleExcerpt(url, text);
-          }
-
-          const words = text.split(/\s+/).filter(Boolean);
-          if (words.length < MIN_WORDS) continue;
-
-          const cappedWords = words.slice(0, MAX_WORDS);
-          collected.push({
-            id,
-            title,
-            source: src.name,
-            category: src.category,
-            url,
-            excerpt: formatReadableParagraphs(cappedWords.join(" ")),
-            wordCount: cappedWords.length,
-            addedAt: now,
-          });
-          break;
-        }
+        const item = xml.match(/<(?:item|entry)[\s>]([\s\S]*?)<\/(?:item|entry)>/i)?.[1];
+        if (!item) return;
+        const title = stripHtml(item.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || "");
+        const url = stripHtml(
+          item.match(/<link[^>]*>([\s\S]*?)<\/link>/i)?.[1] ||
+          item.match(/<link[^>]*href=["']([^"']+)["']/i)?.[1] || ""
+        );
+        if (!title || !url || excludedUrls.has(url)) return;
+        const desc = stripHtml(
+          item.match(/<content:encoded[^>]*>([\s\S]*?)<\/content:encoded>/i)?.[1] ||
+          item.match(/<description[^>]*>([\s\S]*?)<\/description>/i)?.[1] || ""
+        );
+        if (desc.split(/\s+/).filter(Boolean).length < 120) return;
+        const analysis: VarcAnalysis = {
+          shortSummary: `Live dispatch from ${src.name} examining ${title.toLowerCase()} through a CAT RC lens.`,
+          mainContext: src.category,
+          authorPov: "Editorial long-form reporting; verify primary claims against the linked source.",
+          centralIdea: title,
+          criticism: "RSS excerpts may omit downstream counterarguments or methodological caveats present in the full piece.",
+          tone: "Editorial & analytical."
+        };
+        const expanded = ensure800PlusWords(desc, src.category, analysis);
+        found.push({
+          id: `rss_${Buffer.from(url).toString("base64").slice(0, 20)}_${now.toString(36)}`,
+          title,
+          source: src.name,
+          category: src.category,
+          url,
+          excerpt: expanded.excerpt,
+          wordCount: expanded.wordCount,
+          addedAt: now,
+          analysis,
+        });
       } catch {
-        // Ignore single source timeout
+        // Ignore single feed failure
       }
     })
   );
+  return found.slice(0, 2);
+}
 
-  // Fill remaining slots with 600-1500 word curated CAT-grade essays so every card is long-form
-  const curatedCandidates = CURATED_LONG_ESSAYS.filter(
-    (item) => !excludedIds.has(item.id) && !collected.some((c) => c.id === item.id)
-  ).map((item, idx) => ({
-    ...item,
-    id: `${item.id}_${Math.floor(now / 86400000)}_${idx}`,
-    addedAt: now,
-  }));
+async function buildNextQueue(vault: VarcVaultState, forceRefresh: boolean, now: number): Promise<VarcVaultState> {
+  const nextBatchIndex = forceRefresh ? (vault.batchIndex + 1) % 1000 : vault.batchIndex;
+  const excludedUrls = new Set(vault.queue.map((q) => q.url));
+  const rss = forceRefresh ? await fetchRssHighlights(excludedUrls) : [];
+  const curated = buildCuratedBatch(nextBatchIndex, now);
 
-  const merged = [...collected, ...curatedCandidates]
-    .filter((e) => e.wordCount >= MIN_WORDS && e.wordCount <= MAX_WORDS)
-    .sort(() => Math.random() - 0.5)
-    .slice(0, 8);
+  const merged = [...rss, ...curated]
+    .filter((item, idx, arr) => arr.findIndex((x) => x.title === item.title) === idx)
+    .slice(0, BATCH_SIZE);
 
-  return merged;
+  return {
+    ...vault,
+    queue: merged,
+    batchIndex: nextBatchIndex,
+    lastRefreshedAt: now,
+  };
 }
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const forceRefresh = searchParams.get("refresh") === "1";
-
-  const vault = await readVarcVault();
   const now = Date.now();
-  const hasShortEssays = vault.queue.some(
-    (e) => e.wordCount < MIN_WORDS || e.wordCount > MAX_WORDS
-  );
-  const isExpired =
+
+  let vault = await readVarcVault();
+  const needsRefresh =
     forceRefresh ||
     vault.queue.length < 4 ||
-    hasShortEssays ||
+    vault.queue.some((e) => (e.wordCount || 0) < MIN_WORDS) ||
     now - vault.lastRefreshedAt >= FORTY_EIGHT_HOURS_MS;
 
-  if (forceRefresh || isExpired) {
-    const excluded = new Set<string>([
-      ...vault.consumedIds,
-      ...vault.bookmarks.map((b) => b.id),
-      ...vault.readHistory.map((r) => r.id),
-    ]);
-
-    const fresh = await harvestFreshEssays(forceRefresh ? new Set<string>() : excluded);
-    const seededCurated: VarcEssay[] = CURATED_LONG_ESSAYS.map((item, i) => ({
-      ...item,
-      id: `${item.id}_${i}`,
-      addedAt: now,
-    }));
-
-    const combined = [...fresh, ...seededCurated].filter(
-      (essay, i, arr) => arr.findIndex((x) => x.title === essay.title) === i
-    );
-
-    const prevTitles = new Set(vault.queue.map((q) => q.title));
-    const rotated =
-      forceRefresh && vault.queue.length > 1
-        ? [...vault.queue.slice(1), vault.queue[0]]
-        : combined;
-
-    const nextQueue =
-      rotated.length >= 4
-        ? rotated.slice(0, 8)
-        : [
-            ...rotated,
-            ...combined.filter((e) => !prevTitles.has(e.title) && !rotated.some((r) => r.title === e.title)),
-          ].slice(0, 8);
-
-    vault.queue = nextQueue.length > 0 ? nextQueue : combined.slice(0, 8);
-    vault.lastRefreshedAt = now;
+  if (needsRefresh) {
+    vault = await buildNextQueue(vault, forceRefresh, now);
     await writeVarcVault(vault);
   }
 
-  const msRemaining = Math.max(
-    0,
-    FORTY_EIGHT_HOURS_MS - (now - (vault.lastRefreshedAt || now))
+  const msRemaining = Math.max(0, FORTY_EIGHT_HOURS_MS - (now - (vault.lastRefreshedAt || now)));
+  return NextResponse.json(
+    {
+      queue: vault.queue,
+      bookmarks: vault.bookmarks,
+      readHistory: vault.readHistory,
+      consumedCount: vault.consumedIds.length,
+      batchIndex: vault.batchIndex,
+      msRemaining,
+    },
+    { headers: { "Cache-Control": "no-store, max-age=0" } }
   );
-
-  return NextResponse.json({
-    queue: vault.queue,
-    bookmarks: vault.bookmarks,
-    readHistory: vault.readHistory,
-    consumedCount: vault.consumedIds.length,
-    msRemaining,
-  }, { headers: { "Cache-Control": "no-store, max-age=0" } });
 }
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
     const action = body.action as string;
-    const vault = await readVarcVault();
+    const now = Date.now();
+    let vault = await readVarcVault();
+
+    if (action === "refresh") {
+      vault = await buildNextQueue(vault, true, now);
+      await writeVarcVault(vault);
+      return NextResponse.json(
+        {
+          queue: vault.queue,
+          bookmarks: vault.bookmarks,
+          readHistory: vault.readHistory,
+          consumedCount: vault.consumedIds.length,
+          batchIndex: vault.batchIndex,
+          msRemaining: FORTY_EIGHT_HOURS_MS,
+        },
+        { headers: { "Cache-Control": "no-store, max-age=0" } }
+      );
+    }
 
     if (action === "bookmark") {
       const essay = body.essay as VarcEssay;
-      if (!essay?.id) {
-        return NextResponse.json({ error: "Missing essay" }, { status: 400 });
-      }
+      if (!essay?.id) return NextResponse.json({ error: "Missing essay" }, { status: 400 });
       const exists = vault.bookmarks.some((b) => b.id === essay.id);
-      if (exists) {
-        vault.bookmarks = vault.bookmarks.filter((b) => b.id !== essay.id);
-      } else {
-        vault.bookmarks.unshift(essay);
-      }
+      vault.bookmarks = exists
+        ? vault.bookmarks.filter((b) => b.id !== essay.id)
+        : [essay, ...vault.bookmarks];
       await writeVarcVault(vault);
-      return NextResponse.json({
-        bookmarks: vault.bookmarks,
-        queue: vault.queue,
-      });
+      return NextResponse.json({ bookmarks: vault.bookmarks, queue: vault.queue });
     }
 
     if (action === "mark_read") {
       const record = body.record as ReadEssayRecord;
-      if (!record?.id) {
-        return NextResponse.json({ error: "Missing record" }, { status: 400 });
-      }
-
-      if (!vault.consumedIds.includes(record.id)) {
-        vault.consumedIds.push(record.id);
-      }
+      if (!record?.id) return NextResponse.json({ error: "Missing record" }, { status: 400 });
+      if (!vault.consumedIds.includes(record.id)) vault.consumedIds.push(record.id);
       vault.queue = vault.queue.filter((q) => q.id !== record.id);
       vault.bookmarks = vault.bookmarks.filter((b) => b.id !== record.id);
-      vault.readHistory = [
-        record,
-        ...vault.readHistory.filter((r) => r.id !== record.id),
-      ];
-
+      vault.readHistory = [record, ...vault.readHistory.filter((r) => r.id !== record.id)];
       await writeVarcVault(vault);
       return NextResponse.json({
         queue: vault.queue,
@@ -640,14 +735,11 @@ export async function POST(request: Request) {
     if (action === "consume_for_test") {
       const essayIds = (body.essayIds as string[]) || [];
       for (const id of essayIds) {
-        if (!vault.consumedIds.includes(id)) {
-          vault.consumedIds.push(id);
-        }
+        if (!vault.consumedIds.includes(id)) vault.consumedIds.push(id);
       }
       const idSet = new Set(essayIds);
       vault.queue = vault.queue.filter((q) => !idSet.has(q.id));
       vault.bookmarks = vault.bookmarks.filter((b) => !idSet.has(b.id));
-
       await writeVarcVault(vault);
       return NextResponse.json({
         queue: vault.queue,
