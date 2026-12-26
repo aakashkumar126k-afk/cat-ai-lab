@@ -2482,5 +2482,275 @@
     "titaAnswer": "5000",
     "explanation": "The annual rate of interest is determined by the ratio of the amount in the third year to the amount in the second year, which equals 1.2. Using this growth factor of 1.2, we square it to find the two-year compounding multiplier of 1.44. Dividing the second-year amount of 7200 by 1.44 yields the initial principal of 5000 rupees.",
     "createdAt": "2026-12-26T09:14:58.488Z"
+  },
+  {
+    "id": "q_1798276526715_q4fwd",
+    "section": "Algebra",
+    "topic": "Polynomials & Identities",
+    "chapter": "Polynomials & Identities",
+    "questionType": "TITA",
+    "question": "If the polynomial x^4 - 4x^3 + ax^2 + bx + c is divisible by (x - 1), (x - 2), and (x - 3), find the value of a + b + c.",
+    "options": {
+      "A": "1",
+      "B": "3",
+      "C": "5",
+      "D": "7"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "3",
+    "explanation": "We use the properties of polynomial roots where the sum of all four roots equals the negative coefficient of the cubic term, which is 4. Given three roots are 1, 2, and 3, the fourth root is found to be -2. Expanding the complete factored form allows us to determine the exact coefficients a, b, and c. Summing these values yields the final result of 3.",
+    "createdAt": "2026-12-26T09:15:26.715Z"
+  },
+  {
+    "id": "q_1798276530573_wlaoc",
+    "section": "Arithmetic",
+    "topic": "Simple & Compound Interest (SI & CI)",
+    "chapter": "Simple & Compound Interest (SI & CI)",
+    "questionType": "TITA",
+    "question": "A sum of money was lent at 10% per annum compound interest, compounded annually for 3 years. Had the interest been calculated at 10% per annum simple interest for the same period, the total interest earned would have been less by Rs. 930. Find the original principal amount in rupees.",
+    "options": {
+      "A": "20000",
+      "B": "25000",
+      "C": "30000",
+      "D": "35000"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "30000",
+    "explanation": "We first compute the effective compound interest rate for 3 years at 10 percent per annum, which comes out to 33.1 percent of the principal. The simple interest for the same period is 30 percent of the principal, creating a difference of 3.1 percent. Equating this 3.1 percent difference to the given value of Rs. 930 yields the exact principal amount of Rs. 30000.",
+    "createdAt": "2026-12-26T09:15:30.573Z"
+  },
+  {
+    "id": "q_1798276540049_hhps7",
+    "section": "Geometry",
+    "topic": "Mensuration 3D",
+    "chapter": "Mensuration 3D",
+    "questionType": "TITA",
+    "question": "A solid right circular cone of radius 9 cm and height 12 cm is sliced by a plane parallel to its base at a distance of 4 cm from the vertex, creating a smaller top cone and a frustum. If the frustum is melted and completely recast into a solid sphere, find the radius of the solid sphere in cm.",
+    "options": {
+      "A": "2",
+      "B": "3",
+      "C": "4",
+      "D": "5"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "3",
+    "explanation": "First, the volume of the original cone is calculated using the standard formula one-third pi r squared h. Next, the volume of the smaller cone formed by the parallel slice is subtracted to find the volume of the frustum. Finally, equating the frustum volume to the volume of a solid sphere yields the radius of the sphere as 3 cm.",
+    "createdAt": "2026-12-26T09:15:40.049Z"
+  },
+  {
+    "id": "q_1798276692022_rdfcb",
+    "section": "Number System",
+    "topic": "Simplification & Series",
+    "chapter": "Simplification & Series",
+    "questionType": "TITA",
+    "question": "How many positive integers n less than or equal to 1000 are there such that n^2 + 11n + 24 is completely divisible by 24?",
+    "options": {
+      "A": "160",
+      "B": "164",
+      "C": "166",
+      "D": "170"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "166",
+    "explanation": "Factoring the quadratic gives (n + 3)(n + 8), which must be divisible by both 3 and 8. Modulo 3 yields two solutions n = 0, 1 mod 3, while modulo 8 yields two solutions n = 0, 5 mod 8, creating exactly 4 valid residues modulo 24, namely 0, 13, 16, and 21. Dividing 1000 by 24 gives 41 full periods with 4 solutions each, plus 2 additional solutions (997 and 1000) in the final remainder block, yielding 166 integers.",
+    "createdAt": "2026-12-26T09:18:12.022Z"
+  },
+  {
+    "id": "q_1798276700882_b4kzz",
+    "section": "Arithmetic",
+    "topic": "Simple & Compound Interest (SI & CI)",
+    "chapter": "Simple & Compound Interest (SI & CI)",
+    "questionType": "TITA",
+    "question": "A sum of money is lent out at compound interest for 2 years at 10 percent per annum, compounded annually. If the same sum is lent out at simple interest for 3 years at 12 percent per annum, the simple interest exceeds the compound interest by 110 rupees. Find the principal sum in rupees.",
+    "options": {
+      "A": "20000",
+      "B": "22000",
+      "C": "25000",
+      "D": "30000"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "25000",
+    "explanation": "We calculate the effective rate of compound interest for 2 years at 10 percent as 21 percent of the principal. The simple interest for 3 years at 15 percent amounts to 45 percent of the principal. Equating the difference of 24 percent of the principal to 6000 rupees gives a principal of 25000 rupees.",
+    "createdAt": "2026-12-26T09:18:20.882Z"
+  },
+  {
+    "id": "q_1798276704406_nd2lw",
+    "section": "Algebra",
+    "topic": "Polynomials & Identities",
+    "chapter": "Polynomials & Identities",
+    "questionType": "MCQ",
+    "question": "If alpha and beta are the roots of the quadratic equation x^2 - 6x + c = 0 such that alpha^4 + beta^4 = 272, what is the value of c?",
+    "options": {
+      "A": "4",
+      "B": "8",
+      "C": "16",
+      "D": "64"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "8",
+    "explanation": "We use symmetric polynomial relations of the roots to express the fourth power sum in terms of the coefficients. Simplifying the resulting equation yields a quadratic in c. Applying the condition for real roots narrows down the possible values to a single valid integer.",
+    "createdAt": "2026-12-26T09:18:24.406Z"
+  },
+  {
+    "id": "q_1798276709208_kirrc",
+    "section": "Arithmetic",
+    "topic": "Simple & Compound Interest (SI & CI)",
+    "chapter": "Simple & Compound Interest (SI & CI)",
+    "questionType": "TITA",
+    "question": "A sum of money is lent out at compound interest at a certain rate for 2 years. Had it been lent at simple interest for the same period at the same rate, the interest would have been 400 rupees less. Furthermore, if the compound interest for 3 years is 4882 rupees and for 2 years is 3172 rupees, what is the principal sum in rupees?",
+    "options": {
+      "A": "8000",
+      "B": "9000",
+      "C": "10000",
+      "D": "12000"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "10000",
+    "explanation": "By analyzing the difference between compound interest for consecutive years, we find the rate of interest to be 10 percent per annum. Using the given difference of 400 rupees between compound interest and simple interest for 2 years, we deduce the principal amount to be 10000 rupees. Thus, the correct answer is 10000.",
+    "createdAt": "2026-12-26T09:18:29.208Z"
+  },
+  {
+    "id": "q_1798276713038_2gwos",
+    "section": "Geometry",
+    "topic": "Mensuration 3D",
+    "chapter": "Mensuration 3D",
+    "questionType": "MCQ",
+    "question": "A solid right circular cylinder has a radius of 6 cm and a height of 10 cm. A conical cavity of base radius 6 cm and height 10 cm is hollowed out from one of its circular bases. What is the total surface area of the remaining solid in square centimeters?",
+    "options": {
+      "A": "1650",
+      "B": "1760",
+      "C": "1840",
+      "D": "1925"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "1760",
+    "explanation": "The total surface area of the remaining solid is the sum of the bottom circular base of the cylinder, the outer curved surface area of the cylinder, and the inner curved surface area of the conical cavity. By substituting the given radius of 7 cm and height of 24 cm, we find the slant height of the cone to be 25 cm. Summing these individual geometric surface areas gives a total surface area of 1760 square centimeters.",
+    "createdAt": "2026-12-26T09:18:33.038Z"
+  },
+  {
+    "id": "q_1798276716481_hdw4a",
+    "section": "Modern Mathematics",
+    "topic": "Simple & Compound Interest (SI & CI)",
+    "chapter": "Simple & Compound Interest (SI & CI)",
+    "questionType": "MCQ",
+    "question": "A committee of 4 members is to be formed from a group of 6 men and 4 women. What is the probability that the committee consists of at least 2 women?",
+    "options": {
+      "A": "19/42",
+      "B": "23/42",
+      "C": "25/42",
+      "D": "31/42"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "0.5476",
+    "explanation": "We calculate the total number of ways to form any committee of 4 from the 10 available individuals. Then, we determine the number of favorable outcomes by summing the possibilities of selecting exactly 2, 3, or 4 women alongside the remaining men. Dividing the total favorable combinations by the sample space gives the required probability fraction of 23 over 42.",
+    "createdAt": "2026-12-26T09:18:36.481Z"
+  },
+  {
+    "id": "q_1798276733119_7exif",
+    "section": "Algebra",
+    "topic": "Polynomials & Identities",
+    "chapter": "Polynomials & Identities",
+    "questionType": "MCQ",
+    "question": "If alpha and beta are the distinct real roots of the quadratic equation x^2 - 7x + k = 0, and alpha^4 + beta^4 = 337, what is the value of k?",
+    "options": {
+      "A": "8",
+      "B": "12",
+      "C": "16",
+      "D": "24"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "12",
+    "explanation": "We first express the sum of the fourth powers of the roots in terms of the sum and product of the roots using symmetric polynomial identities. Substituting the given sum of fourth powers equal to 337 yields a quadratic equation in terms of k. Solving this equation gives two potential values for k, and applying the condition that the roots of the original quadratic equation must be real and distinct restricts k to a value less than 12.25, leaving 12 as the only valid answer.",
+    "createdAt": "2026-12-26T09:18:53.119Z"
+  },
+  {
+    "id": "q_1798276737402_k2by8",
+    "section": "Arithmetic",
+    "topic": "Arithmetic - Simple and Compound Interest",
+    "chapter": "Simple & Compound Interest (SI & CI)",
+    "questionType": "TITA",
+    "question": "A sum of money is invested at 20 percent per annum compound interest, compounded annually. If the total interest earned in the third year is 7200 rupees, find the total interest earned in the first two years combined in rupees.",
+    "options": {
+      "A": "10000",
+      "B": "11000",
+      "C": "12000",
+      "D": "13000"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "11000",
+    "explanation": "We first determine the principal by equating the third-year interest to the difference between the third and second-year amounts. Using the rate of 20 percent, the principal comes out to be 25000 rupees. The combined interest for the first two years is then calculated by finding the total compound interest accrued over those two periods.",
+    "createdAt": "2026-12-26T09:18:57.402Z"
+  },
+  {
+    "id": "q_1798276759282_lizny",
+    "section": "Number System",
+    "topic": "Simplification & Series",
+    "chapter": "Simplification & Series",
+    "questionType": "TITA",
+    "question": "What is the remainder when the 100-digit number formed by writing the first 54 positive integers consecutively (1234567891011...54) is divided by 9?",
+    "options": {
+      "A": "0",
+      "B": "3",
+      "C": "6",
+      "D": "8"
+    },
+    "correctAnswer": "A",
+    "titaAnswer": "0",
+    "explanation": "To find the remainder when a large number formed by consecutive integers is divided by 9, we calculate the sum of all the individual digits involved. The integers range from 1 to 54, and their total digit sum is equivalent to the sum of digits of the sum of these integers. Since the sum of integers from 1 to 54 is 1485 and its digit sum is 18, which is a multiple of 9, the entire number leaves a remainder of 0.",
+    "createdAt": "2026-12-26T09:19:19.282Z"
+  },
+  {
+    "id": "q_1798276792320_o8eyr",
+    "section": "Arithmetic",
+    "topic": "Simple & Compound Interest (SI & CI)",
+    "chapter": "Simple & Compound Interest (SI & CI)",
+    "questionType": "TITA",
+    "question": "A sum of money is lent out at compound interest at a certain rate per annum. If the interest accrued in the 2nd year is Rs 1200 and in the 3rd year is Rs 1440, find the principal amount if the rate of interest is compounded annually.",
+    "options": {
+      "A": "4000",
+      "B": "5000",
+      "C": "6000",
+      "D": "7500"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "5000",
+    "explanation": "We first determine the annual rate of interest by finding the ratio of compound interest of the third year to the second year. This ratio is equal to one plus the rate of interest, yielding a rate of 20 percent per annum. Using the second year compound interest formula, we work backward to find the initial principal amount of 5000.",
+    "createdAt": "2026-12-26T09:19:52.320Z"
+  },
+  {
+    "id": "q_1798276857618_fpisi",
+    "section": "Geometry",
+    "topic": "Geometry - Circles and Chords",
+    "chapter": "Mensuration 2D",
+    "questionType": "TITA",
+    "question": "Two circles with radii 10 cm and 17 cm intersect each other at two points A and B. The length of their common chord AB is 16 cm. Find the distance between the centers of the two circles in centimeters.",
+    "options": {
+      "A": "18",
+      "B": "19",
+      "C": "21",
+      "D": "24"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "21",
+    "explanation": "The line joining the centers of two intersecting circles is the perpendicular bisector of their common chord. By applying the Pythagorean theorem on the right triangles formed by the radii, half chord length, and segment distances from the centers to the chord, we find the individual segment lengths. Summing these distances because the centers lie on opposite sides of the common chord gives the total distance between centers as 21.",
+    "createdAt": "2026-12-26T09:20:57.618Z"
+  },
+  {
+    "id": "q_1798276917653_tso3g",
+    "section": "Algebra",
+    "topic": "Algebra - Inequalities",
+    "chapter": "Inequalities",
+    "questionType": "MCQ",
+    "question": "If x, y, and z are real numbers satisfying the system of inequalities x + y + z <= 6, x * y + y * z + z * x >= 11, and x * y * z >= 6, then what is the maximum possible value of x^2 + y^2 + z^2?",
+    "options": {
+      "A": "12",
+      "B": "14",
+      "C": "16",
+      "D": "18"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "14",
+    "explanation": "By expanding the square of the sum of three variables, we obtain the identity x squared plus y squared plus z squared equals the square of x plus y plus z minus twice the sum of pairwise products. Substituting the equality constraints from the given boundary conditions yields thirty-six minus twenty-two, which results in fourteen. Thus, fourteen is the maximum possible value attained when equality holds.",
+    "createdAt": "2026-12-26T09:21:57.653Z"
   }
 ]
