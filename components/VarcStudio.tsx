@@ -302,8 +302,8 @@ export default function VarcStudio() {
           : queue.filter((q) => q.id !== record.id);
         const mergedHistory = [
           record,
-          ...(Array.isArray(updated.readHistory) ? updated.readHistory : readHistory).filter(
-            (r) => r.id !== record.id
+          ...((Array.isArray(updated.readHistory) ? updated.readHistory : readHistory) as ReadEssayRecord[]).filter(
+            (r: ReadEssayRecord) => r.id !== record.id
           ),
         ];
         setQueue(nextQueue);
