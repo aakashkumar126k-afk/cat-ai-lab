@@ -93,7 +93,7 @@ type Props = {
 export default function VaultChapterViewer({ questions, onRefresh, onClose }: Props) {
   const [selectedChapter, setSelectedChapter] = useState<string>("ALL");
   const [search, setSearch] = useState("");
-  const [compact, setCompact] = useState(true);
+  const [compact, setCompact] = useState(false);
   const [copiedMsg, setCopiedMsg] = useState<string | null>(null);
 
   const chapterBreakdown = useMemo(() => {
@@ -254,7 +254,7 @@ export default function VaultChapterViewer({ questions, onRefresh, onClose }: Pr
         />
       </div>
 
-      <div className="mt-4 max-h-[60vh] space-y-3 overflow-y-auto pr-1">
+      <div className="mt-4 max-h-[72vh] space-y-3 overflow-y-auto pr-1">
         {filtered.map((q, idx) => {
           const ch = classifyChapter(q);
           const opts = getOptionsList(q);
@@ -264,7 +264,7 @@ export default function VaultChapterViewer({ questions, onRefresh, onClose }: Pr
                 #{idx + 1} · ID: {q.id} · <span className="font-semibold text-amber-300">{ch}</span>
               </div>
               <p className="mt-1.5 text-sm text-slate-100">{q.question}</p>
-              {q.questionType !== "TITA" && opts.length >= 4 && (
+              {q.questionType !== "TITA" && opts.some(Boolean) && (
                 <div className="mt-2.5 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                   {["A", "B", "C", "D"].map((letter, i) => (
                     <div key={letter} className="rounded bg-slate-950 px-3 py-1.5 text-xs text-slate-300">
@@ -276,7 +276,7 @@ export default function VaultChapterViewer({ questions, onRefresh, onClose }: Pr
               <div className="mt-2 text-xs font-semibold text-emerald-400">
                 Answer: {getAnswerLabel(q)}
               </div>
-              {!compact && q.explanation && (
+              {q.explanation && (
                 <div className="mt-1.5 text-xs text-slate-400">{q.explanation}</div>
               )}
             </div>
