@@ -254,7 +254,7 @@ export default function VaultChapterViewer({ questions, onRefresh, onClose }: Pr
         />
       </div>
 
-      <div className="mt-4 max-h-[72vh] space-y-3 overflow-y-auto pr-1">
+      <div className="mt-4 min-h-[320px] max-h-[58vh] space-y-3 overflow-y-auto pr-1">
         {filtered.map((q, idx) => {
           const ch = classifyChapter(q);
           const opts = getOptionsList(q);
