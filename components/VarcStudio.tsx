@@ -824,7 +824,7 @@ export default function VarcStudio() {
         : [];
 
   const filteredList = displayedList.filter((e) => {
-    if (activeTab === "archive") {
+    if (subTab === "archive") {
       return categoryFilter === "All" || !e.category || e.category === categoryFilter;
     }
     const matchesCategory = categoryFilter === "All" || e.category === categoryFilter;
