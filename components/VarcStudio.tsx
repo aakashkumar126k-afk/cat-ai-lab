@@ -137,7 +137,7 @@ export default function VarcStudio() {
     else setLoadingVault(true);
 
     try {
-      const res = await fetch(`/api/varc${forceRefresh ? "?refresh=1" : ""}`, {
+      const qs = forceRefresh ? `?refresh=1&t=${Date.now()}` : `?t=${Date.now()}`; const res = await fetch(`/api/varc${qs}`, {
         cache: "no-store",
       });
       if (res.ok) {

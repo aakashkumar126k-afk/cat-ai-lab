@@ -1,5 +1,7 @@
 ﻿import { NextResponse } from "next/server";
 
+export const dynamic = "force-dynamic";
+
 export type VarcEssay = {
   id: string;
   title: string;
@@ -567,7 +569,7 @@ export async function GET(request: Request) {
     readHistory: vault.readHistory,
     consumedCount: vault.consumedIds.length,
     msRemaining,
-  });
+  }, { headers: { "Cache-Control": "no-store, max-age=0" } });
 }
 
 export async function POST(request: Request) {
