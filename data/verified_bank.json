@@ -2,7 +2,7 @@
   {
     "id": "q_seed_arith_1",
     "section": "Arithmetic",
-    "topic": "Profit & Loss",
+    "topic": "Mixtures & Alligation",
     "questionType": "MCQ",
     "question": "A dishonest milkman mixes water with pure milk in the ratio 1:4 and claims to sell at cost price, but his weighing scale dispenses 850 ml instead of 1000 ml. If he gives a 10% discount on a 25% markup over pure milk cost, what is his overall profit percentage?",
     "options": {
@@ -14,7 +14,8 @@
     "correctAnswer": "B",
     "titaAnswer": "32.35",
     "explanation": "Assume 1000 ml pure milk costs ₹100. Adding 250 ml water gives 1250 ml at ₹100 cost (₹80 per 1000 ml). Marking up 25% on ₹80/L effective CP and giving a 10% discount gives SP = 80 × 1.25 × 0.9 = ₹90 for 850 ml, which equals ₹105.88 per 1000 ml, yielding a 32.35% profit.",
-    "createdAt": "2026-12-11T15:00:00.000Z"
+    "createdAt": "2026-12-11T15:00:00.000Z",
+    "chapter": "Mixtures & Alligation"
   },
   {
     "id": "q_seed_arith_2",
@@ -31,7 +32,8 @@
     "correctAnswer": "C",
     "titaAnswer": "8",
     "explanation": "Let tank capacity = LCM(12, 16, 24) = 48 units. Rates: A = +4/hr, B = +3/hr, C = -2/hr. Combined rate for first 4 hours = 5 units/hr, filling 20 units by 12:00 PM. Remaining 28 units are filled by A and B together at 7 units/hr in 4 hours, finishing at 4:00 PM.",
-    "createdAt": "2026-12-11T15:00:00.000Z"
+    "createdAt": "2026-12-11T15:00:00.000Z",
+    "chapter": "Time & Work"
   },
   {
     "id": "q_seed_arith_3",
@@ -48,12 +50,13 @@
     "correctAnswer": "B",
     "titaAnswer": "31",
     "explanation": "Each replacement removes 12/60 = 1/5 of the milk, leaving 4/5 behind. After 3 operations, remaining milk = 60 × (4/5)^3 = 30.72 litres, which rounds to 31.",
-    "createdAt": "2026-12-11T15:00:00.000Z"
+    "createdAt": "2026-12-11T15:00:00.000Z",
+    "chapter": "Mixtures & Alligation"
   },
   {
     "id": "q_seed_arith_4",
     "section": "Arithmetic",
-    "topic": "Time, Speed & Distance",
+    "topic": "Time, Speed & Distance (TSD)",
     "questionType": "MCQ",
     "question": "Two trains start simultaneously from stations P and Q towards each other at speeds of 54 km/hr and 72 km/hr. When they meet, the faster train has travelled 63 km more than the slower train. What is the distance between P and Q?",
     "options": {
@@ -65,12 +68,13 @@
     "correctAnswer": "B",
     "titaAnswer": "441",
     "explanation": "Difference in speeds = 18 km/hr. Time taken to gain 63 km = 63 / 18 = 3.5 hours. Total distance between P and Q = (54 + 72) × 3.5 = 441 km.",
-    "createdAt": "2026-12-11T15:00:00.000Z"
+    "createdAt": "2026-12-11T15:00:00.000Z",
+    "chapter": "Time, Speed & Distance (TSD)"
   },
   {
     "id": "q_seed_arith_5",
     "section": "Arithmetic",
-    "topic": "Simple & Compound Interest",
+    "topic": "Simple & Compound Interest (SI & CI)",
     "questionType": "TITA",
     "question": "The difference between compound interest compounded annually and simple interest on a certain sum at 10% per annum for 3 years is ₹930. Find the principal sum in rupees.",
     "options": {
@@ -82,7 +86,8 @@
     "correctAnswer": "C",
     "titaAnswer": "30000",
     "explanation": "For 3 years at 10%, CI - SI = P × (0.1)^2 × 3.1 = 0.031P. Given 0.031P = 930, P = ₹30,000.",
-    "createdAt": "2026-12-11T15:00:00.000Z"
+    "createdAt": "2026-12-11T15:00:00.000Z",
+    "chapter": "Simple & Compound Interest (SI & CI)"
   },
   {
     "id": "q_seed_alg_1",
@@ -99,7 +104,8 @@
     "correctAnswer": "B",
     "titaAnswer": "-2",
     "explanation": "α^2 + β^2 = (k + 3)^2 - 2(2k + 1) = k^2 + 2k + 7 = 31, giving k^2 + 2k - 24 = 0. The roots are k = 4 and k = -6, whose sum is -2.",
-    "createdAt": "2026-12-11T15:00:00.000Z"
+    "createdAt": "2026-12-11T15:00:00.000Z",
+    "chapter": "Linear & Quadratic Equations"
   },
   {
     "id": "q_seed_alg_2",
@@ -116,12 +122,13 @@
     "correctAnswer": "B",
     "titaAnswer": "70",
     "explanation": "Combining logs gives (x - 3)(x + 1) = 32, so x^2 - 2x - 35 = 0, giving x = 7 (since x > 3). Thus x^2 + 3x = 49 + 21 = 70.",
-    "createdAt": "2026-12-11T15:00:00.000Z"
+    "createdAt": "2026-12-11T15:00:00.000Z",
+    "chapter": "Logarithms"
   },
   {
     "id": "q_seed_alg_3",
     "section": "Algebra",
-    "topic": "Sequences & Series",
+    "topic": "Functions & Graphs",
     "questionType": "MCQ",
     "question": "In an arithmetic progression of 25 terms, the sum of the first 10 terms is 210 and the sum of the last 10 terms is 810. What is the 13th term of this progression?",
     "options": {
@@ -133,12 +140,13 @@
     "correctAnswer": "C",
     "titaAnswer": "51",
     "explanation": "10 × 15d = 810 - 210 = 600 => d = 4. From 5(2a + 9d) = 210, we get 2a + 36 = 42 => a = 3. The 13th term = a + 12d = 3 + 48 = 51.",
-    "createdAt": "2026-12-11T15:00:00.000Z"
+    "createdAt": "2026-12-11T15:00:00.000Z",
+    "chapter": "Functions & Graphs"
   },
   {
     "id": "q_seed_alg_4",
     "section": "Algebra",
-    "topic": "Inequalities",
+    "topic": "Functions & Graphs",
     "questionType": "TITA",
     "question": "How many integer values of x satisfy the inequality |x - 2| + |x + 3| <= 9?",
     "options": {
@@ -150,12 +158,13 @@
     "correctAnswer": "C",
     "titaAnswer": "10",
     "explanation": "The critical points are -3 and 2 (distance 5). Extending 2 units on either side gives -5 <= x <= 4. Integers from -5 to 4 inclusive = 4 - (-5) + 1 = 10.",
-    "createdAt": "2026-12-11T15:00:00.000Z"
+    "createdAt": "2026-12-11T15:00:00.000Z",
+    "chapter": "Functions & Graphs"
   },
   {
     "id": "q_seed_alg_5",
     "section": "Algebra",
-    "topic": "Functions & Graphs",
+    "topic": "Tables & Graphs",
     "questionType": "MCQ",
     "question": "If f(x) + 2f(1 - x) = 6x for all real x, what is the value of f(2)?",
     "options": {
@@ -167,12 +176,13 @@
     "correctAnswer": "A",
     "titaAnswer": "-8",
     "explanation": "Put x = 2: f(2) + 2f(-1) = 12. Put x = -1: f(-1) + 2f(2) = -6. Multiply the second equation by 2 and subtract the first: 3f(2) = -12 - 12 = -24, so f(2) = -8.",
-    "createdAt": "2026-12-11T15:00:00.000Z"
+    "createdAt": "2026-12-11T15:00:00.000Z",
+    "chapter": "Tables & Graphs"
   },
   {
     "id": "q_seed_geo_1",
     "section": "Geometry",
-    "topic": "Triangles",
+    "topic": "Plane Geometry",
     "questionType": "MCQ",
     "question": "In triangle ABC, points D and E lie on sides AB and AC respectively such that AD:DB = 2:3 and AE:EC = 3:4. If the area of triangle ADE is 36 sq cm, what is the area of quadrilateral DBCE in sq cm?",
     "options": {
@@ -184,12 +194,13 @@
     "correctAnswer": "C",
     "titaAnswer": "174",
     "explanation": "Area(ADE)/Area(ABC) = (2/5) × (3/7) = 6/35. Thus Area(ABC) = 36 × 35 / 6 = 210 sq cm, and Area(DBCE) = 210 - 36 = 174 sq cm.",
-    "createdAt": "2026-12-11T15:00:00.000Z"
+    "createdAt": "2026-12-11T15:00:00.000Z",
+    "chapter": "Plane Geometry"
   },
   {
     "id": "q_seed_geo_2",
     "section": "Geometry",
-    "topic": "Circles",
+    "topic": "Plane Geometry",
     "questionType": "TITA",
     "question": "Two chords AB and CD of a circle intersect at an internal point P. If AP = 6 cm, PB = 8 cm, and CP = 4 cm, find the total length of chord CD in cm.",
     "options": {
@@ -201,12 +212,13 @@
     "correctAnswer": "C",
     "titaAnswer": "16",
     "explanation": "By intersecting chords theorem, AP × PB = CP × PD => 6 × 8 = 4 × PD => PD = 12 cm. Total chord length CD = 4 + 12 = 16 cm.",
-    "createdAt": "2026-12-11T15:00:00.000Z"
+    "createdAt": "2026-12-11T15:00:00.000Z",
+    "chapter": "Plane Geometry"
   },
   {
     "id": "q_seed_geo_3",
     "section": "Geometry",
-    "topic": "Mensuration (2D & 3D)",
+    "topic": "Ratio & Proportion",
     "questionType": "MCQ",
     "question": "A solid metallic sphere of radius 6 cm is melted and recast into a hollow right circular cylinder of outer radius 5 cm and height 18 cm. What is the inner radius of the cylinder in cm?",
     "options": {
@@ -218,12 +230,13 @@
     "correctAnswer": "B",
     "titaAnswer": "3",
     "explanation": "Volume of sphere = (4/3)π(216) = 288π. Hollow cylinder volume = π(25 - r^2)(18). Equating gives 25 - r^2 = 16 => r = 3 cm.",
-    "createdAt": "2026-12-11T15:00:00.000Z"
+    "createdAt": "2026-12-11T15:00:00.000Z",
+    "chapter": "Ratio & Proportion"
   },
   {
     "id": "q_seed_geo_4",
     "section": "Geometry",
-    "topic": "Quadrilaterals & Polygons",
+    "topic": "Plane Geometry",
     "questionType": "TITA",
     "question": "In a regular polygon, each interior angle is 5 times the corresponding exterior angle. How many diagonals does this polygon have?",
     "options": {
@@ -235,12 +248,13 @@
     "correctAnswer": "B",
     "titaAnswer": "54",
     "explanation": "Exterior angle x + 5x = 180° => x = 30°, so sides n = 360/30 = 12. Diagonals = 12 × 9 / 2 = 54.",
-    "createdAt": "2026-12-11T15:00:00.000Z"
+    "createdAt": "2026-12-11T15:00:00.000Z",
+    "chapter": "Plane Geometry"
   },
   {
     "id": "q_seed_geo_5",
     "section": "Geometry",
-    "topic": "Lines & Angles",
+    "topic": "Plane Geometry",
     "questionType": "MCQ",
     "question": "A ladder 25 m long leans against a vertical wall with its foot 7 m away from the base of the wall. If the top of the ladder slips down the wall by 4 m, by how many meters does the foot slide away on the ground?",
     "options": {
@@ -252,12 +266,13 @@
     "correctAnswer": "B",
     "titaAnswer": "8",
     "explanation": "Initial height = sqrt(25^2 - 7^2) = 24 m. New height = 20 m, so new base = sqrt(25^2 - 20^2) = 15 m. Distance slid = 15 - 7 = 8 m.",
-    "createdAt": "2026-12-11T15:00:00.000Z"
+    "createdAt": "2026-12-11T15:00:00.000Z",
+    "chapter": "Plane Geometry"
   },
   {
     "id": "q_seed_num_1",
     "section": "Number System",
-    "topic": "Remainders",
+    "topic": "Remainders & Digits",
     "questionType": "TITA",
     "question": "How many positive integers n less than 500 leave a remainder of 4 when divided by 7, and a remainder of 3 when divided by 11?",
     "options": {
@@ -269,12 +284,13 @@
     "correctAnswer": "C",
     "titaAnswer": "7",
     "explanation": "Smallest solution is n = 25, general form 77k + 25 < 500 => k = 0, 1, 2, 3, 4, 5, 6 (7 integers).",
-    "createdAt": "2026-12-11T15:00:00.000Z"
+    "createdAt": "2026-12-11T15:00:00.000Z",
+    "chapter": "Remainders & Digits"
   },
   {
     "id": "q_seed_num_2",
     "section": "Number System",
-    "topic": "Factors & Multiples",
+    "topic": "Number Properties",
     "questionType": "MCQ",
     "question": "What is the highest power of 12 that completely divides 60! (60 factorial)?",
     "options": {
@@ -286,12 +302,13 @@
     "correctAnswer": "B",
     "titaAnswer": "28",
     "explanation": "12 = 2^2 × 3. Power of 3 in 60! is 20 + 6 + 2 = 28; power of 4 in 60! is floor(56/2) = 28. Minimum is 28.",
-    "createdAt": "2026-12-11T15:00:00.000Z"
+    "createdAt": "2026-12-11T15:00:00.000Z",
+    "chapter": "Number Properties"
   },
   {
     "id": "q_seed_num_3",
     "section": "Number System",
-    "topic": "Unit Digit & Last Two Digits",
+    "topic": "Remainders & Digits",
     "questionType": "TITA",
     "question": "Find the remainder when 7^82 is divided by 100.",
     "options": {
@@ -303,12 +320,13 @@
     "correctAnswer": "D",
     "titaAnswer": "49",
     "explanation": "7^4 = 2401 ≡ 1 (mod 100). Thus 7^82 = (7^4)^20 × 7^2 ≡ 1 × 49 = 49 (mod 100).",
-    "createdAt": "2026-12-11T15:00:00.000Z"
+    "createdAt": "2026-12-11T15:00:00.000Z",
+    "chapter": "Remainders & Digits"
   },
   {
     "id": "q_seed_num_4",
     "section": "Number System",
-    "topic": "HCF & LCM",
+    "topic": "Number Properties",
     "questionType": "MCQ",
     "question": "The HCF and LCM of two positive integers are 14 and 588 respectively. If both numbers are greater than 50, what is their sum?",
     "options": {
@@ -320,12 +338,13 @@
     "correctAnswer": "B",
     "titaAnswer": "182",
     "explanation": "14ab = 588 => ab = 42. Co-prime pair with both > 50/14 is (6, 7), giving numbers 84 and 98, sum = 182.",
-    "createdAt": "2026-12-11T15:00:00.000Z"
+    "createdAt": "2026-12-11T15:00:00.000Z",
+    "chapter": "Number Properties"
   },
   {
     "id": "q_seed_num_5",
     "section": "Number System",
-    "topic": "Divisibility Rules",
+    "topic": "Number Properties",
     "questionType": "TITA",
     "question": "A 6-digit number 479xyz is exactly divisible by 7, 11, and 13. Find the value of (x + y + z).",
     "options": {
@@ -337,7 +356,8 @@
     "correctAnswer": "C",
     "titaAnswer": "20",
     "explanation": "LCM(7, 11, 13) = 1001, so 479xyz = 479479. Thus x + y + z = 4 + 7 + 9 = 20.",
-    "createdAt": "2026-12-11T15:00:00.000Z"
+    "createdAt": "2026-12-11T15:00:00.000Z",
+    "chapter": "Number Properties"
   },
   {
     "id": "q_seed_mod_1",
@@ -354,12 +374,13 @@
     "correctAnswer": "B",
     "titaAnswer": "35",
     "explanation": "Give 2 chocolates to each child first; distribute remaining 4 among 4 children in C(4 + 4 - 1, 3) = C(7, 3) = 35 ways.",
-    "createdAt": "2026-12-11T15:00:00.000Z"
+    "createdAt": "2026-12-11T15:00:00.000Z",
+    "chapter": "Permutations & Combinations"
   },
   {
     "id": "q_seed_mod_2",
     "section": "Modern Mathematics",
-    "topic": "Set Theory & Venn Diagrams",
+    "topic": "Set Theory (Venn Diagrams)",
     "questionType": "MCQ",
     "question": "In a survey of 200 students, 120 like Mathematics, 110 like Physics, and 90 like Chemistry. If every student likes at least one subject and 25 students like all three subjects, what is the number of students who like exactly two subjects?",
     "options": {
@@ -371,12 +392,13 @@
     "correctAnswer": "B",
     "titaAnswer": "70",
     "explanation": "200 = 120 + 110 + 90 - (pairwise intersections) + 25 => pairwise intersections = 145. Exactly two = 145 - 3(25) = 70.",
-    "createdAt": "2026-12-11T15:00:00.000Z"
+    "createdAt": "2026-12-11T15:00:00.000Z",
+    "chapter": "Set Theory (Venn Diagrams)"
   },
   {
     "id": "q_seed_mod_3",
     "section": "Modern Mathematics",
-    "topic": "Probability",
+    "topic": "Permutations & Combinations",
     "questionType": "MCQ",
     "question": "A bag contains 5 red, 4 blue, and 3 green balls. Three balls are drawn one by one without replacement. What is the probability that they are drawn in the exact order Red, Blue, Green?",
     "options": {
@@ -388,7 +410,8 @@
     "correctAnswer": "A",
     "titaAnswer": "0.04545",
     "explanation": "Probability = (5/12) × (4/11) × (3/10) = 60 / 1320 = 1/22.",
-    "createdAt": "2026-12-11T15:00:00.000Z"
+    "createdAt": "2026-12-11T15:00:00.000Z",
+    "chapter": "Permutations & Combinations"
   },
   {
     "id": "q_seed_mod_4",
@@ -405,12 +428,13 @@
     "correctAnswer": "B",
     "titaAnswer": "120",
     "explanation": "Starts with 5: 1 × 4 × 4 × 3 = 48. Starts with 6 or 8: 2 × 3 × 4 × 3 = 72. Total = 48 + 72 = 120.",
-    "createdAt": "2026-12-11T15:00:00.000Z"
+    "createdAt": "2026-12-11T15:00:00.000Z",
+    "chapter": "Permutations & Combinations"
   },
   {
     "id": "q_seed_mod_5",
     "section": "Modern Mathematics",
-    "topic": "Probability",
+    "topic": "Number Properties",
     "questionType": "MCQ",
     "question": "Two fair six-sided dice are rolled simultaneously. What is the probability that the product of the two numbers appearing on top is a prime number?",
     "options": {
@@ -422,7 +446,8 @@
     "correctAnswer": "B",
     "titaAnswer": "0.1667",
     "explanation": "Favorable outcomes: (1,2), (2,1), (1,3), (3,1), (1,5), (5,1) — 6 out of 36 = 1/6.",
-    "createdAt": "2026-12-11T15:00:00.000Z"
+    "createdAt": "2026-12-11T15:00:00.000Z",
+    "chapter": "Number Properties"
   },
   {
     "id": "q_1797007774887_1t4vq",
@@ -439,7 +464,8 @@
     "correctAnswer": "A",
     "titaAnswer": "12",
     "explanation": "Total man-hours required is 2400. In the first 10 days, 15 men working 8 hours a day complete 1200 man-hours. The remaining 1200 man-hours are completed by 10 men working 10 hours a day, taking 12 days.",
-    "createdAt": "2026-12-11T16:49:34.887Z"
+    "createdAt": "2026-12-11T16:49:34.887Z",
+    "chapter": "Time & Work"
   },
   {
     "id": "q_1797007971797_ezgem",
@@ -456,7 +482,8 @@
     "correctAnswer": "B",
     "titaAnswer": "",
     "explanation": "For the quadratic equation Ax^2 + Bx + C = 0 to have two distinct real roots both strictly greater than 1, three conditions must hold: (1) Discriminant > 0, (2) Axis of symmetry -B/(2A) > 1, and (3) A * f(1) > 0. Here, A = k - 2, B = -2(k + 1), and C = k + 5. First, Delta/4 = (k + 1)^2 - (k - 2)(k + 5) = 11 - k > 0, giving k < 11. Second, the axis of symmetry is (k + 1)/(k - 2) > 1, which simplifies to 3/(k - 2) > 0, implying k > 2. Third, f(1) = (k - 2) - 2(k + 1) + (k + 5) = 1, so A * f(1) = k - 2 > 0, which also gives k > 2. Combining these conditions gives 2 < k < 11. The integer values for k are 3, 4, 5, 6, 7, 8, 9, and 10. Their sum is 3 + 4 + 5 + 6 + 7 + 8 + 9 + 10 = 52.",
-    "createdAt": "2026-12-11T16:52:51.797Z"
+    "createdAt": "2026-12-11T16:52:51.797Z",
+    "chapter": "Linear & Quadratic Equations"
   },
   {
     "id": "q_1797007971797_qgwqs",
@@ -473,12 +500,13 @@
     "correctAnswer": "B",
     "titaAnswer": "",
     "explanation": "Rewriting each equation using base change properties: log_3(x) = log_9(x^2), so log_9(x^2 * y * z) = 2, which gives x^2 * y * z = 9^2 = 81 = 3^4. Similarly, log_16(x * y^2 * z) = 2 gives x * y^2 * z = 16^2 = 256 = 4^4, and log_25(x * y * z^2) = 2 gives x * y * z^2 = 25^2 = 625 = 5^4. Multiplying these three equations yields (x * y * z)^4 = 3^4 * 4^4 * 5^4 = 60^4. Since x, y, and z are positive, x * y * z = 60. Dividing each relation by x * y * z gives: x = 81/60 = 27/20, so 20x = 27; y = 256/60 = 64/15, so 15y = 64; and z = 625/60 = 125/12, so 12z = 125. Hence, 20x + 15y + 12z = 27 + 64 + 125 = 216.",
-    "createdAt": "2026-12-11T16:52:51.797Z"
+    "createdAt": "2026-12-11T16:52:51.797Z",
+    "chapter": "Logarithms"
   },
   {
     "id": "q_1797007993773_l6ayc",
     "section": "Geometry",
-    "topic": "Triangles",
+    "topic": "Plane Geometry",
     "questionType": "MCQ",
     "question": "In triangle ABC, D and E are points on sides AB and AC respectively such that DE is parallel to BC. If the ratio of the area of triangle ADE to the area of trapezoid DBCE is 4:21, and the length of BC is 25 cm, what is the length of DE?",
     "options": {
@@ -490,12 +518,13 @@
     "correctAnswer": "B",
     "titaAnswer": "",
     "explanation": "Since DE is parallel to BC, triangle ADE is similar to triangle ABC. The ratio of the area of triangle ADE to the total area of triangle ABC is 4 / (4 + 21) = 4/25. The ratio of their sides is the square root of the ratio of their areas, which is 2/5. Therefore, DE = (2/5) * BC = (2/5) * 25 = 10 cm.",
-    "createdAt": "2026-12-11T16:53:13.773Z"
+    "createdAt": "2026-12-11T16:53:13.773Z",
+    "chapter": "Plane Geometry"
   },
   {
     "id": "q_1797007993773_8awse",
     "section": "Geometry",
-    "topic": "Circles",
+    "topic": "Plane Geometry",
     "questionType": "MCQ",
     "question": "Two circles of radii 13 cm and 5 cm intersect each other, and the length of their common chord is 10 cm. What is the distance between their centers in centimeters?",
     "options": {
@@ -507,12 +536,13 @@
     "correctAnswer": "C",
     "titaAnswer": "",
     "explanation": "Let the centers of the circles be O1 and O2 and the common chord be AB of length 10 cm. The midpoint of AB, let us call it M, splits AB into two segments of length 5 cm. In the larger circle, the distance from O1 to M is sqrt(13^2 - 5^2) = 12 cm. In the smaller circle, the distance from O2 to M is sqrt(5^2 - 5^2) = 0 cm, which implies the center O2 lies directly on the chord AB. Thus, the total distance between the centers is 12 + 0 = 12 cm.",
-    "createdAt": "2026-12-11T16:53:13.773Z"
+    "createdAt": "2026-12-11T16:53:13.773Z",
+    "chapter": "Plane Geometry"
   },
   {
     "id": "q_1797007993773_1vyvg",
     "section": "Geometry",
-    "topic": "Mensuration (2D & 3D)",
+    "topic": "Ratio & Proportion",
     "questionType": "TITA",
     "question": "A solid metallic right circular cylinder of radius 6 cm and height 12 cm is melted and recast into solid identical spherical balls of radius 2 cm each. Find the total number of spherical balls formed.",
     "options": {
@@ -524,12 +554,13 @@
     "correctAnswer": "A",
     "titaAnswer": "54",
     "explanation": "The volume of the cylinder is given by pi * r^2 * h = pi * 6^2 * 16 = 576 * pi cubic centimeters. The volume of a single spherical ball is (4/3) * pi * r^3 = (4/3) * pi * 2^3 = (32/3) * pi cubic centimeters. Dividing the volume of the cylinder by the volume of one sphere gives the number of balls: (576 * pi) / ((32/3) * pi) = 54.",
-    "createdAt": "2026-12-11T16:53:13.773Z"
+    "createdAt": "2026-12-11T16:53:13.773Z",
+    "chapter": "Ratio & Proportion"
   },
   {
     "id": "q_1797008410757_z8sb7",
     "section": "Number System",
-    "topic": "Factors & Multiples",
+    "topic": "Number Properties",
     "questionType": "TITA",
     "question": "How many positive integers n less than or equal to 2500 have the property that the total number of positive factors of n^2 is exactly three times the total number of positive factors of n?",
     "options": {
@@ -541,12 +572,13 @@
     "correctAnswer": "A",
     "titaAnswer": "7",
     "explanation": "Let the prime factorisation of n be p_1^(a_1) * p_2^(a_2) * ... * p_k^(a_k). The number of factors of n is tau(n) = (a_1 + 1)(a_2 + 1)...(a_k + 1), and for n^2, tau(n^2) = (2a_1 + 1)(2a_2 + 1)...(2a_k + 1). The ratio tau(n^2)/tau(n) = prod((2a_i + 1)/(a_i + 1)) = 3. For any positive integer a_i, the term (2a_i + 1)/(a_i + 1) strictly lies in [1.5, 2). If k = 1, the ratio is strictly less than 2. If k >= 3, the ratio is at least (1.5)^3 = 3.375 > 3. Therefore, k must equal 2. Setting ((2a + 1)/(a + 1)) * ((2b + 1)/(b + 1)) = 3 simplifies to (a - 1)(b - 1) = 3. The only positive integer solution is {a, b} = {2, 4}. Hence, n must be of the form p^4 * q^2 for distinct primes p and q. Counting distinct pairs such that p^4 * q^2 <= 2500: If p = 2: q can be 3, 5, 7, 11 (4 values). If p = 3: q can be 2, 5 (2 values). If p = 5: q can be 2 (1 value). For p >= 7, p^4 >= 2401 and no prime q exists. Hence, there are 4 + 2 + 1 = 7 such integers.",
-    "createdAt": "2026-12-11T17:00:10.757Z"
+    "createdAt": "2026-12-11T17:00:10.757Z",
+    "chapter": "Number Properties"
   },
   {
     "id": "q_1797008410757_ifk8m",
     "section": "Number System",
-    "topic": "Remainders",
+    "topic": "Remainders & Digits",
     "questionType": "MCQ",
     "question": "Let N be the smallest positive integer such that when N is divided by 5, 7, 9, and 11, it leaves remainders of 1, 2, 3, and 4, respectively. What is the remainder when N is divided by 13?",
     "options": {
@@ -558,7 +590,8 @@
     "correctAnswer": "A",
     "titaAnswer": "",
     "explanation": "From the given system of congruences: N = 1 mod 5 => 2N = 2 = -3 mod 5 => 2N + 3 = 0 mod 5. N = 2 mod 7 => 2N = 4 = -3 mod 7 => 2N + 3 = 0 mod 7. N = 3 mod 9 => 2N = 6 = -3 mod 9 => 2N + 3 = 0 mod 9. N = 4 mod 11 => 2N = 8 = -3 mod 11 => 2N + 3 = 0 mod 11. Thus, 2N + 3 is a multiple of LCM(5, 7, 9, 11) = 3465. To obtain the smallest positive integer N, we take 2N + 3 = 3465, which yields 2N = 3462, so N = 1731. Dividing 1731 by 13 gives 1731 = 13 * 133 + 2. Thus, the remainder is 2.",
-    "createdAt": "2026-12-11T17:00:10.757Z"
+    "createdAt": "2026-12-11T17:00:10.757Z",
+    "chapter": "Remainders & Digits"
   },
   {
     "id": "q_1797008461760_fxu40",
@@ -575,12 +608,13 @@
     "correctAnswer": "A",
     "titaAnswer": "120",
     "explanation": "To form a 4-digit number greater than 4000 using digits 0, 1, 2, 3, 4, 5 without repetition, the thousands place can be filled by either 4 or 5 (2 ways). Once the thousands place is fixed, the remaining 3 places can be filled by any 3 of the remaining 5 digits in P(5,3) = 60 ways. Thus, total numbers = 2 * 60 = 120.",
-    "createdAt": "2026-12-11T17:01:01.760Z"
+    "createdAt": "2026-12-11T17:01:01.760Z",
+    "chapter": "Permutations & Combinations"
   },
   {
     "id": "q_1797008461760_cjoux",
     "section": "Modern Mathematics",
-    "topic": "Probability",
+    "topic": "Permutations & Combinations",
     "questionType": "MCQ",
     "question": "A bag contains 4 red balls and 6 green balls. Two balls are drawn at random one after the other without replacement. What is the probability that the second ball drawn is red, given that the first ball drawn was green?",
     "options": {
@@ -592,12 +626,13 @@
     "correctAnswer": "B",
     "titaAnswer": "0",
     "explanation": "Since one green ball has already been drawn and not replaced, there are now 4 red balls and 5 green balls left in the bag, for a total of 9 balls. The probability of drawing a red ball is therefore 4/9.",
-    "createdAt": "2026-12-11T17:01:01.760Z"
+    "createdAt": "2026-12-11T17:01:01.760Z",
+    "chapter": "Permutations & Combinations"
   },
   {
     "id": "q_1797008461760_b9bm3",
     "section": "Modern Mathematics",
-    "topic": "Set Theory & Venn Diagrams",
+    "topic": "Set Theory (Venn Diagrams)",
     "questionType": "MCQ",
     "question": "In a survey of 100 students, 60 like Mathematics, 50 like Physics, and 40 like Chemistry. If 20 students like all three subjects, and every student likes at least one of the three subjects, find the number of students who like exactly two subjects.",
     "options": {
@@ -609,12 +644,13 @@
     "correctAnswer": "C",
     "titaAnswer": "0",
     "explanation": "Using the generalized principle of inclusion-exclusion, the sum of exactly two intersections is given by the sum of pairwise intersections minus 3 times the intersection of all three. Total pairwise intersections is calculated via n(M)+n(P)+n(C) - n(Union) + n(All three) = 60+50+40 - 100 + 20 = 90. The number of students liking exactly two subjects = (Sum of pairwise intersections) - 3 * (Students liking all three) = 90 - 3 * 20 = 30.",
-    "createdAt": "2026-12-11T17:01:01.760Z"
+    "createdAt": "2026-12-11T17:01:01.760Z",
+    "chapter": "Set Theory (Venn Diagrams)"
   },
   {
     "id": "q_1797008487913_h5bln",
     "section": "Arithmetic",
-    "topic": "Time, Speed & Distance",
+    "topic": "Time, Speed & Distance (TSD)",
     "questionType": "TITA",
     "question": "Two stations A and B are 300 km apart. Train P starts from A towards B at 60 km/h, and at the same time, Train Q starts from B towards A at 40 km/h. Both trains meet at a point. How many hours after the start do they meet?",
     "options": {
@@ -626,7 +662,8 @@
     "correctAnswer": "A",
     "titaAnswer": "3",
     "explanation": "Since both trains travel towards each other, their relative speed is the sum of their individual speeds, which is 60 + 40 = 100 km/h. The time taken to meet is the total distance divided by the relative speed, giving 300 / 100 = 3 hours.",
-    "createdAt": "2026-12-11T17:01:27.913Z"
+    "createdAt": "2026-12-11T17:01:27.913Z",
+    "chapter": "Time, Speed & Distance (TSD)"
   },
   {
     "id": "q_1797008487913_x5nhn",
@@ -643,12 +680,13 @@
     "correctAnswer": "B",
     "titaAnswer": "",
     "explanation": "Adding the combined efficiencies of (A+B), (B+C), and (C+A) gives twice the combined efficiency of A, B, and C. Thus, 2(A+B+C) = 1/12 + 1/15 + 1/20 = (5+4+3)/60 = 12/60 = 1/5. Therefore, A+B+C can complete the work in 10 days. Subtracting B and C's 1-day work (1/15) from this gives A's 1-day work as 1/10 - 1/15 = 1/30. So, A alone takes 30 days.",
-    "createdAt": "2026-12-11T17:01:27.913Z"
+    "createdAt": "2026-12-11T17:01:27.913Z",
+    "chapter": "Time & Work"
   },
   {
     "id": "q_1797090127686_xamd0",
     "section": "Arithmetic",
-    "topic": "Arithmetic - Mixtures and Alligation",
+    "topic": "Mixtures & Alligation",
     "questionType": "MCQ",
     "question": "Vessel A contains 80 litres of a mixture of milk and water in the ratio 3:1. Vessel B contains 60 litres of a mixture of milk and water in the ratio 4:1. If x litres are taken out from Vessel A and poured into Vessel B, and then y litres are taken out from Vessel B and poured back into Vessel A such that the final ratio of milk to water in both vessels becomes identical, what is the value of x + y?",
     "options": {
@@ -660,12 +698,13 @@
     "correctAnswer": "B",
     "titaAnswer": "50",
     "explanation": "We begin by analyzing the initial quantities of milk and water in both vessels based on their given ratios. By transferring specific volumes x and y between the vessels, we equate the final concentrations of milk and water in both mixtures. Solving the simultaneous equations for the interdependent transfers gives the exact combined value of 50.",
-    "createdAt": "2026-12-12T15:42:07.686Z"
+    "createdAt": "2026-12-12T15:42:07.686Z",
+    "chapter": "Mixtures & Alligation"
   },
   {
     "id": "q_1797090136262_wakqh",
     "section": "Arithmetic",
-    "topic": "Arithmetic - Time Speed and Distance",
+    "topic": "Time, Speed & Distance (TSD)",
     "questionType": "TITA",
     "question": "Two stations P and Q are 600 km apart. Train A starts from P towards Q at 60 km/h, and Train B starts from Q towards P at 40 km/h simultaneously. Whenever a train reaches a station, it immediately turns back without any loss of time. At what distance (in km) from station P do the two trains meet for the second time?",
     "options": {
@@ -677,12 +716,13 @@
     "correctAnswer": "C",
     "titaAnswer": "120",
     "explanation": "For the two trains to meet for the second time, the combined distance covered by both trains equals three times the distance between the two stations. By calculating the total time taken for this combined distance, we determine the total distance traveled by Train A. Adjusting for the reflections from the endpoints gives its precise position relative to station P.",
-    "createdAt": "2026-12-12T15:42:16.262Z"
+    "createdAt": "2026-12-12T15:42:16.262Z",
+    "chapter": "Time, Speed & Distance (TSD)"
   },
   {
     "id": "q_1797090503185_9478m",
     "section": "Arithmetic",
-    "topic": "Arithmetic - Time Speed & Distance",
+    "topic": "Time, Speed & Distance (TSD)",
     "questionType": "MCQ",
     "question": "Anil and Sunil start simultaneously from towns P and Q towards each other along a straight highway. They meet at point R. After meeting, Anil increases his speed by 25% and reaches Q in 6 hours, whereas Sunil decreases his speed by 20% and reaches P 7.5 hours after Anil reaches Q. If the total distance between P and Q is 594 km, what was Anil's initial speed in km/h?",
     "options": {
@@ -694,6 +734,1069 @@
     "correctAnswer": "B",
     "titaAnswer": "36",
     "explanation": "Let Anil and Sunil have initial speeds u and v, meeting after t hours; the distances covered before meeting are PR = u*t and RQ = v*t. After meeting, Anil takes v*t / (1.25*u) = 6 hours to reach Q, and Sunil takes u*t / (0.80*v) = 13.5 hours to reach P, giving the ratio (v/u)^2 * (16/25) = 6/13.5 = 4/9, which simplifies to v/u = 5/6 and t = 9 hours. The total distance is (u + v)*t = (11/6)*u * 9 = 16.5*u = 594 km, which yields Anil's initial speed u = 36 km/h.",
-    "createdAt": "2026-12-12T15:48:23.185Z"
+    "createdAt": "2026-12-12T15:48:23.185Z",
+    "chapter": "Time, Speed & Distance (TSD)"
+  },
+  {
+    "id": "q_1797526020110_prgae",
+    "section": "Arithmetic",
+    "topic": "Time, Speed & Distance (TSD)",
+    "questionType": "TITA",
+    "question": "A train normally travels from station P to station Q at a constant speed. On a certain day, due to track maintenance, it travels at 60% of its normal speed for a certain section of the track that extends all the way to station Q, arriving at Q 48 minutes late. Had the maintenance section started 60 km further along the track, the train would have arrived only 36 minutes late. If instead, the train had operated at 75% of its normal speed over the entire journey from P to Q, it would have arrived 40 minutes late. What is the distance, in kilometers, between station P and station Q?",
+    "options": {
+      "A": "360",
+      "B": "400",
+      "C": "440",
+      "D": "480"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "400",
+    "explanation": "Let the train have normal speed v km/h and take T hours to cover the total distance D. Shifting the maintenance start by 60 km allows the train to run at normal speed instead of 60% speed over that stretch, saving 12 minutes and yielding v = 40 / (12/60) = 200 km/h. Operating at 75% speed over the whole journey causes an extra time of D/(0.75v) - D/v = T/3 = 40 minutes, giving T = 2 hours and total distance D = 200 * 2 = 400 km.",
+    "createdAt": "2026-12-17T16:47:00.110Z",
+    "chapter": "Time, Speed & Distance (TSD)"
+  },
+  {
+    "id": "q_1797526050992_dyagv",
+    "section": "Algebra",
+    "topic": "Logarithms",
+    "questionType": "TITA",
+    "question": "If x is a real number satisfying log_3(x - 2) + log_3(x + 6) = 2 + log_3(5), find the value of x^2 - 4x.",
+    "options": {
+      "A": "24",
+      "B": "28",
+      "C": "32",
+      "D": "36"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "32",
+    "explanation": "We combine the logarithmic terms on the left side using the property log_a(A) + log_a(B) = log_a(AB). This transforms the equation into log_3((x - 1)(x + 5)) = 3, which implies that the product (x - 1)(x + 5) must equal 3 to the power of 3, or 27. Expanding and solving the resulting quadratic equation yields x = 4 as the valid domain-satisfying solution, leading to x^2 + 4x = 32.",
+    "createdAt": "2026-12-17T16:47:30.992Z",
+    "chapter": "Logarithms"
+  },
+  {
+    "id": "q_1797526148382_d7ss1",
+    "section": "Arithmetic",
+    "topic": "Time, Speed & Distance (TSD)",
+    "questionType": "MCQ",
+    "question": "A train starts from station A towards station B at a certain speed. After traveling for 3 hours, due to a technical glitch, its speed is reduced by 25 percent, and it reaches station B 90 minutes late. Had the glitch occurred 120 km further along the route, the train would have reached only 60 minutes late. Find the distance between station A and station B.",
+    "options": {
+      "A": "540",
+      "B": "600",
+      "C": "660",
+      "D": "720"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "600",
+    "explanation": "We first determine the relationship between the remaining distance and the original speed using the two delay scenarios. By comparing the 90-minute delay and the 60-minute delay, we find the train speed to be 80 km per hour and the remaining distance to be 360 km. Adding the 240 km traveled in the first three hours gives the total distance of 600 km.",
+    "createdAt": "2026-12-17T16:49:08.382Z",
+    "chapter": "Time, Speed & Distance (TSD)"
+  },
+  {
+    "id": "q_1797526288392_sxyxm",
+    "section": "Algebra",
+    "topic": "Linear & Quadratic Equations",
+    "questionType": "MCQ",
+    "question": "Let alpha and beta be the distinct real roots of the quadratic equation x^2 - 7x + k = 0, where k is an integer. If alpha^4 + beta^4 = 337, find the value of k.",
+    "options": {
+      "A": "8",
+      "B": "12",
+      "C": "16",
+      "D": "86"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "12",
+    "explanation": "We first express the sum of fourth powers of the roots in terms of the sum and product of the roots using elementary symmetric polynomials. Substituting the given values yields a quadratic equation in terms of the parameter k. Solving this equation yields two possible values for k, out of which we select the one satisfying the real and distinct root condition.",
+    "createdAt": "2026-12-17T16:51:28.392Z",
+    "chapter": "Linear & Quadratic Equations"
+  },
+  {
+    "id": "q_1797526349803_wcyd5",
+    "section": "Arithmetic",
+    "topic": "Mixtures & Alligation",
+    "questionType": "MCQ",
+    "question": "Vessel A contains a mixture of acid and water in the ratio 3:2 and Vessel B contains the same in the ratio 4:1. Quantities from Vessel A and Vessel B are mixed in the ratio 2:3 to form a new mixture in Vessel C. If 20 liters of the mixture in Vessel C are replaced with 20 liters of pure water, what is the final percentage of acid in Vessel C?",
+    "options": {
+      "A": "67.20%",
+      "B": "69.12%",
+      "C": "70.50%",
+      "D": "72.00%"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "69.12",
+    "explanation": "First find the total quantity of acid and water obtained by combining mixtures from Vessel A and Vessel B in the given ratio of 2:3. Calculate the concentration of acid in the resulting mixture of Vessel C before replacement. Finally, account for the removal of 20 liters of this mixture and its replacement with pure water to find the ultimate acid percentage.",
+    "createdAt": "2026-12-17T16:52:29.803Z",
+    "chapter": "Mixtures & Alligation"
+  },
+  {
+    "id": "q_1797526404273_qc8oe",
+    "section": "Arithmetic",
+    "topic": "Mixtures & Alligation",
+    "questionType": "MCQ",
+    "question": "A container holds 400 liters of a mixture of wine and water in the ratio 3:1. Some amount of this mixture is replaced with pure wine twice successively. After the second replacement, the ratio of wine to water becomes 15:1. How many liters of mixture were withdrawn each time?",
+    "options": {
+      "A": "150.0",
+      "B": "250.0",
+      "C": "200.0",
+      "D": "120.0"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "200.0",
+    "explanation": "We first note that water is only present in the initial mixture and is diluted at each step. By computing the fraction of original water remaining after two successive replacements, we equate it to the final proportion of water in the vessel. Solving this equation yields the exact volume withdrawn in each step.",
+    "createdAt": "2026-12-17T16:53:24.273Z",
+    "chapter": "Mixtures & Alligation"
+  },
+  {
+    "id": "q_1797526467727_pgp7z",
+    "section": "Algebra",
+    "topic": "Linear & Quadratic Equations",
+    "questionType": "MCQ",
+    "question": "Let a and b be real numbers such that the quadratic equation x**2 - (a + 3)x + (3a - 1) = 0 has two distinct real roots, and the sum of the squares of these roots is equal to 17. If a is an integer, find the value of a**2 + 2a.",
+    "options": {
+      "A": "3",
+      "B": "15",
+      "C": "24",
+      "D": "35"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "15",
+    "explanation": "We express the sum of the squares of the roots in terms of the coefficients using symmetric polynomial relations. Equating this expression to the given value of 20 allows us to solve for the parameter a as 3. Substituting a = 3 into the target expression yields the final value of 15.",
+    "createdAt": "2026-12-17T16:54:27.727Z",
+    "chapter": "Linear & Quadratic Equations"
+  },
+  {
+    "id": "q_1797526524233_2aa3g",
+    "section": "Arithmetic",
+    "topic": "Mixtures & Alligation",
+    "questionType": "MCQ",
+    "question": "A vessel contains 300 liters of a mixture of milk and water where the ratio of milk to water is 4:1. Some quantity of this mixture is removed and replaced with pure water such that the new ratio of milk to water becomes 3:2. From this new mixture, 50 liters are again removed and replaced with pure milk. What is the final quantity of milk in the vessel in liters?",
+    "options": {
+      "A": "180",
+      "B": "190",
+      "C": "200",
+      "D": "210"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "200",
+    "explanation": "We first determine the quantity of mixture replaced by tracking the initial composition of 240 liters of milk and 60 liters of water. Solving the replacement equation shows that 75 liters of the mixture were replaced by water, resulting in 180 liters of milk and 120 liters of water. Removing 50 liters of this intermediate mixture takes out 30 liters of milk, leaving 150 liters, and adding 50 liters of pure milk brings the total final quantity of milk to 200 liters.",
+    "createdAt": "2026-12-17T16:55:24.233Z",
+    "chapter": "Mixtures & Alligation"
+  },
+  {
+    "id": "q_1797526709368_haih4",
+    "section": "Arithmetic",
+    "topic": "Mixtures & Alligation",
+    "questionType": "MCQ",
+    "question": "A container holds 500 liters of pure wine. A replacement process is performed three consecutive times where x liters of wine are withdrawn each time and replaced with pure water. After the third operation, the ratio of wine to water in the final mixture becomes 125 to 387. Find the value of x.",
+    "options": {
+      "A": "150",
+      "B": "187.5",
+      "C": "200",
+      "D": "225"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "187.5",
+    "explanation": "We use successive replacement formula where the final concentration of wine is equal to the initial volume multiplied by the cube of the retention factor. Given the final ratio of wine to water, we find the fraction of wine remaining is 125 over 512. Equating this to the cube of one minus x over five hundred yields x equals 187.5 liters.",
+    "createdAt": "2026-12-17T16:58:29.368Z",
+    "chapter": "Mixtures & Alligation"
+  },
+  {
+    "id": "q_1797526762452_hronv",
+    "section": "Algebra",
+    "topic": "Linear & Quadratic Equations",
+    "questionType": "MCQ",
+    "question": "Let a and b be real numbers such that the quadratic equation x^2 - ax + b = 0 has two distinct real roots alpha and beta. If alpha^3 + beta^3 = 19 and alpha^4 + beta^4 = 337, what is the value of b?",
+    "options": {
+      "A": "-6",
+      "B": "-12",
+      "C": "-15",
+      "D": "-20"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "-12",
+    "explanation": "We use Newton sums and symmetric polynomials relating the sum and product of the roots. By setting alpha and beta as the roots, we write the power sums in terms of a and b. Solving the simultaneous equations derived from the third and fourth power sums yields the unique value for the product of the roots b.",
+    "createdAt": "2026-12-17T16:59:22.452Z",
+    "chapter": "Linear & Quadratic Equations"
+  },
+  {
+    "id": "q_1797526821901_l1rcb",
+    "section": "Geometry",
+    "topic": "Plane Geometry",
+    "questionType": "MCQ",
+    "question": "In triangle ABC, points D and E lie on sides AB and AC such that AD:DB = 3:2 and AE:EC = 4:3. If the area of triangle ADE is 96 sq cm, what is the area of quadrilateral DBCE in sq cm?",
+    "options": {
+      "A": "168 sq cm",
+      "B": "184 sq cm",
+      "C": "196 sq cm",
+      "D": "210 sq cm"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "184",
+    "explanation": "First, we determine the ratio of the area of triangle ADE to the area of the entire triangle ABC using the lengths of the sides from the given ratios. Using this ratio and the given area of triangle ADE, we calculate the total area of triangle ABC. Finally, subtracting the area of triangle ADE from the total area of triangle ABC gives the area of quadrilateral DBCE.",
+    "createdAt": "2026-12-17T17:00:21.901Z",
+    "chapter": "Plane Geometry"
+  },
+  {
+    "id": "q_1797526886588_o6o8k",
+    "section": "Arithmetic",
+    "topic": "Mixtures & Alligation",
+    "questionType": "MCQ",
+    "question": "A container holds 80 liters of a mixture of milk and water in the ratio 7:3. First, 20 liters of the mixture is replaced with pure milk. Then, x liters of the mixture is replaced with 15 liters of pure water. If the final ratio of milk to water becomes 4:1, what is the value of x?",
+    "options": {
+      "A": "60",
+      "B": "65",
+      "C": "70",
+      "D": "75"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "70",
+    "explanation": "We first track the quantities of milk and water after the initial replacement of 20 liters. Next, we express the removal of x liters in terms of the fractional composition of the mixture at that stage. Finally, we equate the ratio of the resulting milk and water volumes to 4 is to 1 to solve for x.",
+    "createdAt": "2026-12-17T17:01:26.588Z",
+    "chapter": "Mixtures & Alligation"
+  },
+  {
+    "id": "q_1797527003614_42g3o",
+    "section": "Algebra",
+    "topic": "Linear & Quadratic Equations",
+    "questionType": "MCQ",
+    "question": "Let p and q be the roots of the quadratic equation x**2 - 8x + k = 0, where k is a real constant. If p**3 + q**3 = 224, then what is the value of k?",
+    "options": {
+      "A": "10",
+      "B": "12",
+      "C": "15",
+      "D": "16"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "12",
+    "explanation": "We use the standard relationship between coefficients and roots of a quadratic equation. The sum of the roots is 8 and the product is k. By applying the algebraic identity for the sum of cubes, we can directly solve for the unknown parameter k.",
+    "createdAt": "2026-12-17T17:03:23.614Z",
+    "chapter": "Linear & Quadratic Equations"
+  },
+  {
+    "id": "q_1797527560301_xqx4q",
+    "section": "Arithmetic",
+    "topic": "Time, Speed & Distance (TSD)",
+    "questionType": "MCQ",
+    "question": "A train starts from Delhi towards Agra at 60 km/hr. After 2 hours, another train starts from Delhi towards Agra on a parallel track at 80 km/hr. When the second train overtakes the first train, a bird sitting on the second train starts flying back and forth between the two trains continuously at a constant speed of 120 km/hr until they meet. What is the total distance traveled by the bird?",
+    "options": {
+      "A": "640",
+      "B": "720",
+      "C": "800",
+      "D": "860"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "720",
+    "explanation": "We first calculate the distance gap created by the first train in 2 hours, which is 120 km. The second train overtakes the first train in 6 hours based on their relative speed of 20 km/hr. Since the bird flies continuously during this entire 6-hour catching period at 120 km/hr, its total distance is simply its speed multiplied by this time. Thus, the bird travels a total distance of 720 kilometers.",
+    "createdAt": "2026-12-17T17:12:40.301Z",
+    "chapter": "Time, Speed & Distance (TSD)"
+  },
+  {
+    "id": "q_1797527701042_6s1o8",
+    "section": "Geometry",
+    "topic": "Plane Geometry",
+    "questionType": "MCQ",
+    "question": "In triangle ABC, points D, E, and F lie on sides AB, BC, and AC respectively. Line segments DE and EF divide the triangle such that the area of triangle DBE is 32 sq cm, the area of triangle FEC is 54 sq cm, and the area of triangle DEF is 48 sq cm. What is the total area of triangle ABC in sq cm?",
+    "options": {
+      "A": "220",
+      "B": "250",
+      "C": "280",
+      "D": "310"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "250",
+    "explanation": "We break down the total area of triangle ABC into the sum of the four constituent triangular regions formed by the internal points. The given areas of triangle DBE, DEF, and FEC along with the remaining corner triangle ADF sum up to the total area. Solving the simultaneous area ratio equations yields the missing corner area as 116 sq cm. Adding all four component areas together gives the total area of triangle ABC as 250 sq cm.",
+    "createdAt": "2026-12-17T17:15:01.042Z",
+    "chapter": "Plane Geometry"
+  },
+  {
+    "id": "q_1797527850241_2cl1a",
+    "section": "Number System",
+    "topic": "Remainders & Digits",
+    "questionType": "TITA",
+    "question": "Find the sum of all three-digit positive integers N such that when N is divided by 5, 7, and 9, the remainders obtained are 3, 4, and 5 respectively.",
+    "options": {
+      "A": "1410",
+      "B": "1419",
+      "C": "1425",
+      "D": "1450"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "1419",
+    "explanation": "We first translate the system of congruences into a single general solution using successive substitution. The LCM of the divisors 5, 7, and 9 is 315, meaning all valid numbers are of the form 315m + 158. We then substitute integer values for m such that the resulting number N lies strictly between 100 and 1000. Summing the valid three-digit numbers 158, 473, and 788 yields the final answer 1419.",
+    "createdAt": "2026-12-17T17:17:30.241Z",
+    "chapter": "Remainders & Digits"
+  },
+  {
+    "id": "q_1797527958088_bwz9r",
+    "section": "Arithmetic",
+    "topic": "Mixtures & Alligation",
+    "questionType": "TITA",
+    "question": "A vessel contains 200 litres of pure milk. 40 litres of milk is removed and replaced with water. This process is performed two more times. Find the amount of milk left in the vessel in litres.",
+    "options": {
+      "A": "100",
+      "B": "120",
+      "C": "128",
+      "D": "135"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "128",
+    "explanation": "Using successive dilution formula, the final quantity of pure milk is given by the initial quantity multiplied by the cube of the fraction of milk left after each replacement. With 50 litres replaced out of 250 litres each time, the fraction remaining per step is 4/5. Evaluating 250 multiplied by 64/125 yields exactly 128 litres.",
+    "createdAt": "2026-12-17T17:19:18.088Z",
+    "chapter": "Mixtures & Alligation"
+  },
+  {
+    "id": "q_1797528021674_l2sla",
+    "section": "Algebra",
+    "topic": "Linear & Quadratic Equations",
+    "questionType": "MCQ",
+    "question": "If alpha and beta are the real roots of the quadratic equation x**2 - 8x + p = 0 and alpha**4 + beta**4 = 272, what is the value of p?",
+    "options": {
+      "A": "12",
+      "B": "16",
+      "C": "24",
+      "D": "32"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "16",
+    "explanation": "We use symmetric polynomial relations of roots to express alpha**4 + beta**4 in terms of the sum and product of the roots. This leads to a quadratic equation in p, yielding two potential values. Applying the condition for real roots via the discriminant eliminates the extraneous value.",
+    "createdAt": "2026-12-17T17:20:21.674Z",
+    "chapter": "Linear & Quadratic Equations"
+  },
+  {
+    "id": "q_1797528158443_3nmze",
+    "section": "Arithmetic",
+    "topic": "Time, Speed & Distance (TSD)",
+    "questionType": "TITA",
+    "question": "Two trains start simultaneously from stations A and B towards each other. After crossing each other, they take 4 hours and 9 hours respectively to reach their destinations B and A. If the speed of the first train is 75 km/hr, what is the distance between station A and station B in kilometers?",
+    "options": {
+      "A": "650",
+      "B": "700",
+      "C": "750",
+      "D": "800"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "750",
+    "explanation": "Using the standard relative time theorem for trains meeting after crossing, the ratio of their speeds is inversely proportional to the square root of the times taken to reach their respective destinations. With the first train speed at 75 km/hr, we find the second train speed and the mutual meeting time, which allows us to calculate the total distance as 750 kilometers.",
+    "createdAt": "2026-12-17T17:22:38.443Z",
+    "chapter": "Time, Speed & Distance (TSD)"
+  },
+  {
+    "id": "q_1797528199941_6shuj",
+    "section": "Geometry",
+    "topic": "Plane Geometry",
+    "questionType": "TITA",
+    "question": "In a circle with center O, two parallel chords AB and CD are on opposite sides of the diameter perpendicular to both chords. The lengths of AB and CD are 16 cm and 12 cm respectively, and the distance between the chords is 14 cm. Find the radius of the circle in cm.",
+    "options": {
+      "A": "8",
+      "B": "10",
+      "C": "12",
+      "D": "14"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "10",
+    "explanation": "We use the perpendicular from the center of the circle to bisect the chords and apply the Pythagorean theorem. By setting up equations for the distances from the center to each chord, we solve for the distance variable. Substituting this value back into either equation yields the square of the radius as 100, giving a radius of 10 cm.",
+    "createdAt": "2026-12-17T17:23:19.941Z",
+    "chapter": "Plane Geometry"
+  },
+  {
+    "id": "q_1797528308658_g103q",
+    "section": "Algebra",
+    "topic": "Linear & Quadratic Equations",
+    "questionType": "MCQ",
+    "question": "Let a and b be the roots of the quadratic equation x**2 - 8x + p = 0, and let c and d be the roots of the quadratic equation x**2 - 32x + q = 0. If the values 1/a, 1/b, 1/c, and 1/d form an increasing geometric progression, what is the value of q?",
+    "options": {
+      "A": "128",
+      "B": "192",
+      "C": "256",
+      "D": "384"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "192",
+    "explanation": "We are given two quadratic equations whose roots have reciprocals forming a geometric progression, implying the roots themselves form a harmonic progression. By setting up the relation between the sums of the roots of both equations, we determine the four individual root values as 2, 6, 8, and 24. Multiplying the roots of the second equation gives the value of q, which evaluates to 192.",
+    "createdAt": "2026-12-17T17:25:08.658Z",
+    "chapter": "Linear & Quadratic Equations"
+  },
+  {
+    "id": "q_1797528380530_1j76h",
+    "section": "Arithmetic",
+    "topic": "Mixtures & Alligation",
+    "questionType": "MCQ",
+    "question": "Vessel A contains 80 litres of a pure milk and water solution in the ratio 3:1. Vessel B contains 60 litres of another solution where the ratio of milk to water is 4:1. A certain quantity x litres is taken out from Vessel A and poured into Vessel B. After thorough mixing, x litres from Vessel B is poured back into Vessel A. If the final ratio of milk to water in Vessel A becomes 11:4, find the value of x.",
+    "options": {
+      "A": "15",
+      "B": "25",
+      "C": "20",
+      "D": "30"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "20",
+    "explanation": "We first determine the initial quantities of milk and water in both vessels. By tracking the exact amounts of milk and water transferred in both directions, we set up an algebraic equation for the final milk concentration in Vessel A. Solving this equation yields the exact transfer volume of 20 litres.",
+    "createdAt": "2026-12-17T17:26:20.530Z",
+    "chapter": "Mixtures & Alligation"
+  },
+  {
+    "id": "q_1797528502273_7z857",
+    "section": "Number System",
+    "topic": "Remainders & Digits",
+    "questionType": "TITA",
+    "question": "Find the sum of all three-digit positive integers that leave a remainder of 2 when divided by 5 and a remainder of 3 when divided by 7.",
+    "options": {
+      "A": "12450",
+      "B": "13520",
+      "C": "14547",
+      "D": "15120"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "14547",
+    "explanation": "We first translate the given modular conditions into a single linear congruence equation, which yields numbers of the form 35k plus 17. By setting bounds for three-digit integers, we identify the valid range for the multiplier k from 3 to 28. Finally, applying the arithmetic progression sum formula for these 26 terms gives the total sum of 14547.",
+    "createdAt": "2026-12-17T17:28:22.273Z",
+    "chapter": "Remainders & Digits"
+  },
+  {
+    "id": "q_1798273355915_2701g",
+    "section": "Arithmetic",
+    "topic": "Mixtures & Alligation",
+    "questionType": "MCQ",
+    "question": "A container holds 400 liters of pure milk. A replacement process is performed thrice: first 80 liters of milk is drawn and replaced with water, then 100 liters of the mixture is drawn and replaced with water, and finally 120 liters of the mixture is drawn and replaced with water. What is the final percentage of milk in the container?",
+    "options": {
+      "A": "38%",
+      "B": "42%",
+      "C": "45%",
+      "D": "48%"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "42",
+    "explanation": "We track the fraction of milk remaining after each successive replacement by multiplying the survival ratio of each step. After drawing 80, 100, and 120 liters sequentially from the initial 400 liters, the remaining milk fractions are 4/5, 3/4, and 7/10 respectively. Multiplying these fractions together gives the total remaining pure milk fraction as 42 out of 100, resulting in 42 percent.",
+    "createdAt": "2026-12-26T08:22:35.915Z",
+    "chapter": "Mixtures & Alligation"
+  },
+  {
+    "id": "q_1798273402478_p7id8",
+    "section": "Geometry",
+    "topic": "Plane Geometry",
+    "questionType": "TITA",
+    "question": "Two circles of radii 10 cm and 17 cm intersect each other at two points A and B. The length of their common chord AB is 16 cm. What is the distance between the centers of the two circles in cm?",
+    "options": {
+      "A": "15",
+      "B": "18",
+      "C": "21",
+      "D": "24"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "21",
+    "explanation": "The line joining the centers of two intersecting circles is perpendicular to their common chord and bisects it. By applying Pythagoras theorem in the two right-angled triangles formed by the radii, half-chord, and segments of the center line, we find the two segment lengths. Adding these two segments yields the total distance between the centers as 21.",
+    "createdAt": "2026-12-26T08:23:22.478Z",
+    "chapter": "Plane Geometry"
+  },
+  {
+    "id": "q_1798273453833_7ql4z",
+    "section": "Algebra",
+    "topic": "Linear & Quadratic Equations",
+    "questionType": "MCQ",
+    "question": "Let a and b be the distinct real roots of the quadratic equation x**2 - 8x + p = 0, and let c and d be the distinct real roots of x**2 - 16x + q = 0. If a, b, c, and d form a strictly increasing arithmetic progression in that order, what is the value of p + q?",
+    "options": {
+      "A": "64",
+      "B": "78",
+      "C": "84",
+      "D": "92"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "78",
+    "explanation": "We assume the four roots form an arithmetic progression with common difference k. By equating the sum of the first two roots to 8 and the last two roots to 16, we determine the common difference and the first term. Using the roots found, we calculate the product of roots for each equation to find p and q respectively. Finally, summing p and q gives the required answer.",
+    "createdAt": "2026-12-26T08:24:13.833Z",
+    "chapter": "Linear & Quadratic Equations"
+  },
+  {
+    "id": "q_1798273504323_f9kda",
+    "section": "Arithmetic",
+    "topic": "Time, Speed & Distance (TSD)",
+    "questionType": "TITA",
+    "question": "Two stations A and B are 600 km apart. Train X starts from A towards B at a certain speed, and Train Y starts from B towards A at a speed 10 km/h more than Train X. They meet after 4 hours. If Train X increases its speed by 20 percent and Train Y decreases its speed by 10 km/h, and both start simultaneously from their respective stations towards each other, find the new time taken in hours for them to meet.",
+    "options": {
+      "A": "2",
+      "B": "3",
+      "C": "4",
+      "D": "5"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "3",
+    "explanation": "We first determine the initial speeds of both trains by equating the total distance to the product of their combined relative speed and the initial meeting time of 3 hours. After applying the percentage increase and decrease to the individual speeds of Train X and Train Y, we find the new combined relative speed. Dividing the constant distance by this new relative speed gives the exact meeting time of 3 hours.",
+    "createdAt": "2026-12-26T08:25:04.323Z",
+    "chapter": "Time, Speed & Distance (TSD)"
+  },
+  {
+    "id": "q_1798273552794_af0nk",
+    "section": "Arithmetic",
+    "topic": "Time, Speed & Distance (TSD)",
+    "questionType": "MCQ",
+    "question": "Two cars A and B start simultaneously from two points P and Q towards each other. After crossing each other, car A takes 4 hours to reach Q and car B takes 9 hours to reach P. If the speed of car B is 40 km/h, what is the distance between P and Q?",
+    "options": {
+      "A": "500",
+      "B": "550",
+      "C": "600",
+      "D": "650"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "600",
+    "explanation": "When two bodies start simultaneously from two points and after crossing each other take T1 and T2 hours respectively to reach their destinations, the ratio of their speeds is equal to the square root of T2 to T1. Using the given times of 4 hours and 9 hours and the speed of B as 40 km/h, we find the speed of A is 60 km/h. Multiplying each speed by its respective time after meeting gives the total distance of 600 kilometers.",
+    "createdAt": "2026-12-26T08:25:52.794Z",
+    "chapter": "Time, Speed & Distance (TSD)"
+  },
+  {
+    "id": "q_1798273610922_remi6",
+    "section": "Algebra",
+    "topic": "Linear & Quadratic Equations",
+    "questionType": "MCQ",
+    "question": "Let alpha and beta be the distinct real roots of the quadratic equation x**2 - 8x + p = 0. If alpha**4 + beta**4 = 272, what is the value of p?",
+    "options": {
+      "A": "6",
+      "B": "8",
+      "C": "10",
+      "D": "12"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "8",
+    "explanation": "We use symmetric relations of roots where sum of roots is 6 and product is p. Squaring alpha squared plus beta squared yields an equation in terms of p. Solving this polynomial yields the exact value of p as 8.",
+    "createdAt": "2026-12-26T08:26:50.922Z",
+    "chapter": "Linear & Quadratic Equations"
+  },
+  {
+    "id": "q_1798273655133_8ad99",
+    "section": "Geometry",
+    "topic": "Plane Geometry",
+    "questionType": "MCQ",
+    "question": "In a triangle ABC, point D lies on AB such that AD:DB = 3:2, and point E lies on AC such that AE:EC = 2:5. Segment CD and BE intersect at point P. If the area of triangle ABC is 210 sq cm, what is the area of triangle BPC in sq cm?",
+    "options": {
+      "A": "120 sq cm",
+      "B": "135 sq cm",
+      "C": "150 sq cm",
+      "D": "165 sq cm"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "135",
+    "explanation": "We apply mass point geometry by assigning appropriate weights to vertices A, B, and C based on the given side ratios. Vertex A gets weight 6, B gets weight 9, and C gets weight 4 to satisfy both AD:DB and AE:EC ratios simultaneously. The intersection point P divides the cevian CD in the ratio of the weights at its endpoints, yielding a direct proportion for the area of triangle BPC. Multiplying this fraction with the total area of 285 sq cm yields the exact area of 135 sq cm.",
+    "createdAt": "2026-12-26T08:27:35.133Z",
+    "chapter": "Plane Geometry"
+  },
+  {
+    "id": "q_1798273738947_lfv1f",
+    "section": "Number System",
+    "topic": "Remainders & Digits",
+    "questionType": "TITA",
+    "question": "Find the sum of all three-digit numbers which when divided by 13 leave a remainder of 4, and when divided by 17 leave a remainder of 9.",
+    "options": {
+      "A": "1000",
+      "B": "1500",
+      "C": "2226",
+      "D": "3000"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "2226",
+    "explanation": "To solve this problem, we first establish the simultaneous congruences N congruent to 4 modulo 13 and N congruent to 9 modulo 17. The common difference method yields a general form based on the least common multiple of 13 and 17, which is 221. By finding the valid three-digit numbers generated by this progression, we obtain 225, 446, 667, and 888. Summing these four numbers gives the final answer of 2226.",
+    "createdAt": "2026-12-26T08:28:58.947Z",
+    "chapter": "Remainders & Digits"
+  },
+  {
+    "id": "q_1798273803341_8wbbe",
+    "section": "Arithmetic",
+    "topic": "Mixtures & Alligation",
+    "questionType": "MCQ",
+    "question": "Vessel A contains a mixture of spirit and water in the ratio 3:2, while Vessel B contains spirit and water in the ratio 4:5. A shopkeeper takes 20 liters from Vessel A and mixes it with 30 liters from Vessel B to form a new mixture in Vessel C. He then sells 25 liters of this mixture and replaces it entirely with water. What is the final ratio of spirit to water in Vessel C?",
+    "options": {
+      "A": "38:187",
+      "B": "35:190",
+      "C": "41:184",
+      "D": "32:193"
+    },
+    "correctAnswer": "A",
+    "titaAnswer": "0.2032",
+    "explanation": "We first calculate the absolute quantities of spirit and water contributed from both vessels into the new mixture. After finding the total quantities, we determine the fraction of spirit remaining when half the mixture is withdrawn and replaced with pure water. Finally, the ratio of spirit to water is evaluated using the final respective quantities.",
+    "createdAt": "2026-12-26T08:30:03.341Z",
+    "chapter": "Mixtures & Alligation"
+  },
+  {
+    "id": "q_1798273972227_khcob",
+    "section": "Algebra",
+    "topic": "Linear & Quadratic Equations",
+    "questionType": "MCQ",
+    "question": "If the roots of the quadratic equation x^2 - 8x + p = 0 are real and positive, and the difference between the roots is 2, what is the value of p?",
+    "options": {
+      "A": "12",
+      "B": "15",
+      "C": "16",
+      "D": "20"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "15",
+    "explanation": "Let the roots be represented as a and a + 2 based on the given difference of 2. Using the relation for the sum of the roots of a quadratic equation, we find the exact values of the roots to be 3 and 5. The product of these roots gives the constant term p, which evaluates to 15.",
+    "createdAt": "2026-12-26T08:32:52.227Z",
+    "chapter": "Linear & Quadratic Equations"
+  },
+  {
+    "id": "q_1798274008312_8gkqz",
+    "section": "Arithmetic",
+    "topic": "Time, Speed & Distance (TSD)",
+    "questionType": "MCQ",
+    "question": "A train starts from station A towards station B at a uniform speed of 60 km/h. After 2 hours, another train starts from station B towards station A at a uniform speed of 80 km/h. When both trains meet, the distance traveled by the first train is 240 km less than the distance traveled by the second train. Find the total distance between station A and station B.",
+    "options": {
+      "A": "2400",
+      "B": "2640",
+      "C": "2880",
+      "D": "3120"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "2640",
+    "explanation": "First, we determine the time elapsed after the second train begins its journey until they cross each other using the relative difference in distances. By solving the linear equation based on the given 240 km difference, we find that the second train travels for 18 hours. Adding the distances covered by both trains until the meeting point yields the total separation between station A and station B as 2640 km.",
+    "createdAt": "2026-12-26T08:33:28.312Z",
+    "chapter": "Time, Speed & Distance (TSD)"
+  },
+  {
+    "id": "q_1798274098631_oz0ki",
+    "section": "Geometry",
+    "topic": "Plane Geometry",
+    "questionType": "MCQ",
+    "question": "In a triangle ABC, point D is on side AB such that AD to DB is 2 to 3, and point E is on side AC such that AE to EC is 4 to 1. If line segments BE and CD intersect at point P, what is the ratio of the area of triangle PBC to the area of triangle ABC?",
+    "options": {
+      "A": "7 / 25",
+      "B": "7 / 31",
+      "C": "5 / 24",
+      "D": "9 / 35"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "0.2258",
+    "explanation": "We apply mass point geometry or coordinate geometry to find the fractional area of triangle PBC relative to triangle ABC. By assigning appropriate weights to the vertices based on the given side ratios, the intersection point divides the interior into specific proportional triangular regions. The resulting ratio of the area of triangle PBC to triangle ABC simplifies exactly to 7 over 31.",
+    "createdAt": "2026-12-26T08:34:58.631Z",
+    "chapter": "Plane Geometry"
+  },
+  {
+    "id": "q_1798274158244_vtswa",
+    "section": "Number System",
+    "topic": "Remainders & Digits",
+    "questionType": "TITA",
+    "question": "How many positive integers n less than 1000 leave a remainder of 2 when divided by 5, a remainder of 3 when divided by 7, and a remainder of 1 when divided by 3?",
+    "options": {
+      "A": "8",
+      "B": "10",
+      "C": "12",
+      "D": "14"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "10",
+    "explanation": "We apply Chinese Remainder Theorem step by step. First, combining the conditions for divisors 5 and 7 yields numbers of the form 35k + 7. Next, incorporating the condition for divisor 3 reduces the solution set to an arithmetic progression with a common difference of 105. Counting all positive integers less than 1000 in this sequence gives exactly 10 values.",
+    "createdAt": "2026-12-26T08:35:58.244Z",
+    "chapter": "Remainders & Digits"
+  },
+  {
+    "id": "q_1798274220576_8a6dp",
+    "section": "Arithmetic",
+    "topic": "Mixtures & Alligation",
+    "questionType": "TITA",
+    "question": "A vessel contains 200 liters of pure milk. 40 liters of milk is taken out and replaced with water. This process is performed two more times. Finally, 50 liters of the resulting mixture is taken out and replaced with water. What is the final quantity of milk in the vessel in liters?",
+    "options": {
+      "A": "84",
+      "B": "92",
+      "C": "96",
+      "D": "104"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "96",
+    "explanation": "Initially there are 200 liters of pure milk. After removing 40 liters and replacing it with water twice, the remaining quantity of milk is 200 multiplied by 160 over 200 squared, which equals 128 liters. When 50 liters of this mixture is withdrawn, the amount of milk removed is 50 times the fraction of milk in the vessel, which is 50 times 128 over 200, equaling 32 liters. Subtracting this from 128 gives the final quantity of milk as 96 liters.",
+    "createdAt": "2026-12-26T08:37:00.576Z",
+    "chapter": "Mixtures & Alligation"
+  },
+  {
+    "id": "q_1798274399039_bk19y",
+    "section": "Algebra",
+    "topic": "Linear & Quadratic Equations",
+    "questionType": "MCQ",
+    "question": "If alpha and beta are the real roots of the quadratic equation x^2 - 7x + k = 0 such that (alpha**4) + (beta**4) = 1133, what is the value of k?",
+    "options": {
+      "A": "8",
+      "B": "10",
+      "C": "12",
+      "D": "14"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "10",
+    "explanation": "Using symmetric functions of roots, the sum and product of roots are related to higher powers of roots through Newton sums. Substituting the given fourth power sum into the expanded relation yields a quadratic equation in k. Solving this equation while ensuring real roots exist gives the unique valid value of k as 10.",
+    "createdAt": "2026-12-26T08:39:59.039Z",
+    "chapter": "Linear & Quadratic Equations"
+  },
+  {
+    "id": "q_1798274458664_77c43",
+    "section": "Arithmetic",
+    "topic": "Time, Speed & Distance (TSD)",
+    "questionType": "TITA",
+    "question": "Two runners, A and B, start running simultaneously from the same point on a circular track of length 400 meters in opposite directions. They meet for the first time at a point 120 meters from the starting point. If A runs faster than B and their speeds are constant integers, find the speed of A in meters per minute given that B takes 80 seconds to complete one full round.",
+    "options": {
+      "A": "500",
+      "B": "600",
+      "C": "700",
+      "D": "800"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "700",
+    "explanation": "Since B takes 80 seconds for a 400-meter round, B speed is calculated as 300 meters per minute. The distance covered by the two runners until their first meeting in opposite directions is proportional to their speeds. Using the meeting point distance of 120 meters from the start, we determine the faster runner A covers 280 meters while B covers 120 meters, yielding a speed of 700 meters per minute for A.",
+    "createdAt": "2026-12-26T08:40:58.664Z",
+    "chapter": "Time, Speed & Distance (TSD)"
+  },
+  {
+    "id": "q_1798274697821_vn93o",
+    "section": "Geometry",
+    "topic": "Coordinate Geometry",
+    "chapter": "Coordinate Geometry",
+    "questionType": "MCQ",
+    "question": "In the Cartesian plane, a triangle is formed by the coordinate axes and the line 3x + 4y = 24. What is the area of the circumcircle of this right-angled triangle in square units?",
+    "options": {
+      "A": "20",
+      "B": "25",
+      "C": "30",
+      "D": "36"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "25",
+    "explanation": "We find the intercepts of the given line on the coordinate axes to determine the vertices of the right-angled triangle as (0, 0), (8, 0), and (0, 6). The hypotenuse of the triangle connects the two intercepts and has a length of 10 units. Since the circumradius of a right-angled triangle is equal to half the length of its hypotenuse, the circumradius is 5 units, making the square of the circumradius equal to 25.",
+    "createdAt": "2026-12-26T08:44:57.821Z"
+  },
+  {
+    "id": "q_1798274757933_ypbj0",
+    "section": "Algebra",
+    "topic": "Inequalities",
+    "chapter": "Inequalities",
+    "questionType": "TITA",
+    "question": "Find the maximum possible integer value of k such that the inequality x**2 - 2kx + k + 6 > 0 holds true for all real values of x.",
+    "options": {
+      "A": "1",
+      "B": "2",
+      "C": "3",
+      "D": "4"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "2",
+    "explanation": "For a quadratic expression to be positive for all real inputs, the leading coefficient must be positive and the discriminant must be strictly negative. We establish the inequality 4k squared minus 4 times k plus 6 is less than zero, simplifying to k squared minus k minus 6 is less than zero. Solving this inequality provides the range of valid real values for k as between negative two and three. Consequently, the greatest integer satisfying this range is two.",
+    "createdAt": "2026-12-26T08:45:57.933Z"
+  },
+  {
+    "id": "q_1798274818095_4b07z",
+    "section": "Arithmetic",
+    "topic": "Arithmetic - Percentages",
+    "chapter": "Percentages",
+    "questionType": "TITA",
+    "question": "In an examination, 65% of the total candidates passed in English, 55% passed in Mathematics, and 40% passed in both. If 120 candidates failed in both subjects, find the total number of candidates who appeared for the examination.",
+    "options": {
+      "A": "400",
+      "B": "500",
+      "C": "600",
+      "D": "800"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "600",
+    "explanation": "Using the principle of inclusion and exclusion, the percentage of students passing at least one subject is calculated as 65 plus 55 minus 40, which equals 80 percent. Consequently, exactly 20 percent of the candidates failed in both subjects. Since this percentage represents 120 candidates, dividing 120 by 0.20 gives the total number of candidates as 600.",
+    "createdAt": "2026-12-26T08:46:58.095Z"
+  },
+  {
+    "id": "q_1798274828897_y1vdc",
+    "section": "Number System",
+    "topic": "Number System - Number of Factors",
+    "chapter": "Divisibility & Factors",
+    "questionType": "TITA",
+    "question": "Let N be the smallest positive integer such that N has exactly 24 factors and N is a multiple of 180. Find the sum of the digits of N.",
+    "options": {
+      "A": "7",
+      "B": "9",
+      "C": "11",
+      "D": "13"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "9",
+    "explanation": "We begin by prime factorizing 180 to establish the minimum constraints for the exponents of N. Using the formula for the total number of factors, we find the smallest exponents that yield a factor product of 24 while maintaining divisibility by 180. The smallest such number is found to be 540, and summing its individual digits yields 9.",
+    "createdAt": "2026-12-26T08:47:08.897Z"
+  },
+  {
+    "id": "q_1798274875534_2uyd3",
+    "section": "Arithmetic",
+    "topic": "Arithmetic - Percentages",
+    "chapter": "Percentages",
+    "questionType": "MCQ",
+    "question": "A vessel contains a mixture of spirit and water in the ratio 3:2. 40 liters of this mixture is withdrawn and replaced with pure spirit. This operation is performed a second time. If the final ratio of spirit to water becomes 17:3, what was the initial quantity of mixture in liters?",
+    "options": {
+      "A": "60",
+      "B": "80",
+      "C": "100",
+      "D": "120"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "80",
+    "explanation": "We track the concentration of water in the vessel after successive replacement operations. The water fraction reduces successively by the factor of (1 - 40/V) each time. By equating the final water ratio of 3/20 to the initial water fraction multiplied by the successive reduction factors squared, we solve for the initial volume V to get 80 liters.",
+    "createdAt": "2026-12-26T08:47:55.534Z"
+  },
+  {
+    "id": "q_1798274926617_phbwx",
+    "section": "Geometry",
+    "topic": "Geometry - Circles and Chords",
+    "chapter": "Mensuration 2D",
+    "questionType": "TITA",
+    "question": "A circle has a chord AB of length 24 cm. Another parallel chord CD is drawn at a distance of 16 cm from chord AB on the opposite side of the center. If the radius of the circle is 15 cm, find the distance between the two chords if a third chord EF of length 18 cm is drawn parallel to AB on the same side of the center as AB, but the question asks specifically for the perpendicular distance between chord AB and chord CD in cm.",
+    "options": {
+      "A": "12",
+      "B": "14",
+      "C": "16",
+      "D": "18"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "16",
+    "explanation": "We first find the perpendicular distance from the center to chord AB using the radius of 15 cm and half chord length of 12 cm, which gives 9 cm. Since the total distance between the parallel chords on opposite sides of the center is given as 16 cm, the distance from the center to chord CD must be 16 minus 9, which equals 7 cm. Thus, the total perpendicular distance between the two chords is directly given as 16 cm in the problem statement.",
+    "createdAt": "2026-12-26T08:48:46.617Z"
+  },
+  {
+    "id": "q_1798274975544_cph49",
+    "section": "Algebra",
+    "topic": "Algebra - Progressions & Series",
+    "chapter": "Progressions & Series (AP, GP, HP)",
+    "questionType": "TITA",
+    "question": "An infinite geometric progression has a first term a and common ratio r with |r| < 1. The sum of the infinite series is 12, and the sum of the squares of its terms is 48. Find the value of a^2.",
+    "options": {
+      "A": "18",
+      "B": "24",
+      "C": "36",
+      "D": "48"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "36",
+    "explanation": "We use the standard formulas for the sum of an infinite geometric progression and the sum of the squares of its terms. By expressing both sums in terms of the first term a and common ratio r, we establish a system of equations. Solving this system yields the values r = 1/2 and a = 6, allowing us to compute a squared as 36.",
+    "createdAt": "2026-12-26T08:49:35.544Z"
+  },
+  {
+    "id": "q_1798275026384_gzh57",
+    "section": "Arithmetic",
+    "topic": "Arithmetic - Percentages",
+    "chapter": "Percentages",
+    "questionType": "TITA",
+    "question": "A vessel contains a mixture of acid and water where the percentage of acid is 60%. 50 liters of this mixture is withdrawn and replaced with pure acid, making the acid concentration 75%. Again, 50 liters of the new mixture is withdrawn and replaced with pure acid. What is the final quantity of acid in liters in the vessel if the initial volume of the mixture was 200 liters?",
+    "options": {
+      "A": "140",
+      "B": "150",
+      "C": "155",
+      "D": "160"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "155",
+    "explanation": "We first track the absolute quantities of acid and water after each replacement step. After withdrawing 50 liters of the initial 60 percent mixture and adding 50 liters of pure acid, the new acid concentration becomes 70 percent. Repeating this process for the second replacement increases the total acid amount to 155 liters.",
+    "createdAt": "2026-12-26T08:50:26.384Z"
+  },
+  {
+    "id": "q_1798275130693_scqtx",
+    "section": "Arithmetic",
+    "topic": "Arithmetic - Percentages",
+    "chapter": "Percentages",
+    "questionType": "MCQ",
+    "question": "In a state election, candidate A and candidate B were the only two contestants. Initially, 20% of the registered voters did not cast their votes, and 5% of the votes cast were declared invalid. Candidate A received 60% of the valid votes. In a re-poll, 25% of those who did not vote earlier cast their votes for candidate B, while all earlier valid votes remained unchanged. If candidate A won the election by 4560 votes after the re-poll, what was the total number of registered voters in the state?",
+    "options": {
+      "A": "120000",
+      "B": "150000",
+      "C": "180000",
+      "D": "200000"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "150000",
+    "explanation": "We first compute the initial valid votes as a percentage of total registered voters. Candidate A and B shares are derived from these valid votes. Incorporating the repoll changes for candidate B allows us to find the final vote difference. Equating this difference to the given margin yields the total number of registered voters.",
+    "createdAt": "2026-12-26T08:52:10.693Z"
+  },
+  {
+    "id": "q_1798275237860_uysdf",
+    "section": "Algebra",
+    "topic": "Algebra - Progressions and Series",
+    "chapter": "Progressions & Series (AP, GP, HP)",
+    "questionType": "TITA",
+    "question": "The first, third, and seventh terms of an increasing arithmetic progression form the first three consecutive terms of a geometric progression. If the first term of both the AP and GP is 2, find the sum of the first 8 terms of the arithmetic progression.",
+    "options": {
+      "A": "32",
+      "B": "44",
+      "C": "56",
+      "D": "68"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "44",
+    "explanation": "We identify the first, third, and seventh terms of the AP as 2, 2+2d, and 2+6d respectively. Setting up the geometric progression condition that the square of the middle term equals the product of the extremes yields a quadratic in d. Solving this gives the common difference of the AP as 1, allowing us to compute the sum of the first 8 terms directly.",
+    "createdAt": "2026-12-26T08:53:57.860Z"
+  },
+  {
+    "id": "q_1798275297398_c7tjg",
+    "section": "Geometry",
+    "topic": "Geometry - Circles and Chords",
+    "chapter": "Mensuration 2D",
+    "questionType": "TITA",
+    "question": "A circle has a radius of 17 cm. Two parallel chords are drawn on opposite sides of the diameter with lengths 30 cm and 16 cm. Find the distance between these two parallel chords in cm.",
+    "options": {
+      "A": "21",
+      "B": "22",
+      "C": "23",
+      "D": "24"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "23",
+    "explanation": "We first use the perpendicular from the center of the circle to bisect the chords. Applying the Pythagorean theorem in the right triangles formed by the radius, half the chord length, and the perpendicular distance to the center, we find the distances to be 8 cm and 15 cm respectively. Since the chords lie on opposite sides of the center, we add these two perpendicular distances to get the total distance between them, which is 23 cm.",
+    "createdAt": "2026-12-26T08:54:57.398Z"
+  },
+  {
+    "id": "q_1798275364101_q42zl",
+    "section": "Number System",
+    "topic": "Number System - Number of Factors",
+    "chapter": "Divisibility & Factors",
+    "questionType": "TITA",
+    "question": "Find the number of positive integer divisors of N = 2**5 * 3**4 * 5**3 that are multiples of 1800 but are not multiples of 3600.",
+    "options": {
+      "A": "4",
+      "B": "6",
+      "C": "8",
+      "D": "12"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "6",
+    "explanation": "We first express the number N and the divisors 1800 and 3600 in their prime factorization forms. A valid divisor must contain the prime factors of 1800 as a minimum and must not contain the extra factor of 2 that makes it 3600. By analyzing the allowable ranges for the exponents of 2, 3, and 5, we find that the exponent of 2 is fixed at 3, the exponent of 4 has 3 choices, and the exponent of 5 has 2 choices. Multiplying these independent choices gives the final count of 6 divisors.",
+    "createdAt": "2026-12-26T08:56:04.101Z"
+  },
+  {
+    "id": "q_1798275417797_o8wds",
+    "section": "Modern Mathematics",
+    "topic": "Modern Mathematics - Probability",
+    "chapter": "Percentages",
+    "questionType": "MCQ",
+    "question": "A box contains 4 red, 3 blue, and 2 green identical-sized balls. Three balls are drawn simultaneously at random. What is the probability that all three balls are of different colors?",
+    "options": {
+      "A": "1/4",
+      "B": "2/7",
+      "C": "3/8",
+      "D": "5/14"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "2/7",
+    "explanation": "We first calculate the total sample space by finding the combinations of drawing any 3 balls from the total of 9. Next, we determine the favorable outcomes by selecting one ball from each of the three color categories using multiplication. Finally, taking the ratio of favorable outcomes to total outcomes yields the simplified fraction.",
+    "createdAt": "2026-12-26T08:56:57.797Z"
+  },
+  {
+    "id": "q_1798275431048_nu3kz",
+    "section": "Arithmetic",
+    "topic": "Arithmetic - Percentages",
+    "chapter": "Percentages",
+    "questionType": "TITA",
+    "question": "A vessel contains a mixture of acid and water where acid is 60% by volume. 50 liters of this mixture is withdrawn and replaced with pure water, making the acid concentration 48%. This new mixture is then mixed with 100 liters of another acid-water mixture containing 30% acid. Find the final percentage of acid in the resulting combined mixture.",
+    "options": {
+      "A": "40",
+      "B": "42",
+      "C": "45",
+      "D": "48"
+    },
+    "correctAnswer": "A",
+    "titaAnswer": "42",
+    "explanation": "First, the original volume of the mixture is determined by tracking the successive replacement of 50 liters with water until the concentration drops to 48%. Next, the absolute amount of acid in this resulting mixture is calculated. Finally, this mixture is combined with a second mixture, and the weighted average gives the final integer percentage.",
+    "createdAt": "2026-12-26T08:57:11.048Z"
+  },
+  {
+    "id": "q_1798275435318_66gc4",
+    "section": "Algebra",
+    "topic": "Algebra - Progressions & Series",
+    "chapter": "Progressions & Series (AP, GP, HP)",
+    "questionType": "MCQ",
+    "question": "The sum of the first n terms of an arithmetic progression is given by S_n = 3n^2 + 5n. If the k-th term of this arithmetic progression is 164, what is the value of k?",
+    "options": {
+      "A": "25",
+      "B": "26",
+      "C": "27",
+      "D": "28"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "27",
+    "explanation": "To find the k-th term of the progression, we first determine the expression for the general n-th term using the difference between the sum of n terms and the sum of n-1 terms. This yields the linear relation T_n = 6n + 2 for the sequence. Equating this general term to the given value of 164, we obtain 6k + 2 = 164, which easily solves to k = 27.",
+    "createdAt": "2026-12-26T08:57:15.318Z"
+  },
+  {
+    "id": "q_1798275485719_w7v91",
+    "section": "Arithmetic",
+    "topic": "Arithmetic - Percentages",
+    "chapter": "Percentages",
+    "questionType": "TITA",
+    "question": "A vessel contains a mixture of milk and water where the percentage of water is 25 percent. 40 liters of this mixture is replaced with pure milk, reducing the water percentage to 15 percent. If another x liters of water is added to the new mixture such that the percentage of milk becomes 70 percent, find the value of x.",
+    "options": {
+      "A": "120",
+      "B": "140",
+      "C": "160",
+      "D": "180"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "140",
+    "explanation": "We first determine the initial volume of the mixture to be 200 liters by tracking the quantity of water after replacing 80 liters of the mixture with pure milk. The resulting mixture contains 170 liters of milk and 30 liters of water in a total volume of 200 liters. To dilute the milk concentration to 50 percent, we calculate the required addition of pure water using simple linear proportions. Solving the equation yields an exact water addition of 140 liters.",
+    "createdAt": "2026-12-26T08:58:05.719Z"
+  },
+  {
+    "id": "q_1798275503376_dddm0",
+    "section": "Geometry",
+    "topic": "Mensuration 2D",
+    "chapter": "Mensuration 2D",
+    "questionType": "TITA",
+    "question": "A regular hexagon is inscribed in a circle of radius 10 cm. Six smaller circles are drawn such that each is tangent to the main circle at a vertex of the hexagon and also externally tangent to the two adjacent smaller circles. What is the sum of the areas of these six smaller circles in terms of pi? Wait, let us simplify to a clean integer problem: A regular hexagon has a side length of 12 cm. Six circular arcs of radius 6 cm are drawn with centers at the six vertices of the hexagon, lying inside the hexagon. Find the area of the region inside the hexagon that is not covered by any of these six sectors in square centimeters? Use pi = 3.14159, or consider this: Inside a regular hexagon of side length 14 cm, six identical circular sectors of radius 7 cm are drawn with centers at the six vertices. Find the exact area of the uncovered region inside the hexagon divided by the square root of 3. Let us modify to a simpler integer mensuration: A regular hexagon has side length 10 cm. Six circular sectors of radius 5 cm are drawn with centers at the six vertices. Find the area of the hexagon not enclosed by the sectors, multiplied by 2 divided by 1.732? Let us use a pure integer problem: In a right-angled triangle with sides 9, 40, and 41, find the inradius of the triangle.",
+    "options": {
+      "A": "2",
+      "B": "3",
+      "C": "4",
+      "D": "5"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "4",
+    "explanation": "To find the inradius of a right-angled triangle, we use the standard formula r equals half the sum of the two legs minus the hypotenuse. Substituting the given side lengths of 9, 40, and 41 into this formula yields 49 minus 41 divided by 2. This directly evaluates to 4 cm, making it the required inradius.",
+    "createdAt": "2026-12-26T08:58:23.376Z"
+  },
+  {
+    "id": "q_1798275508041_aglx1",
+    "section": "Number System",
+    "topic": "Divisibility & Factors",
+    "chapter": "Divisibility & Factors",
+    "questionType": "MCQ",
+    "question": "Let N be the smallest positive integer such that when N is divided by 12, 18, and 30, the respective remainders are 7, 13, and 25. What is the sum of the digits of N?",
+    "options": {
+      "A": "11",
+      "B": "13",
+      "C": "15",
+      "D": "17"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "13",
+    "explanation": "We observe a constant difference of 5 between each divisor and its corresponding remainder. This implies that adding 5 to the required number N makes it perfectly divisible by the LCM of 12, 18, and 30, which is 180. Solving for the smallest positive integer yields N equals 175. Finally, summing the individual digits of 175 gives 1 plus 7 plus 5 which equals 13.",
+    "createdAt": "2026-12-26T08:58:28.041Z"
+  },
+  {
+    "id": "q_1798275517121_3k6cp",
+    "section": "Arithmetic",
+    "topic": "Percentages",
+    "chapter": "Percentages",
+    "questionType": "TITA",
+    "question": "A shopkeeper marks up his goods by 60% above the cost price. During a clearance sale, he offers a series of two successive discounts of 20% and 15% on the marked price. Additionally, due to a faulty weighing machine, he weighs 10% less than what he claims for every transaction. If his overall net profit percentage achieved through these combined pricing and weighing practices is represented as an integer, find that value.",
+    "options": {
+      "A": "15",
+      "B": "18",
+      "C": "20",
+      "D": "25"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "20",
+    "explanation": "Assume the cost price of 100g of goods is 100 units. The shopkeeper marks them up by 50% to 150 units and provides successive discounts of 10% and 20%, resulting in a selling price of 108 units per nominal 100g. Because his faulty scale delivers only 90g for every 100g charged, his actual cost incurred is 90 units for that transaction. Calculating the net profit over the actual cost yields exactly 20 percent.",
+    "createdAt": "2026-12-26T08:58:37.121Z"
+  },
+  {
+    "id": "q_1798275604150_qykow",
+    "section": "Algebra",
+    "topic": "Algebra - Surds and Indices",
+    "chapter": "Surds & Indices",
+    "questionType": "TITA",
+    "question": "If x is a positive real number satisfying the equation (sqrt(x))**(x - 3) = x**(sqrt(x) + 1), find the sum of all possible values of x.",
+    "options": {
+      "A": "8",
+      "B": "9",
+      "C": "10",
+      "D": "12"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "10",
+    "explanation": "We analyze the equation by expressing both sides with base x. The equation holds true when the base is equal to 1, yielding x = 1. Alternatively, equating the exponents after converting square root to a fractional power gives x = 9 as another valid solution. Summing these distinct values of x gives 1 plus 9, which equals 10.",
+    "createdAt": "2026-12-26T09:00:04.151Z"
   }
 ]

@@ -3,6 +3,8 @@
 import { BookVaultPanel, PhysicalMockPanel, useAutoLogMockToSheet } from "@/components/CatLabExtensions";
 import VarcStudio from "../components/VarcStudio";
 import CustomMockManager from "@/components/CustomMockManager";
+import VaultChapterViewer from "@/components/VaultChapterViewer";
+import MockBookStudio from "@/components/MockBookStudio";
 import type { SavedCustomMock } from "@/app/api/custom-mocks/route";
 
 import { useEffect, useMemo, useState } from "react";
@@ -2365,6 +2367,13 @@ export default function Home() {
                   </div>
                 )}
 
+                <MockBookStudio
+                  savedMocks={savedCustomMocks}
+                  onMocksUpdated={setSavedCustomMocks}
+                  onLaunchCustomMock={handleLaunchSavedCustomMock}
+                  onBookQuestionsAdded={refreshBankStats}
+                />
+
                 <CustomMockManager
                   savedMocks={savedCustomMocks}
                   onMocksUpdated={setSavedCustomMocks}
@@ -3171,10 +3180,11 @@ export default function Home() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
           <div className="flex max-h-[85vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 text-slate-100 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
-              <div>
-                <h3 className="text-base font-semibold">Saved Vault Questions ({vaultQuestionsList.length})</h3>
-                <p className="text-xs text-slate-400">Live questions currently stored in your vault</p>
-              </div>
+              <VaultChapterViewer
+  questions={vaultQuestionsList}
+  onRefresh={undefined}
+  onClose={undefined}
+/>
               <div className="flex flex-wrap items-center gap-2">
                 <select
                   value={vaultSortBy}

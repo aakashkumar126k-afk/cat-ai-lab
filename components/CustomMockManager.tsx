@@ -30,6 +30,8 @@ export default function CustomMockManager({
   const [explanation, setExplanation] = useState("");
   const [draftQuestions, setDraftQuestions] = useState<CustomMockQuestion[]>([]);
   const [bulkJson, setBulkJson] = useState("");
+  const [plainTextInput, setPlainTextInput] = useState("");
+  const [showTextUpload, setShowTextUpload] = useState(true);
   const [showBulkBox, setShowBulkBox] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -97,6 +99,108 @@ export default function CustomMockManager({
       setExplanation("");
       setStatusMessage(`TITA Question #${draftQuestions.length + 1} draft mein add ho gaya.`);
     }
+  }
+
+  
+  function handleParsePlainText() {
+    setErrorMessage(null);
+    setStatusMessage(null);
+    const raw = plainTextInput.trim();
+    if (!raw) {
+      setErrorMessage("Pehle apna questions aur answers wala text paste karo.");
+      return;
+    }
+
+    // Split by Q1. / Q1) / 1. / 1) at start of line
+    const blocks = raw
+      .split(/(?:^|\n)(?=\s*(?:Q\s*\d+\s*[.):-]|\d+\s*[.)]\s))/i)
+      .map((b) => b.trim())
+      .filter((b) => b.length > 5);
+
+    const parsed: CustomMockQuestion[] = [];
+    const letterMap: Record<string, number> = { A: 0, B: 1, C: 2, D: 3 };
+
+    blocks.forEach((block, idx) => {
+      const lines = block.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      if (lines.length === 0) return;
+
+      let questionLines: string[] = [];
+      let optAVal = "";
+      let optBVal = "";
+      let optCVal = "";
+      let optDVal = "";
+      let ansRaw = "";
+      let expRaw = "";
+
+      for (const line of lines) {
+        const cleanedLine = line.replace(/^(?:Q\s*\d+\s*[.):-]|\d+\s*[.)])\s*/i, "");
+        const mA = line.match(/^(?:\(?A\)|A\.)\s*(.+)$/i);
+        const mB = line.match(/^(?:\(?B\)|B\.)\s*(.+)$/i);
+        const mC = line.match(/^(?:\(?C\)|C\.)\s*(.+)$/i);
+        const mD = line.match(/^(?:\(?D\)|D\.)\s*(.+)$/i);
+        const mAns = line.match(/^(?:Answer|Ans|Correct\s*Answer|Key)\s*[:=-]\s*(.+)$/i);
+        const mExp = line.match(/^(?:Explanation|Solution|Sol)\s*[:=-]\s*(.+)$/i);
+
+        if (mAns) {
+          ansRaw = mAns[1].trim();
+        } else if (mExp) {
+          expRaw = mExp[1].trim();
+        } else if (mA && !optAVal) {
+          optAVal = mA[1].trim();
+        } else if (mB && !optBVal) {
+          optBVal = mB[1].trim();
+        } else if (mC && !optCVal) {
+          optCVal = mC[1].trim();
+        } else if (mD && !optDVal) {
+          optDVal = mD[1].trim();
+        } else if (!ansRaw && !expRaw && !optAVal) {
+          questionLines.push(questionLines.length === 0 ? cleanedLine : line);
+        } else if (expRaw) {
+          expRaw += " " + line;
+        }
+      }
+
+      const qText = questionLines.join(" ").trim();
+      if (!qText) return;
+
+      const hasMcqOptions = Boolean(optAVal && optBVal && optCVal && optDVal);
+      if (hasMcqOptions) {
+        const letterMatch = ansRaw.toUpperCase().match(/^([ABCD])\b/);
+        const ansIdx = letterMatch ? letterMap[letterMatch[1]] ?? 0 : 0;
+        parsed.push({
+          id: `txt_${Date.now()}_${idx}`,
+          section: draftSection,
+          topic: draftTopic.trim() || draftSection,
+          questionType: "MCQ",
+          question: qText,
+          options: [optAVal, optBVal, optCVal, optDVal],
+          answer: ansIdx,
+          titaAnswer: "",
+          explanation: expRaw || "Uploaded from text.",
+        });
+      } else {
+        parsed.push({
+          id: `txt_${Date.now()}_${idx}`,
+          section: draftSection,
+          topic: draftTopic.trim() || draftSection,
+          questionType: "TITA",
+          question: qText,
+          options: ["A", "B", "C", "D"],
+          answer: 0,
+          titaAnswer: ansRaw || "",
+          explanation: expRaw || "Uploaded from text.",
+        });
+      }
+    });
+
+    if (parsed.length === 0) {
+      setErrorMessage("Text se koi question detect nahi hua. Har question ko Q1., Q2. se start karo.");
+      return;
+    }
+
+    setDraftQuestions((prev) => [...prev, ...parsed]);
+    setPlainTextInput("");
+    setStatusMessage(`${parsed.length} questions text se automatically add ho gaye! Ab upar "Save" button daba kar mock save kar lo.`);
   }
 
   function handleImportBulkJson() {
@@ -346,6 +450,40 @@ export default function CustomMockManager({
               : `Save "${mockName.trim() || nextDefaultName}" (${draftQuestions.length} Qs)`}
           </button>
         </div>
+      </div>
+
+      
+      <div className="mt-4 rounded-2xl border-2 border-indigo-200 bg-indigo-50/50 p-4">
+        <div className="flex items-center justify-between gap-2">
+          <label className="text-xs font-extrabold uppercase tracking-wider text-indigo-900">
+            Easy Text Upload (Questions + Options + Answer Paste Karo)
+          </label>
+          <button
+            type="button"
+            onClick={() => setShowTextUpload((v) => !v)}
+            className="text-xs font-bold text-indigo-700"
+          >
+            {showTextUpload ? "Hide" : "Show"}
+          </button>
+        </div>
+        {showTextUpload && (
+          <div className="mt-2">
+            <textarea
+              rows={7}
+              value={plainTextInput}
+              onChange={(e) => setPlainTextInput(e.target.value)}
+              placeholder={`Q1. A pipe fills a tank in 12 hrs and another in 18 hrs. Together?\nA) 6.4\nB) 7.2\nC) 8.0\nD) 9.0\nAnswer: B\nExplanation: 1/12 + 1/18 = 5/36 -> 7.2 hrs\n\nQ2. Remainder when 7^82 is divided by 100?\nAnswer: 49`}
+              className="w-full rounded-xl border border-indigo-200 bg-white p-3 text-xs font-medium text-slate-800"
+            />
+            <button
+              type="button"
+              onClick={handleParsePlainText}
+              className="mt-2 rounded-xl bg-indigo-600 px-5 py-2 text-xs font-extrabold text-white hover:bg-indigo-700"
+            >
+              Auto-Read Questions & Add to Draft →
+            </button>
+          </div>
+        )}
       </div>
 
       {showBulkBox && (

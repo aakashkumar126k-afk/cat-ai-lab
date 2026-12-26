@@ -1,0 +1,66 @@
+[
+  {
+    "pillar": "Arithmetic",
+    "chapters": [
+      "Percentages",
+      "Ratio & Proportion",
+      "Averages",
+      "Profit, Loss & Discount",
+      "Simple & Compound Interest (SI & CI)",
+      "Time, Speed & Distance (TSD)",
+      "Time & Work",
+      "Mixtures & Alligation"
+    ]
+  },
+  {
+    "pillar": "Number System & Speed Math",
+    "chapters": [
+      "Number Properties",
+      "Divisibility & Factors",
+      "HCF & LCM",
+      "Remainders & Digits",
+      "Base Systems",
+      "Simplification & Series"
+    ]
+  },
+  {
+    "pillar": "Algebra",
+    "chapters": [
+      "Linear & Quadratic Equations",
+      "Inequalities",
+      "Functions & Graphs",
+      "Progressions & Series (AP, GP, HP)",
+      "Surds & Indices",
+      "Logarithms",
+      "Modulus",
+      "Polynomials & Identities"
+    ]
+  },
+  {
+    "pillar": "Geometry & Mensuration",
+    "chapters": [
+      "Plane Geometry",
+      "Coordinate Geometry",
+      "Mensuration 2D",
+      "Mensuration 3D"
+    ]
+  },
+  {
+    "pillar": "Modern Maths & Trigonometry",
+    "chapters": [
+      "Permutations & Combinations",
+      "Probability",
+      "Set Theory (Venn Diagrams)",
+      "Trigonometry",
+      "Binomial Theorem"
+    ]
+  },
+  {
+    "pillar": "Data Interpretation & Data Sufficiency",
+    "chapters": [
+      "Tables & Graphs",
+      "Caselets",
+      "Data Sufficiency"
+    ]
+  }
+]

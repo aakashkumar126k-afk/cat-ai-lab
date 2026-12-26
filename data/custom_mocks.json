@@ -1,0 +1,346 @@
+[
+  {
+    "id": "mock_1797528357672",
+    "name": "Mock 1",
+    "createdAt": "2026-12-17T17:25:57.672Z",
+    "durationMinutes": 40,
+    "questions": [
+      {
+        "id": "txt_1797528353330_0",
+        "section": "Arithmetic",
+        "topic": "Arithmetic",
+        "questionType": "TITA",
+        "question": "A ship develops a leak 80 km from the shore. Despite the leak, the ship can move towards the shore at a speed of 12 km/h. The leak admits 7/3 tons of water in 12/5 minutes. If 185 tons of water fill, then the ship will sink. A pump present inside the ship can throw water 9 tons per hour. A rescue vessel leaves from the shore towards the ship and it takes 25 min to evacuate the crew and passengers of the ship. What should be the minimum speed of the rescue vessel (in km/h) to be able to rescue the people aboard the ship successfully?",
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "answer": 0,
+        "titaAnswer": "11",
+        "explanation": "Uploaded from text."
+      },
+      {
+        "id": "txt_1797528353330_1",
+        "section": "Arithmetic",
+        "topic": "Arithmetic",
+        "questionType": "MCQ",
+        "question": "In a game COC, a builder takes 18 minutes to make a tower and a super-builder takes 12 minutes to make the same tower. If they work on alternate minutes and the builder starts the work, then, in x minutes, they can finish 75% of the tower-making work. Now, an ultra-supper-builder joins and convinces them to work regularly instead of working on alternative basis. Then, a similar tower-making work is completed in (x - 7) minutes together, what is the ratio of efficiencies of builder, super-builder and ultra-super-builder?",
+        "options": [
+          "1 : 3 : 5",
+          "2 : 3 : 4",
+          "3 : 5 : 6",
+          "4 : 5 : 6"
+        ],
+        "answer": 1,
+        "titaAnswer": "",
+        "explanation": "Uploaded from text."
+      },
+      {
+        "id": "txt_1797528353330_2",
+        "section": "Arithmetic",
+        "topic": "Arithmetic",
+        "questionType": "MCQ",
+        "question": "Two taps X and Y can fill a spherical tank in 14 hours and 20 hours respectively. Due to a leak in bottom of the tank, it takes 32 hours to fill the tank. From the leak, water is flowing out at the rate of 101 lit/min. Then, if the radius of the tank is r meters, find the approximate value of r^3 [Consider π = 22/7]",
+        "options": [
+          "14.98",
+          "16.03",
+          "17.36",
+          "18.45"
+        ],
+        "answer": 1,
+        "titaAnswer": "",
+        "explanation": "Uploaded from text."
+      },
+      {
+        "id": "txt_1797528353330_3",
+        "section": "Arithmetic",
+        "topic": "Arithmetic",
+        "questionType": "MCQ",
+        "question": "5% of the voters did not cast their votes in an election between two candidates. 20% of the votes polled were invalid. The loser got 25% of the total valid votes and lost by 6004 votes. Find the sum of the digits of the number of total valid votes.",
+        "options": [
+          "10",
+          "11",
+          "12",
+          "13"
+        ],
+        "answer": 2,
+        "titaAnswer": "",
+        "explanation": "Uploaded from text."
+      },
+      {
+        "id": "txt_1797528353330_4",
+        "section": "Arithmetic",
+        "topic": "Arithmetic",
+        "questionType": "TITA",
+        "question": "A laboratory has two 900 cc containers filled with chemical solutions of strength 40% and 25%, respectively. The strength of a solution is defined as the grams of the chemical per 100 cc of mixture. A certain amount of solution is removed from the first container and replaced with an equal volume from the second container. As a result, the concentration of the chemical in the first container becomes 30%. What is the volume, in cc, of the solution remaining in the second container after this operation in?",
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "answer": 0,
+        "titaAnswer": "300",
+        "explanation": "Uploaded from text."
+      },
+      {
+        "id": "txt_1797528353330_5",
+        "section": "Arithmetic",
+        "topic": "Arithmetic",
+        "questionType": "MCQ",
+        "question": "Fery and Avinash are 2 separate wheat shop owners. A dealer marked each packet of 30 kg wheat at 1200 INR. During a sale, the dealer provided an offer: Buy 18 wheat packets and get 2 for free. Avinash got this offer and bought the same, but Fery didn't. Now, Avinash replaced 1 kg of wheat with 1 kg of impurities within each packet and sold to Fery at 5% more than his cost price. Avinash sold a total of 8 packets to Fery. What is the profit % of Avinash (approx. up to 2 decimal places)?",
+        "options": [
+          "6.33%",
+          "7.46%",
+          "8.62%",
+          "9.64%"
+        ],
+        "answer": 2,
+        "titaAnswer": "",
+        "explanation": "Uploaded from text."
+      },
+      {
+        "id": "txt_1797528353330_6",
+        "section": "Arithmetic",
+        "topic": "Arithmetic",
+        "questionType": "TITA",
+        "question": "12 years earlier the average age of a family of 5 members was 36 years. The average age of the same family with 7 members is yet the same, even when 2 children were born in this period. If they belong to the same parents and the age of the first child at the time of the birth of the younger child was one more than there were total family members just after the birth of the youngest member of this family, then the present age (in years) of the youngest member of the family is:",
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "answer": 0,
+        "titaAnswer": "2",
+        "explanation": "Uploaded from text."
+      },
+      {
+        "id": "txt_1797528353330_7",
+        "section": "Arithmetic",
+        "topic": "Arithmetic",
+        "questionType": "TITA",
+        "question": "Let m × (12)^11 = (12)^11 + 2(13)^1(12)^10 + 3(13)^2(12)^9 + ... + 12(13)^11. Then find the sum of the divisors of 23m.",
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "answer": 0,
+        "titaAnswer": "144",
+        "explanation": "Uploaded from text."
+      },
+      {
+        "id": "txt_1797528353330_8",
+        "section": "Arithmetic",
+        "topic": "Arithmetic",
+        "questionType": "MCQ",
+        "question": "In an army training camp, 44 rifles are placed in a line at distance of 5 meters from each other, with the first rifle being 19 meters away from the starting point. A soldier is required to bring all the rifles back to the starting point, bringing one rifle at a time. If the speed of the soldier is 11 m/s, then how much time (in seconds) it will take to bring all the rifles to the starting point? (assume that the soldier runs at a constant speed during this process)",
+        "options": [
+          "0",
+          "1012",
+          "100",
+          "1250"
+        ],
+        "answer": 1,
+        "titaAnswer": "",
+        "explanation": "Uploaded from text."
+      },
+      {
+        "id": "txt_1797528353330_9",
+        "section": "Arithmetic",
+        "topic": "Arithmetic",
+        "questionType": "MCQ",
+        "question": "What is the absolute difference between the possible values of x in the following equation? 2^(7x^2 + x - 19) + 2^(3x^2 + 3x + 23) - 2^(5x^2 + 2x + 3) = 0",
+        "options": [
+          "5.5",
+          "6.5",
+          "7.5",
+          "8.5"
+        ],
+        "answer": 0,
+        "titaAnswer": "",
+        "explanation": "Uploaded from text."
+      },
+      {
+        "id": "txt_1797528353330_10",
+        "section": "Arithmetic",
+        "topic": "Arithmetic",
+        "questionType": "TITA",
+        "question": "Let f(x - 5) = 3x^3 + a - bx and f(x^2 - 225) = x^2 - 9b + 6a, then find the number of possible pairs of integer values of a, b where 0 < a, b ≤ 50 and (a - b) is a composite number.",
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "answer": 0,
+        "titaAnswer": "10",
+        "explanation": "Uploaded from text."
+      },
+      {
+        "id": "txt_1797528353330_11",
+        "section": "Arithmetic",
+        "topic": "Arithmetic",
+        "questionType": "MCQ",
+        "question": "If x^4 - 19x + 126x^2 - 344x + 320 < 0 and x(x - 7)^2 - 64 + 7x < 0, then how many integer values x can take?",
+        "options": [
+          "1",
+          "2",
+          "3",
+          "4"
+        ],
+        "answer": 1,
+        "titaAnswer": "",
+        "explanation": "Uploaded from text."
+      },
+      {
+        "id": "txt_1797528353330_12",
+        "section": "Arithmetic",
+        "topic": "Arithmetic",
+        "questionType": "MCQ",
+        "question": "If a^2 + b^2 + 26 = 35 - 2ab = 2ab - 49, then the difference between the maximum and minimum possible values of (a^3 + b^3) is:",
+        "options": [
+          "234",
+          "342",
+          "243",
+          "324"
+        ],
+        "answer": 1,
+        "titaAnswer": "",
+        "explanation": "Uploaded from text."
+      },
+      {
+        "id": "txt_1797528353330_13",
+        "section": "Arithmetic",
+        "topic": "Arithmetic",
+        "questionType": "MCQ",
+        "question": "Let the quadratic equation qx^2 - 16x - p = 0 is such that 3p + 8q = 147, where p and q are distinct co-prime numbers and (p - q) is a perfect square. Then, one of the roots of qx^2 - 16x - p = 0 can be?",
+        "options": [
+          "-1",
+          "1",
+          "-2",
+          "2"
+        ],
+        "answer": 0,
+        "titaAnswer": "",
+        "explanation": "Uploaded from text."
+      },
+      {
+        "id": "txt_1797528353330_14",
+        "section": "Arithmetic",
+        "topic": "Arithmetic",
+        "questionType": "MCQ",
+        "question": "If (23)^(1/23) * y^(log_23(y)) = y^23, then find the product of the roots of the equation.",
+        "options": [
+          "23^(1/23)",
+          "23^23",
+          "1 / 23^(1/23)",
+          "23√23"
+        ],
+        "answer": 1,
+        "titaAnswer": "",
+        "explanation": "Uploaded from text."
+      },
+      {
+        "id": "txt_1797528353330_15",
+        "section": "Arithmetic",
+        "topic": "Arithmetic",
+        "questionType": "MCQ",
+        "question": "The area of a right-angled triangle PQR is 36 cm^2. Any two distinct points M and N are on the side QR. The area of the triangle PQM, PQN and PQR are in geometric progression. The area of the triangle PQM is 1/3 times the area of PQR. Find the length of MN (in cm) if the base QR of ΔPQR is 12 cm.",
+        "options": [
+          "4(√3 - 1)",
+          "4(3 - √3)",
+          "4√3 - 1",
+          "12√3 - 4"
+        ],
+        "answer": 0,
+        "titaAnswer": "",
+        "explanation": "Uploaded from text."
+      },
+      {
+        "id": "txt_1797528353330_16",
+        "section": "Arithmetic",
+        "topic": "Arithmetic",
+        "questionType": "MCQ",
+        "question": "In the following figure, PQ is the diameter of the circle, line QR is tangent to the circle, ∠QPR = 30° and length of RS = √3 units. Find the area of the circle (in sq. units where π = 3.14).",
+        "options": [
+          "25.56",
+          "26.42",
+          "27.32",
+          "28.26"
+        ],
+        "answer": 3,
+        "titaAnswer": "",
+        "explanation": "Uploaded from text."
+      },
+      {
+        "id": "txt_1797528353330_17",
+        "section": "Arithmetic",
+        "topic": "Arithmetic",
+        "questionType": "TITA",
+        "question": "A parallelogram has all sides equal. One of its diagonals is equal to a side of it. If the area of the parallelogram is 512√3 sq. units and the angle between the diagonals is 90°, then find the value of the side of parallelogram.",
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "answer": 0,
+        "titaAnswer": "32",
+        "explanation": "Uploaded from text."
+      },
+      {
+        "id": "txt_1797528353330_18",
+        "section": "Arithmetic",
+        "topic": "Arithmetic",
+        "questionType": "MCQ",
+        "question": "How many pairs of two positive integers (a, b) exist such that the sum of HCF and LCM of these two numbers is 78?",
+        "options": [
+          "2",
+          "3",
+          "5",
+          "7"
+        ],
+        "answer": 3,
+        "titaAnswer": "",
+        "explanation": "Uploaded from text."
+      },
+      {
+        "id": "txt_1797528353330_19",
+        "section": "Arithmetic",
+        "topic": "Arithmetic",
+        "questionType": "MCQ",
+        "question": "A number when divided by 531 gives the remainder 66. When the same number is divided by 59 then the remainder is M. What is the unit digit of M^531?",
+        "options": [
+          "8",
+          "9",
+          "4",
+          "3"
+        ],
+        "answer": 3,
+        "titaAnswer": "",
+        "explanation": "Uploaded from text."
+      },
+      {
+        "id": "txt_1797528353330_20",
+        "section": "Arithmetic",
+        "topic": "Arithmetic",
+        "questionType": "MCQ",
+        "question": "Thirty points are there on a plane of which 10 points are collinear. How many pentagons can be formed by joining any 5 points?",
+        "options": [
+          "1,45,551",
+          "63,954",
+          "1,25,353",
+          "1,15,254"
+        ],
+        "answer": 1,
+        "titaAnswer": "",
+        "explanation": "Uploaded from text."
+      }
+    ]
+  }
+]
