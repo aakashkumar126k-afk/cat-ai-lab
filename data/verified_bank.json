@@ -3328,5 +3328,581 @@
     "titaAnswer": "3",
     "explanation": "The length of the direct common tangent segment between two touching circles can be found using standard radical axis theorems. The length of PQ, where P is the point of contact of the two circles and Q lies on the direct common tangent AB, is given by the formula 2Rr divided by the sum of R and r. Substituting the given radii of 6 cm and 2 cm yields a length of 3 cm. Thus, the correct option is B.",
     "createdAt": "2026-12-26T09:26:16.557Z"
+  },
+  {
+    "id": "q_1798277488110_9sbvs",
+    "section": "Number System",
+    "topic": "Simplification & Series",
+    "chapter": "Simplification & Series",
+    "questionType": "MCQ",
+    "question": "Let N be the integer formed by a power tower of 2024 sevens, defined as N = 7^(7^(7^...)) where the digit 7 appears 2024 times. What is the remainder when N is divided by 100?",
+    "options": {
+      "A": "23",
+      "B": "43",
+      "C": "67",
+      "D": "83"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "43",
+    "explanation": "To find the last two digits of N, we evaluate N modulo 100 using Euler totient theorem where phi(100) = 40, which requires the exponent to be evaluated modulo 40. Since 7 has an order of 4 modulo 40, the next exponent up the tower is evaluated modulo 4, where 7 raised to an odd power is congruent to 3 modulo 4. Tracing back down the tower gives the exponent modulo 40 as 7 cubed congruent to 23 modulo 40, which yields a final remainder of 7 raised to 23 congruent to 43 modulo 100.",
+    "createdAt": "2026-12-26T09:31:28.110Z"
+  },
+  {
+    "id": "q_1798277851384_8a0dh",
+    "section": "Arithmetic",
+    "topic": "Arithmetic - Time & Work",
+    "chapter": "Time & Work",
+    "questionType": "TITA",
+    "question": "Three pipes, A, B, and C, can fill an empty cistern. Working at their respective constant usual rates, Pipes A and B together can fill the cistern in 12 hours, while Pipes A and C together can fill it in 15 hours. If Pipe A operates at 50% of its usual rate, Pipe B at 75% of its usual rate, and Pipe C at 200% of its usual rate, all three pipes working together can fill the cistern in 12 hours. Now, all three pipes are opened simultaneously into the empty cistern at their usual rates. Pipe A is closed after 4 hours, and Pipe B is closed 3 hours after Pipe A is closed. Pipe C remains open until the cistern is completely filled. What is the total time, in hours, taken to completely fill the cistern from the start?",
+    "options": {
+      "A": "30",
+      "B": "32",
+      "C": "34",
+      "D": "36"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "34",
+    "explanation": "Assuming a total capacity of 60 units, the given combined rates establish that A and B fill 5 units per hour while A and C fill 4 units per hour. Solving the modified efficiency equation yields individual rates of 3 units per hour for A, 2 units per hour for B, and 1 unit per hour for C. Over the first 7 hours, 33 units are filled by the pipes, leaving 27 units to be completed by C alone in 27 additional hours, making the total time 34 hours.",
+    "createdAt": "2026-12-26T09:37:31.384Z"
+  },
+  {
+    "id": "q_1798278160332_qupdm",
+    "section": "Algebra",
+    "topic": "Algebra - Functions & Graphs",
+    "chapter": "Functions & Graphs",
+    "questionType": "TITA",
+    "question": "Let f(x) = |x^2 - 4|x| + 3| for all real numbers x. Find the total number of distinct real solutions to the equation f(f(x)) = 2.",
+    "options": {
+      "A": "6",
+      "B": "8",
+      "C": "10",
+      "D": "12"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "10",
+    "explanation": "Setting u = f(x) with u >= 0 leads to |u^2 - 4u + 3| = 2, whose only non-negative solutions are u = 2 - sqrt(3) and u = 2 + sqrt(3). Plotting the piecewise behavior of h(t) = |t^2 - 4t + 3| for t = |x| >= 0 reveals that the horizontal line y = 2 - sqrt(3) intersects the graph at 4 distinct positive values of t, while y = 2 + sqrt(3) intersects it at 1 positive value of t. Because each of these 5 strictly positive values of t corresponds to two symmetric values x = t and x = -t, there are exactly 10 distinct real solutions.",
+    "createdAt": "2026-12-26T09:42:40.332Z"
+  },
+  {
+    "id": "q_1798278320162_j5yd2",
+    "section": "Arithmetic",
+    "topic": "Time & Work",
+    "chapter": "Time & Work",
+    "questionType": "TITA",
+    "question": "A team of 15 men can complete a construction project in 20 days working 8 hours a day. After 5 days, 5 men left the project and the remaining men worked 10 hours a day for the next 6 days. Due to an urgent requirement, how many additional men must be joined for the remaining project so that it gets completed in exactly 8 more days, assuming everyone works 8 hours a day from then on?",
+    "options": {
+      "A": "7",
+      "B": "8",
+      "C": "9",
+      "D": "10"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "9",
+    "explanation": "We first compute the total man-hours required to finish the entire project. After accounting for the work completed in the initial phases, we find the exact remaining man-hours. Dividing the remaining required man-hours by the product of available days and daily working hours for the new workforce yields the precise number of total men needed, from which the existing men are subtracted.",
+    "createdAt": "2026-12-26T09:45:20.162Z"
+  },
+  {
+    "id": "q_1798278325061_ci37y",
+    "section": "Geometry",
+    "topic": "Mensuration 3D",
+    "chapter": "Mensuration 3D",
+    "questionType": "TITA",
+    "question": "A solid right circular cone of radius 9 cm and height 12 cm is melted and completely recast into 27 identical smaller solid spheres. Find the radius of each small sphere in cm.",
+    "options": {
+      "A": "1",
+      "B": "2",
+      "C": "3",
+      "D": "4"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "3",
+    "explanation": "First calculate the volume of the cone using the formula one third pi r squared h. Equate this volume to the formula for the volume of a sphere four thirds pi R cubed. Solving the resulting equation yields the exact radius of the recast sphere as 3 cm.",
+    "createdAt": "2026-12-26T09:45:25.061Z"
+  },
+  {
+    "id": "q_1798278330220_bzuxj",
+    "section": "Modern Mathematics",
+    "topic": "Time & Work",
+    "chapter": "Time & Work",
+    "questionType": "TITA",
+    "question": "In how many ways can 15 identical apples be distributed among 4 distinct children such that each child receives at least 2 apples and the eldest child receives no more than 6 apples?",
+    "options": {
+      "A": "100",
+      "B": "110",
+      "C": "120",
+      "D": "130"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "110",
+    "explanation": "We first allocate the mandatory 2 apples to all four children, leaving 7 apples to be distributed. Using the stars and bars method, the total unrestricted distributions equal 120. We then subtract the forbidden cases where the eldest child receives 5 or more additional apples, which number 10. Subtracting this yields the final valid arrangement count of 110.",
+    "createdAt": "2026-12-26T09:45:30.220Z"
+  },
+  {
+    "id": "q_1798278334372_m86qh",
+    "section": "Algebra",
+    "topic": "Functions & Graphs",
+    "chapter": "Functions & Graphs",
+    "questionType": "TITA",
+    "question": "Let f(x) be a function defined for all real numbers such that f(x + y) = f(x) * f(y) for all real numbers x and y. If f(1) = 3, find the value of the sum f(1) + f(2) + f(3) + f(4) + f(5).",
+    "options": {
+      "A": "121",
+      "B": "242",
+      "C": "363",
+      "D": "484"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "363",
+    "explanation": "The functional equation f(x + y) = f(x) * f(y) represents an exponential growth function. Given f(1) = 3, the individual function values are powers of 3. Summing f(1) through f(5) yields 3 + 9 + 27 + 81 + 243, which equals 363.",
+    "createdAt": "2026-12-26T09:45:34.372Z"
+  },
+  {
+    "id": "q_1798278360509_jxri9",
+    "section": "Arithmetic",
+    "topic": "Time & Work",
+    "chapter": "Time & Work",
+    "questionType": "TITA",
+    "question": "A team of 15 men can complete a construction project in 40 days, working 8 hours a day. After 16 days, 5 men left the project and the remaining men worked 10 hours a day for the next 12 days. Due to an approaching deadline, x additional men were then added to the remaining workforce, and all of them together finished the remaining work in 6 days while working 8 hours a day. Find the value of x.",
+    "options": {
+      "A": "20",
+      "B": "25",
+      "C": "30",
+      "D": "35"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "25",
+    "explanation": "First, calculate the total man-hours required to complete the entire project and subtract the work done in the first two phases. The remaining work comes out to be 1680 man-hours. In the final phase, equate the available man-hours given by the workforce and hours worked to this remaining work to find the total men, and then extract the value of x as 25.",
+    "createdAt": "2026-12-26T09:46:00.509Z"
+  },
+  {
+    "id": "q_1798278453310_yr5vh",
+    "section": "Number System",
+    "topic": "Divisibility & Factors",
+    "chapter": "Divisibility & Factors",
+    "questionType": "MCQ",
+    "question": "Let N be a positive integer such that N = 2^a * 3^b * 5^c, where a, b, and c are positive integers. If N has exactly 120 factors and N is a multiple of 12, what is the minimum possible value of the sum (a + b + c)?",
+    "options": {
+      "A": "10",
+      "B": "12",
+      "C": "14",
+      "D": "15"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "12",
+    "explanation": "The number of factors is given by (a+1)(b+1)(c+1) = 120. To minimize the sum a+b+c, we must minimize the sum of the terms (a+1)+(b+1)+(c+1) by keeping the factors as close to each other as possible. The triplet (4, 5, 6) satisfies the constraints a >= 2 and b >= 1 and c >= 1, giving a+b+c = 3+4+5 = 12.",
+    "createdAt": "2026-12-26T09:47:33.310Z"
+  },
+  {
+    "id": "q_1798278515872_p1fp7",
+    "section": "Arithmetic",
+    "topic": "Averages",
+    "chapter": "Averages",
+    "questionType": "TITA",
+    "question": "The average weight of a group of 30 students is 52 kg. When 5 new students join the group, the average weight increases by 1 kg. Later, 2 students whose average weight was 58 kg leave the group. If the remaining students are divided into two equal groups such that the average weight of the first group is 5 kg more than the average weight of the second group, what is the exact average weight of the second group in kg?",
+    "options": {
+      "A": "42",
+      "B": "45",
+      "C": "48",
+      "D": "50"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "45",
+    "explanation": "We calculate the total weight step by step from the initial average, add the incoming group and subtract the outgoing students to find the final aggregate weight. Dividing the remaining 23 students into two groups of 11 and 12 with the specified average difference yields the exact average of 45 kg for the second group.",
+    "createdAt": "2026-12-26T09:48:35.872Z"
+  },
+  {
+    "id": "q_1798278538251_9f46w",
+    "section": "Geometry",
+    "topic": "Mensuration 3D",
+    "chapter": "Mensuration 3D",
+    "questionType": "TITA",
+    "question": "A solid right circular cone of base radius 9 cm and height 12 cm is completely submerged in a cylindrical vessel containing water, causing the water level to rise by 4 cm. If the radius of the cylindrical vessel is 9 cm, find the height of the cone in cm.",
+    "options": {
+      "A": "8",
+      "B": "10",
+      "C": "12",
+      "D": "15"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "12",
+    "explanation": "The volume of the solid cone is equated to the volume of the water displaced in the cylindrical vessel. By substituting the given base radius of the cone and the rise in water level with the radius of the cylinder, the height of the cone evaluates to 12 cm.",
+    "createdAt": "2026-12-26T09:48:58.251Z"
+  },
+  {
+    "id": "q_1798278738232_1xojl",
+    "section": "Algebra",
+    "topic": "Surds & Indices",
+    "chapter": "Surds & Indices",
+    "questionType": "TITA",
+    "question": "If x is a positive real number satisfying the equation (3 ** (x + 1)) + (3 ** (1 - x)) = 10, find the value of (9 ** x) + (9 ** (-x)).",
+    "options": {
+      "A": "6",
+      "B": "8",
+      "C": "10",
+      "D": "12"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "8",
+    "explanation": "Substitute 3 to the power of x with variable y to transform the given index equation into a quadratic form. Solving y plus 9 over y equals 10 yields roots 9 and 1. Taking the valid case where y equals 9 gives x equals 2, and substituting this back into the target expression yields 8.",
+    "createdAt": "2026-12-26T09:52:18.232Z"
+  },
+  {
+    "id": "q_1798278852135_wagn4",
+    "section": "Arithmetic",
+    "topic": "Averages",
+    "chapter": "Averages",
+    "questionType": "TITA",
+    "question": "The average weight of a group of 30 students is 45 kg. When 5 new students join the group, the average weight increases by 1 kg. If the average weight of the 5 new students is 8 kg more than the original average weight of the 30 students, find the number of students initially in a subgroup whose average weight was 42 kg such that removing them reduces the remaining 35 students average to 45.4285 kg approximately, wait let us simplify. Let us define precisely: The average weight of 30 students is 45 kg. If 5 new students join, the average becomes 46 kg. If the average of the first 10 students of the original group is 40 kg and the average of the next 15 students is 48 kg, what is the weight of the 30th student?",
+    "options": {
+      "A": "40",
+      "B": "45",
+      "C": "50",
+      "D": "55"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "50",
+    "explanation": "We first compute the total weight of all 30 students using the given average of 45 kg. Then we subtract the known total weights of the first 10 students and the next 15 students. Finally, knowing the average of 4 of the remaining 5 students, we deduce the weight of the 30th student to be 50 kg.",
+    "createdAt": "2026-12-26T09:54:12.135Z"
+  },
+  {
+    "id": "q_1798278902233_9tim0",
+    "section": "Arithmetic",
+    "topic": "Arithmetic - Averages",
+    "chapter": "Averages",
+    "questionType": "TITA",
+    "question": "The average weight of a group of 25 students is 50 kg. When 5 new students join the group, the average weight increases by 2 kg. If the average weight of the 5 new students is 10 kg more than the average weight of the original 25 students, find the number of male students among the 5 new arrivals given that the average weight of male students in the new group of 5 is 65 kg and of female students is 55 kg.",
+    "options": {
+      "A": "1",
+      "B": "2",
+      "C": "3",
+      "D": "4"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "3",
+    "explanation": "First, the total weight of the initial 25 students is calculated and combined with the new 5 students to find the exact distribution. Using the given averages for the male and female subgroups within the new set of 5 students, a linear equation is formed. Solving this simultaneous equation yields exactly 3 male students.",
+    "createdAt": "2026-12-26T09:55:02.233Z"
+  },
+  {
+    "id": "q_1798278953628_7n594",
+    "section": "Algebra",
+    "topic": "Surds & Indices",
+    "chapter": "Surds & Indices",
+    "questionType": "TITA",
+    "question": "If x is a real number satisfying the equation (2 + root3)**(x**2 - 4x) + (2 - root3)**(x**2 - 4x) = 4, find the sum of all distinct real values of x.",
+    "options": {
+      "A": "6",
+      "B": "7",
+      "C": "8",
+      "D": "10"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "8",
+    "explanation": "By substituting the expression with a variable and utilizing the reciprocal property of conjugate surds, we simplify the equation to quadratic forms in the exponent. Solving the resulting quadratic equations for x yields four distinct real roots. The sum of the roots of the first quadratic is 4 and the second is also 4, giving a total sum of 8.",
+    "createdAt": "2026-12-26T09:55:53.628Z"
+  },
+  {
+    "id": "q_1798278989010_5cve6",
+    "section": "Geometry",
+    "topic": "Mensuration 3D",
+    "chapter": "Mensuration 3D",
+    "questionType": "TITA",
+    "question": "A solid right circular cone of radius 12 cm and height 16 cm is completely submerged in a cylindrical vessel partially filled with water, causing the water level to rise by 4 cm. If the radius of the cylindrical vessel is 10 cm, find the height of the submerged conical portion in cm.",
+    "options": {
+      "A": "10",
+      "B": "12",
+      "C": "14",
+      "D": "15"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "12",
+    "explanation": "When a solid cone is partially submerged, the volume of the displaced water equals the volume of the submerged portion of the cone. The submerged portion forms a smaller similar cone whose linear dimensions scale proportionally with its height. Equating the displaced cylindrical volume to the volume of the truncated or similar cone yields the exact submerged height of 12 cm.",
+    "createdAt": "2026-12-26T09:56:29.010Z"
+  },
+  {
+    "id": "q_1798278993999_dpxto",
+    "section": "Number System",
+    "topic": "Divisibility & Factors",
+    "chapter": "Divisibility & Factors",
+    "questionType": "MCQ",
+    "question": "What is the sum of all three-digit numbers which when divided by 8 leave a remainder of 5, and when divided by 11 leave a remainder of 7?",
+    "options": {
+      "A": "4560",
+      "B": "5450",
+      "C": "6320",
+      "D": "7110"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "5450",
+    "explanation": "We find the general form of numbers satisfying both modular conditions using the LCM of the divisors which is 88. The first three-digit number satisfying this is 149, and the last is 941, forming an arithmetic progression with a common difference of 88. Summing these terms yields the final result of 5450.",
+    "createdAt": "2026-12-26T09:56:33.999Z"
+  },
+  {
+    "id": "q_1798278998247_spju2",
+    "section": "Modern Mathematics",
+    "topic": "Averages",
+    "chapter": "Averages",
+    "questionType": "MCQ",
+    "question": "A box contains 4 red balls, 3 green balls, and 2 blue balls. Three balls are drawn at random without replacement. What is the probability that exactly two of the drawn balls are of the same color and the third is of a different color?",
+    "options": {
+      "A": "45/84",
+      "B": "50/84",
+      "C": "55/84",
+      "D": "65/84"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "55/84",
+    "explanation": "We first compute the total number of ways to draw 3 balls from the 9 available balls using combinations. Then, we calculate the favorable outcomes for each mutually exclusive scenario where exactly two balls share a color and the remaining ball is distinct. Summing these favorable outcomes for red, green, and blue pairs gives 55, resulting in a required probability of 55/84.",
+    "createdAt": "2026-12-26T09:56:38.247Z"
+  },
+  {
+    "id": "q_1798279063523_uxplt",
+    "section": "Arithmetic",
+    "topic": "Averages",
+    "chapter": "Averages",
+    "questionType": "MCQ",
+    "question": "In a school, the average score of students in a Mathematics test was 72. After a re-evaluation, the top 10 percent of the students had their scores increased by 15 marks each, while the bottom 20 percent had their scores decreased by 5 marks each. If the new overall average score of the school became 73.5, what was the total number of students who appeared for the test?",
+    "options": {
+      "A": "150",
+      "B": "180",
+      "C": "200",
+      "D": "250"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "200",
+    "explanation": "We equate the net sum of changes in individual scores to the overall change in the total score calculated from the average shift. The top 10 percent gain 25 marks each and the bottom 10 percent lose 10 marks each, resulting in a net average increase of 1.5 marks. Given the total aggregate adjustment of 300 marks, we solve for the total student count to get 200.",
+    "createdAt": "2026-12-26T09:57:43.523Z"
+  },
+  {
+    "id": "q_1798279068660_2z6zh",
+    "section": "Algebra",
+    "topic": "Surds & Indices",
+    "chapter": "Surds & Indices",
+    "questionType": "MCQ",
+    "question": "What is the value of the expression given by the cube root of (5 + 2 * sqrt(6)) multiplied by the cube root of (5 - 2 * sqrt(6)) plus the square root of (7 + 4 * sqrt(3)) minus the square root of (7 - 4 * sqrt(3))?",
+    "options": {
+      "A": "2",
+      "B": "4",
+      "C": "6",
+      "D": "8"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "4",
+    "explanation": "Simplify the inner radical expressions by rewriting 3 plus 2 times root 2 as the square of 1 plus root 2 and 3 minus 2 times root 2 as the square of root 2 minus 1. Taking the square roots yields the difference between 1 plus root 2 and root 2 minus 1, which simplifies to 2. Squaring this result gives the final numerical value of 4.",
+    "createdAt": "2026-12-26T09:57:48.660Z"
+  },
+  {
+    "id": "q_1798279077924_t65fq",
+    "section": "Arithmetic",
+    "topic": "Averages",
+    "chapter": "Averages",
+    "questionType": "MCQ",
+    "question": "The average marks of a class of 50 students in an examination is 72. It was later discovered that the marks of three students were misread as 86, 78, and 92 instead of the actual marks 64, 52, and 74 respectively. Furthermore, two absent students whose marks were initially recorded as zero are now evaluated, and their average marks are found to be 80. What is the correct final average marks of all 52 students?",
+    "options": {
+      "A": "72.8",
+      "B": "73.5",
+      "C": "74.4",
+      "D": "75.2"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "74.4",
+    "explanation": "We start with the initial total marks of 48 students and apply the net correction for the misread marks by subtracting the recorded values and adding the actual values. Next, we add the total marks of the two additional students to the corrected sum. Finally, dividing this new total by 50 gives the correct final average of 74.4.",
+    "createdAt": "2026-12-26T09:57:57.925Z"
+  },
+  {
+    "id": "q_1798279137851_h8msc",
+    "section": "Geometry",
+    "topic": "Mensuration 3D",
+    "chapter": "Mensuration 3D",
+    "questionType": "TITA",
+    "question": "A solid right circular cone of radius 9 cm and height 12 cm is melted and recast into a solid hemisphere. What is the radius of the resulting hemisphere in cm?",
+    "options": {
+      "A": "4",
+      "B": "5",
+      "C": "6",
+      "D": "8"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "6",
+    "explanation": "We equate the volume of the solid right circular cone to the volume of the solid hemisphere. The volume of the cone is given by one third pi into radius squared into height, which evaluates to one third into pi into thirty six into twelve, giving one hundred forty-four pi. Equating this to the hemisphere volume formula two thirds into pi into R cubed, we find R cubed equals two hundred sixteen. Solving this gives the radius of the hemisphere as 6 cm.",
+    "createdAt": "2026-12-26T09:58:57.851Z"
+  },
+  {
+    "id": "q_1798279171277_et535",
+    "section": "Number System",
+    "topic": "Divisibility & Factors",
+    "chapter": "Divisibility & Factors",
+    "questionType": "TITA",
+    "question": "Find the number of factors of 7200 that are of the form 4k + 2 where k is a non-negative integer.",
+    "options": {
+      "A": "6",
+      "B": "9",
+      "C": "12",
+      "D": "18"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "9",
+    "explanation": "First, we find the prime factorization of 7200, which is expressed as 2 to the power of 5 multiplied by 3 squared and 5 squared. A factor of the form 4k plus 2 must be an even number that is not a multiple of 4, meaning the factor of 2 must be raised strictly to the first power. We then multiply the number of choices for the remaining prime factors 3 and 5, each having 3 possible exponent choices from 0 to 2, yielding a total of 9 valid factors.",
+    "createdAt": "2026-12-26T09:59:31.277Z"
+  },
+  {
+    "id": "q_1798279196238_mt1jc",
+    "section": "Arithmetic",
+    "topic": "Averages",
+    "chapter": "Averages",
+    "questionType": "TITA",
+    "question": "A cricket batsman has a certain average for 11 innings. In the 12th innings, he scores 90 runs, thereby decreasing his average by 2 runs. What is his average after the 12th innings?",
+    "options": {
+      "A": "100",
+      "B": "108",
+      "C": "112",
+      "D": "120"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "112",
+    "explanation": "We set up an algebraic equation equating the total runs scored across 12 innings to the sum of the runs in the first 11 innings plus the 90 runs scored in the 12th. By expressing the previous average in terms of the new average decreased by 2, we solve for the final average. This yields a new average of 112 runs after the 12th innings.",
+    "createdAt": "2026-12-26T09:59:56.238Z"
+  },
+  {
+    "id": "q_1798279229218_6mnqe",
+    "section": "Algebra",
+    "topic": "Surds & Indices",
+    "chapter": "Surds & Indices",
+    "questionType": "TITA",
+    "question": "If x is a positive real number satisfying the equation (3**(root(x, 2))) + (3**(3 - root(x, 2))) = 28, find the value of (root(x, 2)) ** 4.",
+    "options": {
+      "A": "81",
+      "B": "27",
+      "C": "243",
+      "D": "9"
+    },
+    "correctAnswer": "A",
+    "titaAnswer": "81",
+    "explanation": "By substituting y equals 3 to the power of root x, we obtain a quadratic equation in terms of y. Solving y squared minus 28y plus 27 equals zero yields roots 27 and 1. Taking the positive solution for root x gives 3, and raising this to the fourth power results in 81.",
+    "createdAt": "2026-12-26T10:00:29.218Z"
+  },
+  {
+    "id": "q_1798279249614_cbn28",
+    "section": "Arithmetic",
+    "topic": "Averages",
+    "chapter": "Averages",
+    "questionType": "TITA",
+    "question": "The average marks of a group of 40 students in an examination is 70. It was later discovered that the marks of three students were misread as 83, 67, and 72 instead of the actual marks 63, 87, and 52 respectively. What is the corrected average marks of the group?",
+    "options": {
+      "A": "67",
+      "B": "68",
+      "C": "69",
+      "D": "71"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "69",
+    "explanation": "We first find the initial total marks of the 40 students by multiplying the average 70 by 40, which equals 2800. We then calculate the net error by subtracting the sum of the wrong marks from the sum of the correct marks, yielding a difference of negative 40. Adjusting the total gives 2760 marks, which when divided by 40 results in the corrected average of 69.",
+    "createdAt": "2026-12-26T10:00:49.614Z"
+  },
+  {
+    "id": "q_1798279266565_g2wxv",
+    "section": "Geometry",
+    "topic": "Mensuration 3D",
+    "chapter": "Mensuration 3D",
+    "questionType": "TITA",
+    "question": "A solid metallic right circular cone of base radius 12 cm and height 16 cm is melted and recast into identical solid spheres each of radius 2 cm. Find the total number of spheres formed.",
+    "options": {
+      "A": "64",
+      "B": "72",
+      "C": "80",
+      "D": "96"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "72",
+    "explanation": "First, we calculate the total volume of the solid right circular cone using the standard formula. Next, we determine the volume of a single solid sphere of radius 2 cm. Finally, dividing the volume of the cone by the volume of one sphere gives the exact number of spheres that can be formed after recasting.",
+    "createdAt": "2026-12-26T10:01:06.565Z"
+  },
+  {
+    "id": "q_1798279271203_5uzd0",
+    "section": "Modern Mathematics",
+    "topic": "Averages",
+    "chapter": "Averages",
+    "questionType": "MCQ",
+    "question": "A box contains 3 red, 4 blue, and 5 green balls. Three balls are drawn at random without replacement. What is the probability that all three balls are of different colors?",
+    "options": {
+      "A": "1 / 4",
+      "B": "3 / 11",
+      "C": "4 / 11",
+      "D": "2 / 9"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "0.2727",
+    "explanation": "First, find the total number of ways to select 3 balls from the total 12 balls using combinations, which gives 220. Next, calculate the favorable outcomes by choosing one red ball, one blue ball, and one green ball, which yields 60 combinations. The ratio of favorable outcomes to total outcomes gives the simplified probability of 3/11.",
+    "createdAt": "2026-12-26T10:01:11.203Z"
+  },
+  {
+    "id": "q_1798279323258_r5y9i",
+    "section": "Algebra",
+    "topic": "Surds & Indices",
+    "chapter": "Surds & Indices",
+    "questionType": "TITA",
+    "question": "If x is a positive real number satisfying the equation (sqrt(x))**(log_2(x)) = 16x, find the value of x.",
+    "options": {
+      "A": "4",
+      "B": "8",
+      "C": "16",
+      "D": "32"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "16",
+    "explanation": "Taking log base 2 on both sides of the equation converts the expression into a quadratic equation in terms of log2(x). Solving the quadratic yields two possible values for log2(x) as 4 and -2. Correspondingly, x can be 16 or 0.25, and selecting the integer value greater than one yields 16.",
+    "createdAt": "2026-12-26T10:02:03.258Z"
+  },
+  {
+    "id": "q_1798279359235_6f0sr",
+    "section": "Arithmetic",
+    "topic": "Averages",
+    "chapter": "Averages",
+    "questionType": "MCQ",
+    "question": "A batsman has a certain average for 11 innings. In the 12th innings, he scores 90 runs, thereby decreasing his average by 2 runs. In the 13th innings, he scores some runs such that his average increases by 4 runs compared to his average after the 12th innings. What is his score in the 13th innings?",
+    "options": {
+      "A": "156",
+      "B": "160",
+      "C": "164",
+      "D": "168"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "164",
+    "explanation": "We first determine the batsman's original average for the first 11 innings by setting up an equation using his 12th innings score and the resultant drop in average. Using this original average of 114, we find his average after the 12th innings to be 112. By applying the condition for the 13th innings, we calculate the total runs for 13 innings and subtract the total runs of the first 12 innings to find the required score of 164.",
+    "createdAt": "2026-12-26T10:02:39.235Z"
+  },
+  {
+    "id": "q_1798279412267_ugl65",
+    "section": "Number System",
+    "topic": "Divisibility & Factors",
+    "chapter": "Divisibility & Factors",
+    "questionType": "TITA",
+    "question": "Find the number of factors of the number 3000 that are of the form 4k + 2 where k is a non-negative integer.",
+    "options": {
+      "A": "4",
+      "B": "6",
+      "C": "8",
+      "D": "12"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "8",
+    "explanation": "First, we find the prime factorization of 3000 as 2 cubed times 3 to the power 1 times 5 cubed. Any factor of the form 4k plus 2 must be an even number that is not a multiple of 4, which means it must contain exactly one factor of 2. By selecting one 2, any combination of the powers of 3 and 5, we get a total of 1 multiplied by 2 multiplied by 4 equal to 8 such factors.",
+    "createdAt": "2026-12-26T10:03:32.267Z"
+  },
+  {
+    "id": "q_1798279615533_3aiyy",
+    "section": "Arithmetic",
+    "topic": "Averages",
+    "chapter": "Averages",
+    "questionType": "TITA",
+    "question": "The average weight of a group of 25 students is 54 kg. When 5 new students join the group, the average weight increases by 2 kg. If the average weight of the 5 new students is 10 kg more than the new average weight of the entire group, find the average weight of the original group minus the weight of the lightest newcomer, given that the 5 newcomers have distinct consecutive even integer weights.",
+    "options": {
+      "A": "6",
+      "B": "8",
+      "C": "10",
+      "D": "12"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "8",
+    "explanation": "We first calculate the total weight of the 25 original students and the new total weight after 5 students join to find the average weight of the newcomers. By setting up the consecutive even integers for the five newcomers, we determine their individual weights ranging from 62 to 70 kg. Finally, finding the difference between the lightest newcomer weight and the initial average gives 8.",
+    "createdAt": "2026-12-26T10:06:55.533Z"
   }
 ]

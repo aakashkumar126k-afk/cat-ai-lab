@@ -2,16 +2,9 @@
   {
     "pillar": "Arithmetic",
     "chapter": "Time & Work",
-    "current": 3,
+    "current": 7,
     "target": 23,
-    "deficit": 20
-  },
-  {
-    "pillar": "Arithmetic",
-    "chapter": "Averages",
-    "current": 4,
-    "target": 23,
-    "deficit": 19
+    "deficit": 16
   },
   {
     "pillar": "Arithmetic",
@@ -26,27 +19,6 @@
     "current": 8,
     "target": 23,
     "deficit": 15
-  },
-  {
-    "pillar": "Geometry & Mensuration",
-    "chapter": "Mensuration 3D",
-    "current": 4,
-    "target": 18,
-    "deficit": 14
-  },
-  {
-    "pillar": "Algebra",
-    "chapter": "Functions & Graphs",
-    "current": 2,
-    "target": 15,
-    "deficit": 13
-  },
-  {
-    "pillar": "Algebra",
-    "chapter": "Surds & Indices",
-    "current": 2,
-    "target": 15,
-    "deficit": 13
   },
   {
     "pillar": "Algebra",
@@ -84,6 +56,13 @@
     "deficit": 11
   },
   {
+    "pillar": "Algebra",
+    "chapter": "Functions & Graphs",
+    "current": 4,
+    "target": 15,
+    "deficit": 11
+  },
+  {
     "pillar": "Arithmetic",
     "chapter": "Profit, Loss & Discount",
     "current": 13,
@@ -112,6 +91,13 @@
     "deficit": 10
   },
   {
+    "pillar": "Geometry & Mensuration",
+    "chapter": "Mensuration 3D",
+    "current": 9,
+    "target": 18,
+    "deficit": 9
+  },
+  {
     "pillar": "Data Interpretation & Data Sufficiency",
     "chapter": "Tables & Graphs",
     "current": 1,
@@ -119,10 +105,17 @@
     "deficit": 9
   },
   {
-    "pillar": "Number System & Speed Math",
-    "chapter": "Simplification & Series",
-    "current": 2,
-    "target": 10,
+    "pillar": "Arithmetic",
+    "chapter": "Averages",
+    "current": 15,
+    "target": 23,
+    "deficit": 8
+  },
+  {
+    "pillar": "Algebra",
+    "chapter": "Surds & Indices",
+    "current": 7,
+    "target": 15,
     "deficit": 8
   },
   {
@@ -162,7 +155,7 @@
   },
   {
     "pillar": "Number System & Speed Math",
-    "chapter": "Divisibility & Factors",
+    "chapter": "Simplification & Series",
     "current": 3,
     "target": 10,
     "deficit": 7
@@ -215,6 +208,13 @@
     "current": 5,
     "target": 10,
     "deficit": 5
+  },
+  {
+    "pillar": "Number System & Speed Math",
+    "chapter": "Divisibility & Factors",
+    "current": 7,
+    "target": 10,
+    "deficit": 3
   },
   {
     "pillar": "Number System & Speed Math",
