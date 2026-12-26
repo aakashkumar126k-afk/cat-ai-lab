@@ -1,3 +1,12 @@
+export interface VarcAnalysis {
+  shortSummary: string;
+  mainContext: string;
+  authorPov: string;
+  centralIdea: string;
+  criticism: string;
+  tone: string;
+}
+
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
@@ -865,37 +874,37 @@ export default function VarcStudio() {
           /* Clean Focused Reader View */
           <div className="grid gap-6 lg:grid-cols-12">
 
-            {activeEssay.analysis && (
+            {(activeEssay as VarcEssay).analysis && (
               <div className="mb-6 rounded-2xl border border-[#dfd7c8] bg-[#f3efe6] p-5 text-sm text-[#292524]">
                 <div className="mb-3 flex items-center justify-between border-b border-[#dfd7c8] pb-2">
                   <span className="text-xs font-bold uppercase tracking-widest text-[#78350f]">
                     CAT Editorial Breakdown
                   </span>
                   <span className="text-xs font-medium text-[#57534e]">
-                    Tone: {activeEssay.analysis.tone}
+                    Tone: {(activeEssay as VarcEssay).analysis!.tone}
                   </span>
                 </div>
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                   <div className="rounded-xl bg-[#faf8f4] p-3.5 border border-[#e7e0d3]">
                     <div className="text-[11px] font-bold uppercase tracking-wider text-[#92400e]">Short Summary</div>
-                    <p className="mt-1 leading-relaxed">{activeEssay.analysis.shortSummary}</p>
+                    <p className="mt-1 leading-relaxed">{(activeEssay as VarcEssay).analysis!.shortSummary}</p>
                   </div>
                   <div className="rounded-xl bg-[#faf8f4] p-3.5 border border-[#e7e0d3]">
                     <div className="text-[11px] font-bold uppercase tracking-wider text-[#92400e]">Central Idea</div>
-                    <p className="mt-1 leading-relaxed">{activeEssay.analysis.centralIdea}</p>
+                    <p className="mt-1 leading-relaxed">{(activeEssay as VarcEssay).analysis!.centralIdea}</p>
                   </div>
                   <div className="rounded-xl bg-[#faf8f4] p-3.5 border border-[#e7e0d3]">
                     <div className="text-[11px] font-bold uppercase tracking-wider text-[#92400e]">Author POV</div>
-                    <p className="mt-1 leading-relaxed">{activeEssay.analysis.authorPov}</p>
+                    <p className="mt-1 leading-relaxed">{(activeEssay as VarcEssay).analysis!.authorPov}</p>
                   </div>
                   <div className="rounded-xl bg-[#faf8f4] p-3.5 border border-[#e7e0d3]">
                     <div className="text-[11px] font-bold uppercase tracking-wider text-[#92400e]">Main Context</div>
-                    <p className="mt-1 leading-relaxed">{activeEssay.analysis.mainContext}</p>
+                    <p className="mt-1 leading-relaxed">{(activeEssay as VarcEssay).analysis!.mainContext}</p>
                   </div>
                 </div>
                 <div className="mt-3 rounded-xl border border-amber-900/15 bg-amber-50/70 p-3.5">
                   <div className="text-[11px] font-bold uppercase tracking-wider text-amber-900">Criticism & Counterpoints</div>
-                  <p className="mt-1 leading-relaxed text-stone-800">{activeEssay.analysis.criticism}</p>
+                  <p className="mt-1 leading-relaxed text-stone-800">{(activeEssay as VarcEssay).analysis!.criticism}</p>
                 </div>
               </div>
             )}
