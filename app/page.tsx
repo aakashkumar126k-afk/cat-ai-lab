@@ -3177,106 +3177,47 @@ export default function Home() {
       )}
 
       {vaultInspectorOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 text-slate-100 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
-              <VaultChapterViewer
-  questions={vaultQuestionsList}
-  onRefresh={undefined}
-  onClose={undefined}
-/>
-              <div className="flex flex-wrap items-center gap-2">
-                <select
-                  value={vaultSortBy}
-                  onChange={(e) => setVaultSortBy(e.target.value as "id" | "topic" | "question")}
-                  className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-200"
-                >
-                  <option value="id">Sort: ID</option>
-                  <option value="topic">Sort: Topic</option>
-                  <option value="question">Sort: Question (A-Z)</option>
-                </select>
-                <button
-                  type="button"
-                  onClick={() => setVaultCompact((v) => !v)}
-                  className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700"
-                >
-                  {vaultCompact ? "Compact: ON" : "Detailed"}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleCopyVaultAll}
-                  className="rounded-lg border border-blue-500/40 bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
-                >
-                  {vaultCopiedMsg || "Copy All"}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleDownloadVaultPdf}
-                  className="rounded-lg border border-emerald-500/40 bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
-                >
-                  Download PDF
-                </button>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-5"
+          onClick={() => setVaultInspectorOpen(false)}
+        >
+          <div
+            className="flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-950 text-slate-100 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900 px-5 py-3">
+              <div>
+                <h3 className="text-base font-bold text-white">Vault Inspector</h3>
+                <p className="text-xs text-slate-400">
+                  {loadingVaultList ? "Loading saved questions..." : `${vaultQuestionsList.length} questions stored`}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={openVaultInspector}
-                  className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs hover:bg-slate-800"
+                  className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700"
                 >
                   Refresh
                 </button>
                 <button
                   type="button"
                   onClick={() => setVaultInspectorOpen(false)}
-                  className="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium hover:bg-slate-700"
+                  className="rounded-lg bg-slate-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-600"
                 >
                   Close
                 </button>
               </div>
             </div>
-            <div className="flex-1 space-y-3 overflow-y-auto p-5">
+            <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
               {loadingVaultList ? (
                 <p className="text-sm text-slate-400">Loading saved questions...</p>
-              ) : vaultQuestionsList.length === 0 ? (
-                <p className="text-sm text-slate-400">No questions currently stored in the vault.</p>
               ) : (
-                sortedVaultQuestions.map((q: any, idx: number) => (
-                  <div
-                    key={q.id || idx}
-                    className={`rounded-xl border border-slate-800 bg-slate-950/70 text-sm ${
-                      vaultCompact ? "p-2.5" : "p-4"
-                    }`}
-                  >
-                    <div className="mb-1 flex flex-wrap items-center gap-2 text-xs text-slate-400">
-                      <span className="font-semibold text-indigo-300">#{idx + 1}</span>
-                      <span>ID: {q.id || "—"}</span>
-                      <span>•</span>
-                      <span>{q.section || q.topic || "General"}</span>
-                    </div>
-                    <p className="whitespace-pre-wrap font-medium text-slate-100">
-                      {q.question || q.prompt || JSON.stringify(q)}
-                    </p>
-                    {q.options && (
-                      <div className="mt-2 grid grid-cols-1 gap-1 text-xs text-slate-300 sm:grid-cols-2">
-                        {Array.isArray(q.options)
-                          ? q.options.map((v: any, oIdx: number) => (
-                              <div key={oIdx} className="rounded bg-slate-900 px-2.5 py-1">
-                                <span className="font-semibold text-amber-300">
-                                  {String.fromCharCode(65 + oIdx)}:
-                                </span>{" "}
-                                {String(v)}
-                              </div>
-                            ))
-                          : Object.entries(q.options).map(([k, v]) => (
-                              <div key={k} className="rounded bg-slate-900 px-2.5 py-1">
-                                <span className="font-semibold text-amber-300">{k}:</span> {String(v)}
-                              </div>
-                            ))}
-                      </div>
-                    )}
-                    <p className="mt-2 text-xs text-emerald-400">
-                      Answer: {q.correctAnswer || q.answer || q.titaAnswer || "—"}
-                    </p>
-                  </div>
-                ))
+                <VaultChapterViewer
+                  questions={vaultQuestionsList}
+                  onRefresh={openVaultInspector}
+                  onClose={() => setVaultInspectorOpen(false)}
+                />
               )}
             </div>
           </div>
