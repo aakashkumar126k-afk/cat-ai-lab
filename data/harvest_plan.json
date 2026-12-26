@@ -1,13 +1,6 @@
 [
   {
     "pillar": "Arithmetic",
-    "chapter": "Ratio & Proportion",
-    "current": 2,
-    "target": 23,
-    "deficit": 21
-  },
-  {
-    "pillar": "Arithmetic",
     "chapter": "Time & Work",
     "current": 3,
     "target": 23,
@@ -33,20 +26,6 @@
     "current": 8,
     "target": 23,
     "deficit": 15
-  },
-  {
-    "pillar": "Geometry & Mensuration",
-    "chapter": "Mensuration 2D",
-    "current": 3,
-    "target": 18,
-    "deficit": 15
-  },
-  {
-    "pillar": "Algebra",
-    "chapter": "Inequalities",
-    "current": 1,
-    "target": 15,
-    "deficit": 14
   },
   {
     "pillar": "Geometry & Mensuration",
@@ -133,13 +112,6 @@
     "deficit": 10
   },
   {
-    "pillar": "Number System & Speed Math",
-    "chapter": "HCF & LCM",
-    "current": 1,
-    "target": 10,
-    "deficit": 9
-  },
-  {
     "pillar": "Data Interpretation & Data Sufficiency",
     "chapter": "Tables & Graphs",
     "current": 1,
@@ -158,6 +130,13 @@
     "chapter": "Modulus",
     "current": 7,
     "target": 15,
+    "deficit": 8
+  },
+  {
+    "pillar": "Geometry & Mensuration",
+    "chapter": "Mensuration 2D",
+    "current": 10,
+    "target": 18,
     "deficit": 8
   },
   {
@@ -189,10 +168,24 @@
     "deficit": 7
   },
   {
+    "pillar": "Arithmetic",
+    "chapter": "Ratio & Proportion",
+    "current": 17,
+    "target": 23,
+    "deficit": 6
+  },
+  {
     "pillar": "Number System & Speed Math",
     "chapter": "Base Systems",
     "current": 4,
     "target": 10,
+    "deficit": 6
+  },
+  {
+    "pillar": "Algebra",
+    "chapter": "Inequalities",
+    "current": 9,
+    "target": 15,
     "deficit": 6
   },
   {
@@ -212,6 +205,13 @@
   {
     "pillar": "Number System & Speed Math",
     "chapter": "Number Properties",
+    "current": 5,
+    "target": 10,
+    "deficit": 5
+  },
+  {
+    "pillar": "Number System & Speed Math",
+    "chapter": "HCF & LCM",
     "current": 5,
     "target": 10,
     "deficit": 5

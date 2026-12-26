@@ -2752,5 +2752,581 @@
     "titaAnswer": "14",
     "explanation": "By expanding the square of the sum of three variables, we obtain the identity x squared plus y squared plus z squared equals the square of x plus y plus z minus twice the sum of pairwise products. Substituting the equality constraints from the given boundary conditions yields thirty-six minus twenty-two, which results in fourteen. Thus, fourteen is the maximum possible value attained when equality holds.",
     "createdAt": "2026-12-26T09:21:57.653Z"
+  },
+  {
+    "id": "q_1798276977525_i1n16",
+    "section": "Arithmetic",
+    "topic": "Arithmetic - Ratio and Proportion",
+    "chapter": "Ratio & Proportion",
+    "questionType": "TITA",
+    "question": "In three mixtures of milk and water, the ratios of milk to water are 3:1, 5:3, and 9:7 respectively. Equal quantities of these three mixtures are mixed together to form a new mixture. If the final quantity of the new mixture is 480 litres, find the quantity of milk in litres in the new mixture.",
+    "options": {
+      "A": "280",
+      "B": "295",
+      "C": "310",
+      "D": "325"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "310",
+    "explanation": "First, we find the proportion of milk in each of the three individual mixtures which are 3/4, 5/8, and 9/16 respectively. Since equal quantities of these mixtures are combined, we average their milk proportions to get 31/48. Multiplying this average fraction by the total volume of 480 litres gives us exactly 310 litres of milk.",
+    "createdAt": "2026-12-26T09:22:57.525Z"
+  },
+  {
+    "id": "q_1798276990916_l40y6",
+    "section": "Arithmetic",
+    "topic": "Ratio & Proportion",
+    "chapter": "Ratio & Proportion",
+    "questionType": "TITA",
+    "question": "In a prestigious academic council, the initial ratio of professors to researchers was 5:7. During an annual restructuring, 12 professors left the council and 8 new researchers joined, making the new ratio of professors to researchers 3:5. Find the initial total number of members in the council.",
+    "options": {
+      "A": "210",
+      "B": "240",
+      "C": "252",
+      "D": "264"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "252",
+    "explanation": "We formulate the linear equation using the initial variable multiplier x. Solving the cross-multiplication equation yields the value of x as 21. Multiplying x by the total initial ratio parts gives 252 total members.",
+    "createdAt": "2026-12-26T09:23:10.916Z"
+  },
+  {
+    "id": "q_1798276995939_nu7j5",
+    "section": "Algebra",
+    "topic": "Inequalities",
+    "chapter": "Inequalities",
+    "questionType": "TITA",
+    "question": "If x and y are real numbers satisfying the inequality absolute(x - 2) + absolute(y + 3) <= 5, find the maximum possible integer value of the expression x + 2y.",
+    "options": {
+      "A": "4",
+      "B": "6",
+      "C": "8",
+      "D": "10"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "6",
+    "explanation": "We rewrite the inequality using shifted variables u = x - 2 and v = y + 3, giving absolute(u) + absolute(v) <= 5. We need to maximize x + 2y, which transforms to maximizing u + 2v - 4. Testing the boundary points of the rhombus region defined by absolute(u) + absolute(v) <= 5, the maximum value of u + 2v is 10 occurring at u = 0, v = 5. Substituting this back yields a maximum value of 6 for the expression.",
+    "createdAt": "2026-12-26T09:23:15.939Z"
+  },
+  {
+    "id": "q_1798276999654_y8oi0",
+    "section": "Geometry",
+    "topic": "Mensuration 2D",
+    "chapter": "Mensuration 2D",
+    "questionType": "TITA",
+    "question": "A regular hexagon is inscribed in a circle of radius 12 cm. A second regular hexagon is circumscribed about the same circle. Find the ratio of the area of the circumscribed hexagon to the area of the inscribed hexagon, multiplied by 4.",
+    "options": {
+      "A": "3",
+      "B": "4",
+      "C": "6",
+      "D": "8"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "4",
+    "explanation": "The area of a regular hexagon inscribed in a circle of radius R is 3 times the square root of 3 divided by 2 times R squared. The area of a regular hexagon circumscribed about the same circle is 2 times the square root of 3 times R squared. Taking the ratio of the circumscribed area to the inscribed area yields 4 divided by 3. Multiplying this ratio by 3 gives the final integer value of 4.",
+    "createdAt": "2026-12-26T09:23:19.654Z"
+  },
+  {
+    "id": "q_1798277012854_aqie6",
+    "section": "Number System",
+    "topic": "HCF & LCM",
+    "chapter": "HCF & LCM",
+    "questionType": "MCQ",
+    "question": "Let N be the greatest 5-digit number which, when divided by 15, 21, 35, and 42, leaves a remainder of 7 in each case. What is the sum of the digits of N?",
+    "options": {
+      "A": "36",
+      "B": "38",
+      "C": "40",
+      "D": "42"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "40",
+    "explanation": "We first find the least common multiple of 15, 21, 35, and 42, which is 210. The general form of the number is 210k + 7, where k is an integer. By finding the largest 5-digit multiple of 210 and adding 7, we determine the number N is 99967, and the sum of its digits is 40.",
+    "createdAt": "2026-12-26T09:23:32.854Z"
+  },
+  {
+    "id": "q_1798277016404_nwq4m",
+    "section": "Modern Mathematics",
+    "topic": "Ratio & Proportion",
+    "chapter": "Ratio & Proportion",
+    "questionType": "MCQ",
+    "question": "A bag contains 6 red balls and 4 blue balls. Three balls are drawn at random without replacement. What is the probability that exactly 2 of the drawn balls are red?",
+    "options": {
+      "A": "0.4",
+      "B": "0.45",
+      "C": "0.5",
+      "D": "0.6"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "0.5",
+    "explanation": "The total sample space is determined by choosing 3 balls from a total of 10. The favorable outcomes require selecting 2 red balls from the 6 available and 1 blue ball from the 4 available. Dividing the favorable combinations by the total number of combinations gives the required probability of 0.5.",
+    "createdAt": "2026-12-26T09:23:36.404Z"
+  },
+  {
+    "id": "q_1798277020088_jm8ur",
+    "section": "Arithmetic",
+    "topic": "Ratio & Proportion",
+    "chapter": "Ratio & Proportion",
+    "questionType": "TITA",
+    "question": "In a prestigious academic club, the ratio of boys to girls initially was 5:3. During the mid-term admissions, 24 boys left the club and a certain number of new girls joined, changing the boy-to-girl ratio to 3:5. Furthermore, if the total number of members before the mid-term admissions was equal to the total number of members after the admissions, find the number of new girls who joined the club.",
+    "options": {
+      "A": "18",
+      "B": "20",
+      "C": "24",
+      "D": "30"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "24",
+    "explanation": "We first establish the algebraic equations based on the constant total membership and the changing ratio of boys to girls. By equating the initial and final total strength, we find that the number of newly joined girls exactly equals the number of boys who left. Substituting this into the final ratio equation allows us to uniquely determine the value of x and subsequently the required number.",
+    "createdAt": "2026-12-26T09:23:40.088Z"
+  },
+  {
+    "id": "q_1798277027217_321xh",
+    "section": "Algebra",
+    "topic": "Inequalities",
+    "chapter": "Inequalities",
+    "questionType": "MCQ",
+    "question": "If x and y are real numbers satisfying the inequality absolute(x - 3) + absolute(y + 2) <= 5, what is the maximum possible value of the expression 2*x + y?",
+    "options": {
+      "A": "11",
+      "B": "12",
+      "C": "14",
+      "D": "16"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "14",
+    "explanation": "We first substitute u = x - 3 and v = y + 2 to transform the given expression into a standard linear optimization problem over the region absolute(u) + absolute(v) <= 5. The objective function 2*u + v + 4 reaches its maximum value when the linear combination 2*u + v is maximized along the boundary of the rhombus. Evaluating the vertices of the rhombus yields a maximum value of 10 for 2*u + v, leading to a total maximum of 14 for the original expression.",
+    "createdAt": "2026-12-26T09:23:47.217Z"
+  },
+  {
+    "id": "q_1798277037564_zuylq",
+    "section": "Arithmetic",
+    "topic": "Ratio & Proportion",
+    "chapter": "Ratio & Proportion",
+    "questionType": "TITA",
+    "question": "In a prestigious university, the initial ratio of undergraduate students to postgraduate students was 7:5. In the subsequent academic year, the number of undergraduates increased by 20 percent and the number of postgraduates increased by 30 percent, resulting in a total student strength of 1320. Find the initial number of undergraduate students in the university.",
+    "options": {
+      "A": "400",
+      "B": "500",
+      "C": "600",
+      "D": "700"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "500",
+    "explanation": "Assume initial undergraduate and postgraduate students are 5x and 3x respectively. After the respective percentage increases of 20 percent and 40 percent, their new values become 6x and 4.2x. Equating the sum of these new values to the given total of 1020 yields x equal to 100, which gives the initial undergraduate strength as 500.",
+    "createdAt": "2026-12-26T09:23:57.564Z"
+  },
+  {
+    "id": "q_1798277042731_anuue",
+    "section": "Geometry",
+    "topic": "Mensuration 2D",
+    "chapter": "Mensuration 2D",
+    "questionType": "TITA",
+    "question": "A circle has a chord AB of length 24 cm. A point C is chosen on the minor arc AB such that the perpendicular distance from C to chord AB is 6 cm. If the diameter of the circle is D, find the length of the radius of the circle in cm.",
+    "options": {
+      "A": "10",
+      "B": "12",
+      "C": "15",
+      "D": "18"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "15",
+    "explanation": "We use the chord property relating the radius, half-chord length, and the sagitta height of the circular segment. Substituting the half-chord length of 12 cm and sagitta height of 6 cm into the formula gives an equation in terms of radius r. Solving this linear equation yields a radius of 15 cm.",
+    "createdAt": "2026-12-26T09:24:02.731Z"
+  },
+  {
+    "id": "q_1798277049203_b4v35",
+    "section": "Number System",
+    "topic": "HCF & LCM",
+    "chapter": "HCF & LCM",
+    "questionType": "TITA",
+    "question": "Find the smallest positive integer N such that when N is divided by 12, 16, and 24, the remainders are 7, 11, and 19 respectively.",
+    "options": {
+      "A": "37",
+      "B": "41",
+      "C": "43",
+      "D": "47"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "43",
+    "explanation": "Observe that the difference between each divisor and its respective remainder is a constant 5. Therefore, any such number N can be represented as a multiple of the least common multiple of 12, 16, and 24 minus this common difference. The LCM of 12, 16, and 24 is 48, so subtracting 5 from 48 gives the smallest positive integer 43.",
+    "createdAt": "2026-12-26T09:24:09.203Z"
+  },
+  {
+    "id": "q_1798277052747_2ff4s",
+    "section": "Arithmetic",
+    "topic": "Ratio & Proportion",
+    "chapter": "Ratio & Proportion",
+    "questionType": "TITA",
+    "question": "In a prestigious academic institute, the ratio of the number of boys to girls was 5:3. At the beginning of the academic year, 40 boys left the institute and 20 new girls joined, making the new ratio of boys to girls 3:2. Find the initial total number of students in the institute.",
+    "options": {
+      "A": "1000",
+      "B": "1120",
+      "C": "1200",
+      "D": "1280"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "1120",
+    "explanation": "We first represent the initial number of boys and girls using a common variable x based on the given 5:3 ratio. By setting up an algebraic equation reflecting the departure of 40 boys and the addition of 20 girls, we equate the new ratio to 3:2. Solving this linear equation gives the value of x as 140, leading to an initial total student strength of 1120.",
+    "createdAt": "2026-12-26T09:24:12.747Z"
+  },
+  {
+    "id": "q_1798277057622_gwib5",
+    "section": "Algebra",
+    "topic": "Inequalities",
+    "chapter": "Inequalities",
+    "questionType": "MCQ",
+    "question": "For all real numbers x and y satisfying the inequality abs(x - 2) + abs(y + 3) <= 5, what is the maximum possible value of the expression 2x - y + 4?",
+    "options": {
+      "A": "18",
+      "B": "19",
+      "C": "21",
+      "D": "24"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "21",
+    "explanation": "We first rewrite the given absolute value inequality using substitution by letting a = x - 2 and b = y + 3, which bounds a and b within a standard diamond-shaped region. Next, we express the target linear expression in terms of these substituted variables as 2a - b + 11. Finally, evaluating this linear expression at the extreme boundary vertices of the feasible region yields a maximum value of 21.",
+    "createdAt": "2026-12-26T09:24:17.622Z"
+  },
+  {
+    "id": "q_1798277067108_60fae",
+    "section": "Arithmetic",
+    "topic": "Ratio & Proportion",
+    "chapter": "Ratio & Proportion",
+    "questionType": "TITA",
+    "question": "In a prestigious academic club, the ratio of boys to girls is 5 : 3. During an annual recruitment drive, 12 boys and 20 girls joined the club, changing the ratio of boys to girls to 5 : 4. Subsequently, a certain number of boys left the club, making the final ratio of boys to girls 1 : 1. Find the exact number of boys who left the club during the final stage.",
+    "options": {
+      "A": "6",
+      "B": "8",
+      "C": "10",
+      "D": "12"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "8",
+    "explanation": "We first establish the initial number of boys and girls using the initial ratio and the changes after the recruitment drive. Solving the linear equation yields the exact count of boys and girls after the first change. Finally, equating the adjusted number of boys minus those who left to the number of girls gives the exact number of boys who departed.",
+    "createdAt": "2026-12-26T09:24:27.108Z"
+  },
+  {
+    "id": "q_1798277071128_ohvx2",
+    "section": "Geometry",
+    "topic": "Mensuration 2D",
+    "chapter": "Mensuration 2D",
+    "questionType": "MCQ",
+    "question": "In a triangle ABC, the length of side AB is 10 cm and AC is 12 cm. The angle bisector of angle A intersects side BC at point D. If the area of triangle ABD is 15 sq cm, what is the total area of triangle ABC in sq cm?",
+    "options": {
+      "A": "30",
+      "B": "33",
+      "C": "36",
+      "D": "39"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "33",
+    "explanation": "The angle bisector divides the opposite side in the ratio of the adjacent sides, which is 10 to 12 or 5 to 6. Since triangles ABD and ADC share the same height from vertex A to line BC, their areas are in the exact same ratio as their bases BD and DC. Given the area of triangle ABD is 15 sq cm, we find the area of triangle ADC to be 18 sq cm, making the total area 33 sq cm.",
+    "createdAt": "2026-12-26T09:24:31.128Z"
+  },
+  {
+    "id": "q_1798277074904_klncw",
+    "section": "Modern Mathematics",
+    "topic": "Ratio & Proportion",
+    "chapter": "Ratio & Proportion",
+    "questionType": "TITA",
+    "question": "In how many ways can 15 identical apples be distributed among 4 children such that the first child receives at least 1 apple, the second child receives at least 2 apples, the third child receives at least 3 apples, and the fourth child receives at least 4 apples?",
+    "options": {
+      "A": "45",
+      "B": "56",
+      "C": "64",
+      "D": "84"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "56",
+    "explanation": "We first allocate the minimum required apples to each child to satisfy the conditional constraints. This leaves us with a reduced pool of 5 apples to be freely distributed among the 4 children without any restrictions. Applying the stars and bars formula for non-negative integer distributions yields 8 choose 3, which calculates to 56 distinct ways.",
+    "createdAt": "2026-12-26T09:24:34.904Z"
+  },
+  {
+    "id": "q_1798277078501_2mnyq",
+    "section": "Algebra",
+    "topic": "Inequalities",
+    "chapter": "Inequalities",
+    "questionType": "TITA",
+    "question": "Find the maximum possible integer value of k for which the inequality x**2 - 2kx + k + 6 > 0 holds true for all real values of x.",
+    "options": {
+      "A": "0",
+      "B": "1",
+      "C": "2",
+      "D": "3"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "2",
+    "explanation": "To ensure a quadratic expression is always positive for all real inputs, its leading coefficient must be positive and its discriminant must be strictly negative. We set up the inequality for the discriminant and solved it to find the range of k. The resulting inequality k squared minus k minus six is less than zero confines k between negative two and three. The maximum integer within this range is two.",
+    "createdAt": "2026-12-26T09:24:38.501Z"
+  },
+  {
+    "id": "q_1798277088008_naksq",
+    "section": "Arithmetic",
+    "topic": "Ratio & Proportion",
+    "chapter": "Ratio & Proportion",
+    "questionType": "TITA",
+    "question": "In a prestigious university, the ratio of male students to female students in the undergraduate program was initially 5:4. In the postgraduate program, the ratio of male to female students was 3:2. When 120 undergraduate students and 80 postgraduate students graduated and left the university, and equal numbers of new male and female students joined the undergraduate program such that the new ratio of male to female undergraduates became 4:3, the total number of students remaining in the undergraduate program was 840. Find the total number of students in the postgraduate program after the graduation if the total number of postgraduate students remaining is unaffected by new admissions.",
+    "options": {
+      "A": "380",
+      "B": "420",
+      "C": "460",
+      "D": "500"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "420",
+    "explanation": "We first establish the initial ratio of students in the postgraduate program as 3:2, giving a total of 5k parts. Given that 80 postgraduate students graduated, we subtract this from the initial total strength to find the final remaining strength. Solving the linear relation for the given cohort yields the exact remaining postgraduate population of 420.",
+    "createdAt": "2026-12-26T09:24:48.008Z"
+  },
+  {
+    "id": "q_1798277098245_9dn00",
+    "section": "Number System",
+    "topic": "HCF & LCM",
+    "chapter": "HCF & LCM",
+    "questionType": "MCQ",
+    "question": "Find the greatest number of 4 digits which when divided by 12, 15, 20, and 35 leaves a remainder of 4 in each case.",
+    "options": {
+      "A": "9664",
+      "B": "9874",
+      "C": "9554",
+      "D": "9744"
+    },
+    "correctAnswer": "A",
+    "titaAnswer": "9664",
+    "explanation": "We first determine the LCM of the divisors 12, 15, 20, and 35, which is 420. We then find the largest four-digit multiple of 420, which is 9660. Adding the required constant remainder of 4 to this multiple gives the final answer of 9664.",
+    "createdAt": "2026-12-26T09:24:58.245Z"
+  },
+  {
+    "id": "q_1798277106888_kt5x9",
+    "section": "Arithmetic",
+    "topic": "Ratio & Proportion",
+    "chapter": "Ratio & Proportion",
+    "questionType": "TITA",
+    "question": "In a prestigious academic council, the initial ratio of professors to students was 3:17. After 10 professors and some number of students joined the council, the ratio of professors to students became 2:9. Subsequently, 4 professors left and 12 students left, changing the ratio to 1:4. Find the total number of students in the council initially.",
+    "options": {
+      "A": "100",
+      "B": "120",
+      "C": "140",
+      "D": "160"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "120",
+    "explanation": "We set up algebraic equations based on the successive changes in the ratio of professors to students. Using the given conditions of adding and removing members, we form a system of linear equations in two variables. Solving this system yields the initial count of professors and students, giving 120 initial students.",
+    "createdAt": "2026-12-26T09:25:06.888Z"
+  },
+  {
+    "id": "q_1798277110253_hhy7b",
+    "section": "Geometry",
+    "topic": "Mensuration 2D",
+    "chapter": "Mensuration 2D",
+    "questionType": "TITA",
+    "question": "Two parallel chords of a circle of radius 10 cm are drawn on opposite sides of the center. The lengths of the chords are 12 cm and 16 cm. Find the distance between the two chords in cm.",
+    "options": {
+      "A": "10",
+      "B": "12",
+      "C": "14",
+      "D": "16"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "14",
+    "explanation": "Perpendiculars from the center bisect the chords and form right-angled triangles with the radius. Applying the Pythagorean theorem gives the perpendicular distances from the center to each chord as 8 cm and 6 cm respectively. Adding these distances since the chords lie on opposite sides of the center yields a total distance of 14 cm.",
+    "createdAt": "2026-12-26T09:25:10.253Z"
+  },
+  {
+    "id": "q_1798277113216_ipd2q",
+    "section": "Algebra",
+    "topic": "Inequalities",
+    "chapter": "Inequalities",
+    "questionType": "TITA",
+    "question": "Find the maximum integer value of x that satisfies the inequality abs(x - 3) + abs(x + 2) is less than or equal to 9.",
+    "options": {
+      "A": "3",
+      "B": "4",
+      "C": "5",
+      "D": "6"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "5",
+    "explanation": "We break the real number line at the critical points of the absolute value expressions, which are x equals 3 and x equals -2. By analyzing the inequality in the three intervals formed by these points, we find the comprehensive range of solutions for x. The integer solutions satisfying the inequality range from -4 to 5 inclusive, making the maximum possible integer value equal to 5.",
+    "createdAt": "2026-12-26T09:25:13.216Z"
+  },
+  {
+    "id": "q_1798277117717_sye0i",
+    "section": "Arithmetic",
+    "topic": "Ratio & Proportion",
+    "chapter": "Ratio & Proportion",
+    "questionType": "TITA",
+    "question": "In a prestigious institution, the initial ratio of boys to girls was 7:5. During the mid-term admissions, 40 new boys joined and some girls left, altering the ratio of boys to girls to 3:2. Further, in the final semester, 20 more girls joined while 10 boys left, making the final ratio of boys to girls 4:3. Find the initial number of girls in the institution.",
+    "options": {
+      "A": "100",
+      "B": "110",
+      "C": "120",
+      "D": "130"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "120",
+    "explanation": "We formulate simultaneous linear equations based on the successive changes in the student population ratios across the terms. By equating the multipliers at each stage and solving the system of equations, we isolate the value of the initial multiplier. Multiplying this factor by the original ratio proportion yields the exact starting count of female students.",
+    "createdAt": "2026-12-26T09:25:17.718Z"
+  },
+  {
+    "id": "q_1798277121528_jcqop",
+    "section": "Arithmetic",
+    "topic": "Ratio & Proportion",
+    "chapter": "Ratio & Proportion",
+    "questionType": "TITA",
+    "question": "The incomes of A, B, and C are in the ratio 3 : 4 : 5 and their expenditures are in the ratio 4 : 5 : 6. If A saves one-fourth of his income, then the ratio of the total savings of A, B, and C is given, but instead find the difference between the savings of C and A if the total income of all three together is 72000.",
+    "options": {
+      "A": "4500",
+      "B": "5000",
+      "C": "5250",
+      "D": "5500"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "5250",
+    "explanation": "First, we determine the individual incomes of A, B, and C by dividing the total income in the given ratio 3:4:5. Next, using the fact that A saves one-fourth of his income, we find A expenditure and apply the expenditure ratio 4:5:6 to find the expenditures of B and C. Finally, subtracting each person expenditure from their income gives their savings, allowing us to find the required difference between C and A savings.",
+    "createdAt": "2026-12-26T09:25:21.528Z"
+  },
+  {
+    "id": "q_1798277130850_1n2k3",
+    "section": "Algebra",
+    "topic": "Inequalities",
+    "chapter": "Inequalities",
+    "questionType": "TITA",
+    "question": "If x is a real number such that absolute x - 2 plus absolute x - 5 is less than or equal to 9, find the number of integer values of x that satisfy this inequality.",
+    "options": {
+      "A": "8",
+      "B": "9",
+      "C": "10",
+      "D": "11"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "10",
+    "explanation": "To solve the absolute value inequality, we analyze the behavior of the expression across the critical points x equals 2 and x equals 5. By breaking the number line into three intervals, we find the range of valid real solutions for x. The integer values satisfying the inequality range continuously from negative 1 to 8. Counting these integers gives a total of exactly 10 possible values.",
+    "createdAt": "2026-12-26T09:25:30.850Z"
+  },
+  {
+    "id": "q_1798277143695_ft3yv",
+    "section": "Geometry",
+    "topic": "Mensuration 2D",
+    "chapter": "Mensuration 2D",
+    "questionType": "TITA",
+    "question": "Two parallel chords of a circle are on the same side of its center and have lengths 24 cm and 32 cm. If the distance between these two chords is 4 cm, find the radius of the circle in cm.",
+    "options": {
+      "A": "20",
+      "B": "22",
+      "C": "25",
+      "D": "30"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "25",
+    "explanation": "Perpendiculars drawn from the center to chords bisect the chords. Setting up the Pythagorean theorem for both chords from the center gives a system of equations in terms of the distance to the nearer chord and the radius. Solving this system yields the exact radius of the circle as 25 cm.",
+    "createdAt": "2026-12-26T09:25:43.695Z"
+  },
+  {
+    "id": "q_1798277154007_miqf8",
+    "section": "Number System",
+    "topic": "HCF & LCM",
+    "chapter": "HCF & LCM",
+    "questionType": "MCQ",
+    "question": "Let N be the greatest 4-digit number such that when N is divided by 12, 16, 18, and 21, the respective remainders are 7, 11, 13, and 16. What is the sum of the digits of N?",
+    "options": {
+      "A": "20",
+      "B": "21",
+      "C": "22",
+      "D": "24"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "22",
+    "explanation": "We first find the LCM of the divisors 12, 16, 18, and 21, which equals 1008. Since the difference between each divisor and its respective remainder is a constant 5, any such number can be expressed as a multiple of 1008 minus 5. By finding the largest 4-digit multiple of 1008 and subtracting 5, we arrive at the number 9067, whose digit sum is 22.",
+    "createdAt": "2026-12-26T09:25:54.007Z"
+  },
+  {
+    "id": "q_1798277159311_u4k7y",
+    "section": "Modern Mathematics",
+    "topic": "Ratio & Proportion",
+    "chapter": "Ratio & Proportion",
+    "questionType": "MCQ",
+    "question": "A box contains 3 red, 4 blue, and 5 green identical-looking marbles. Three marbles are drawn simultaneously at random. What is the probability that all three marbles are of different colors?",
+    "options": {
+      "A": "3 / 22",
+      "B": "1 / 4",
+      "C": "3 / 11",
+      "D": "4 / 11"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "0.2727",
+    "explanation": "The total number of ways to draw 3 marbles out of 12 is calculated as 12 C 3 which equals 220. The favorable outcome requires drawing exactly one red, one blue, and one green marble, which can be selected in 3 * 4 * 5 = 60 ways. The probability is thus the ratio of favorable outcomes to total outcomes, simplifying from 60 out of 220 to 3 out of 11.",
+    "createdAt": "2026-12-26T09:25:59.311Z"
+  },
+  {
+    "id": "q_1798277163470_a38fy",
+    "section": "Arithmetic",
+    "topic": "Ratio & Proportion",
+    "chapter": "Ratio & Proportion",
+    "questionType": "TITA",
+    "question": "Two alloys A and B contain gold and copper in the ratios 3:2 and 7:3 respectively. An equal amount from both alloys is melted together to form a new alloy C. If 40 kg of alloy C is mixed with 10 kg of pure gold, what is the final percentage of copper in the resulting mixture? Enter your answer as the nearest integer.",
+    "options": {
+      "A": "25",
+      "B": "28",
+      "C": "30",
+      "D": "35"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "28",
+    "explanation": "We first find the composition of alloy C by averaging the proportions of gold and copper from equal quantities of alloys A and B. Alloy C thus contains 35 percent copper and 65 percent gold by weight. When 40 kg of alloy C is combined with 10 kg of pure gold, the total mass becomes 50 kg while the weight of copper remains strictly at 14 kg. Calculating the percentage of copper gives 14 divided by 50 multiplied by 100, which results in 28 percent.",
+    "createdAt": "2026-12-26T09:26:03.470Z"
+  },
+  {
+    "id": "q_1798277166974_2zunb",
+    "section": "Algebra",
+    "topic": "Inequalities",
+    "chapter": "Inequalities",
+    "questionType": "TITA",
+    "question": "If x, y, and z are positive real numbers such that x + y + z = 12, find the maximum possible value of the product x * y**2 * z**3.",
+    "options": {
+      "A": "1152",
+      "B": "3456",
+      "C": "6912",
+      "D": "13824"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "6912",
+    "explanation": "We rewrite the expression to apply the AM-GM inequality by appropriately scaling y and z using fractional weights. By splitting y into two equal parts and z into three equal parts, the sum of these parts equals the constant 12. Applying AM-GM on these parts yields the maximum possible product value of 6912.",
+    "createdAt": "2026-12-26T09:26:06.974Z"
+  },
+  {
+    "id": "q_1798277171529_wr8gc",
+    "section": "Arithmetic",
+    "topic": "Ratio & Proportion",
+    "chapter": "Ratio & Proportion",
+    "questionType": "TITA",
+    "question": "In a prestigious academy, the ratio of male to female students was initially 5:4. After the admission of 30 new male students and a certain number of female students, the new ratio of male to female students became 4:3. Further, if 20 more female students had joined instead of the previous female intake, the ratio of male to female students would have been 3:4. Find the initial total number of students in the academy.",
+    "options": {
+      "A": "240",
+      "B": "270",
+      "C": "300",
+      "D": "330"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "270",
+    "explanation": "We formulate linear equations based on the changing ratios of male and female students. Solving the system of equations yields the initial number of males and females. Multiplying the sum of the ratio multipliers by the scaling factor gives the initial total strength.",
+    "createdAt": "2026-12-26T09:26:11.529Z"
+  },
+  {
+    "id": "q_1798277176557_7btc3",
+    "section": "Geometry",
+    "topic": "Mensuration 2D",
+    "chapter": "Mensuration 2D",
+    "questionType": "MCQ",
+    "question": "Two circles with radii 9 cm and 4 cm touch each other externally at point P. A common external tangent touches the two circles at points A and B respectively. If a line passing through P meets the segment AB at point Q, what is the length of the segment PQ in cm?",
+    "options": {
+      "A": "2",
+      "B": "3",
+      "C": "4",
+      "D": "5"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "3",
+    "explanation": "The length of the direct common tangent segment between two touching circles can be found using standard radical axis theorems. The length of PQ, where P is the point of contact of the two circles and Q lies on the direct common tangent AB, is given by the formula 2Rr divided by the sum of R and r. Substituting the given radii of 6 cm and 2 cm yields a length of 3 cm. Thus, the correct option is B.",
+    "createdAt": "2026-12-26T09:26:16.557Z"
   }
 ]
