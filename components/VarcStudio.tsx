@@ -153,7 +153,20 @@ export default function VarcStudio() {
         const data = await res.json();
         setQueue(data.queue || []);
         setBookmarks(data.bookmarks || []);
-        setReadHistory(data.readHistory || []);
+        if (Array.isArray(data.readHistory) && data.readHistory.length > 0) {
+          setReadHistory(data.readHistory);
+          try {
+            localStorage.setItem("cat_ai_lab_varc_history_v1", JSON.stringify(data.readHistory));
+          } catch {}
+        } else {
+          try {
+            const cached = localStorage.getItem("cat_ai_lab_varc_history_v1");
+            if (cached) setReadHistory(JSON.parse(cached));
+            else setReadHistory([]);
+          } catch {
+            setReadHistory([]);
+          }
+        }
         setMsRemaining(data.msRemaining || 0);
       }
     } finally {
@@ -284,9 +297,28 @@ export default function VarcStudio() {
 
       if (saveRes.ok) {
         const updated = await saveRes.json();
-        setQueue(updated.queue || []);
-        setBookmarks(updated.bookmarks || []);
-        setReadHistory(updated.readHistory || []);
+        const nextQueue = Array.isArray(updated.queue)
+          ? updated.queue
+          : queue.filter((q) => q.id !== record.id);
+        const mergedHistory = [
+          record,
+          ...(Array.isArray(updated.readHistory) ? updated.readHistory : readHistory).filter(
+            (r) => r.id !== record.id
+          ),
+        ];
+        setQueue(nextQueue);
+        setBookmarks(Array.isArray(updated.bookmarks) ? updated.bookmarks : bookmarks);
+        setReadHistory(mergedHistory);
+        try {
+          localStorage.setItem("cat_ai_lab_varc_history_v1", JSON.stringify(mergedHistory));
+        } catch {}
+      } else {
+        const fallbackHistory = [record, ...readHistory.filter((r) => r.id !== record.id)];
+        setQueue((prev) => prev.filter((q) => q.id !== record.id));
+        setReadHistory(fallbackHistory);
+        try {
+          localStorage.setItem("cat_ai_lab_varc_history_v1", JSON.stringify(fallbackHistory));
+        } catch {}
       }
 
       setJustCompletedSummary(record);

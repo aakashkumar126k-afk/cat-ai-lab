@@ -722,14 +722,18 @@ export async function POST(request: Request) {
       if (!vault.consumedIds.includes(record.id)) vault.consumedIds.push(record.id);
       vault.queue = vault.queue.filter((q) => q.id !== record.id);
       vault.bookmarks = vault.bookmarks.filter((b) => b.id !== record.id);
-      vault.readHistory = [record, ...vault.readHistory.filter((r) => r.id !== record.id)];
+      const existingHistory = Array.isArray(vault.readHistory) ? vault.readHistory : [];
+      vault.readHistory = [record, ...existingHistory.filter((r) => r.id !== record.id)];
       await writeVarcVault(vault);
-      return NextResponse.json({
-        queue: vault.queue,
-        bookmarks: vault.bookmarks,
-        readHistory: vault.readHistory,
-        consumedCount: vault.consumedIds.length,
-      });
+      return NextResponse.json(
+        {
+          queue: vault.queue,
+          bookmarks: vault.bookmarks,
+          readHistory: vault.readHistory,
+          consumedCount: vault.consumedIds.length,
+        },
+        { headers: { "Cache-Control": "no-store, max-age=0" } }
+      );
     }
 
     if (action === "consume_for_test") {
