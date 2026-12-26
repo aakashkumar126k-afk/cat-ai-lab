@@ -824,6 +824,9 @@ export default function VarcStudio() {
         : [];
 
   const filteredList = displayedList.filter((e) => {
+    if (activeTab === "archive") {
+      return categoryFilter === "All" || !e.category || e.category === categoryFilter;
+    }
     const matchesCategory = categoryFilter === "All" || e.category === categoryFilter;
     if (!matchesCategory) return false;
     if (lengthFilter === "short") return e.wordCount >= 600 && e.wordCount < 900;
@@ -1122,8 +1125,7 @@ export default function VarcStudio() {
           </div>
           );
         })()}
-        /* Main Browser View: Sub-tabs + Filters + Essay Grid */
-          <div className="space-y-5">
+        <div className="space-y-5">
             <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
                 <div className="flex items-center gap-1.5 rounded-xl bg-slate-100 p-1">
