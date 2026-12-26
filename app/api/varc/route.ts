@@ -545,11 +545,33 @@ export async function GET(request: Request) {
     ]);
 
     const fresh = await harvestFreshEssays(forceRefresh ? new Set<string>() : excluded);
-    if (fresh.length > 0) {
-      vault.queue = fresh;
-      vault.lastRefreshedAt = now;
-      await writeVarcVault(vault);
-    }
+    const seededCurated: VarcEssay[] = CURATED_LONG_ESSAYS.map((item, i) => ({
+      ...item,
+      id: `${item.id}_${i}`,
+      addedAt: now,
+    }));
+
+    const combined = [...fresh, ...seededCurated].filter(
+      (essay, i, arr) => arr.findIndex((x) => x.title === essay.title) === i
+    );
+
+    const prevTitles = new Set(vault.queue.map((q) => q.title));
+    const rotated =
+      forceRefresh && vault.queue.length > 1
+        ? [...vault.queue.slice(1), vault.queue[0]]
+        : combined;
+
+    const nextQueue =
+      rotated.length >= 4
+        ? rotated.slice(0, 8)
+        : [
+            ...rotated,
+            ...combined.filter((e) => !prevTitles.has(e.title) && !rotated.some((r) => r.title === e.title)),
+          ].slice(0, 8);
+
+    vault.queue = nextQueue.length > 0 ? nextQueue : combined.slice(0, 8);
+    vault.lastRefreshedAt = now;
+    await writeVarcVault(vault);
   }
 
   const msRemaining = Math.max(
