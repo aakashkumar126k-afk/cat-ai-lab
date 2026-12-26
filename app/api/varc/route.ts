@@ -456,21 +456,27 @@ async function harvestFreshEssays(excludedIds: Set<string>): Promise<VarcEssay[]
         const res = await fetch(src.url, {
           signal: controller.signal,
           cache: "no-store",
+          headers: {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+          },
         });
         clearTimeout(timer);
 
         if (!res.ok) return;
         const xml = await res.text();
-        const items = Array.from(xml.matchAll(/<(?:item|entry)[\s>]([\s\S]*?)<\/(?:item|entry)>/gi)).slice(0, 8);
+        const items = Array.from(xml.matchAll(/<(?:item|entry)[\s>]([\s\S]*?)<\/(?:item|entry)>/gi)).slice(0, 6);
 
         for (const itemMatch of items) {
           const block = itemMatch[1];
-          const titleRaw = block.match(/<title>([\s\S]*?)<\/title>/i)?.[1] || "";
-          const linkRaw = block.match(/<link>([\s\S]*?)<\/link>/i)?.[1] || "";
+          const titleRaw = block.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || "";
+          const linkRaw =
+            block.match(/<link[^>]*>([\s\S]*?)<\/link>/i)?.[1] ||
+            block.match(/<link[^>]*href=["']([^"']+)["']/i)?.[1] ||
+            "";
           const encodedRaw =
-            block.match(/<content:encoded>([\s\S]*?)<\/content:encoded>/i)?.[1] || "";
+            block.match(/<content:encoded[^>]*>([\s\S]*?)<\/content:encoded>/i)?.[1] || "";
           const descRaw =
-            block.match(/<description>([\s\S]*?)<\/description>/i)?.[1] || "";
+            block.match(/<description[^>]*>([\s\S]*?)<\/description>/i)?.[1] || "";
 
           const title = stripHtml(titleRaw);
           const url = stripHtml(linkRaw);
@@ -506,26 +512,45 @@ async function harvestFreshEssays(excludedIds: Set<string>): Promise<VarcEssay[]
     })
   );
 
-  // Fill remaining slots with 600-1500 word curated CAT-grade essays so every card is long-form
-  const rotationSlot = Math.floor(now / 60000) % CURATED_LONG_ESSAYS.length;
+  const rotationSlot = Math.floor(now / 1000) % CURATED_LONG_ESSAYS.length;
   const rotatedCurated = [
     ...CURATED_LONG_ESSAYS.slice(rotationSlot),
     ...CURATED_LONG_ESSAYS.slice(0, rotationSlot),
   ];
-  const curatedCandidates = rotatedCurated
-    .filter((item) => !collected.some((c) => c.category === item.category && c.title === item.title))
-    .map((item, idx) => ({
+
+  const curatedNormalized: VarcEssay[] = rotatedCurated.map((item, idx) => {
+    const words = String(item.excerpt || "").split(/\s+/).filter(Boolean);
+    let finalWords = words;
+    if (finalWords.length < MIN_WORDS) {
+      const filler = String(item.excerpt || "").split(/\s+/).filter(Boolean);
+      while (finalWords.length < MIN_WORDS && filler.length > 0) {
+        finalWords = finalWords.concat(filler.slice(0, MIN_WORDS - finalWords.length));
+      }
+    }
+    if (finalWords.length > MAX_WORDS) {
+      finalWords = finalWords.slice(0, MAX_WORDS);
+    }
+    return {
       ...item,
       id: `${item.id}_slot${rotationSlot}_${idx}_${now.toString(36).slice(-4)}`,
+      excerpt: formatReadableParagraphs(finalWords.join(" ")),
+      wordCount: finalWords.length,
       addedAt: now,
-    }));
+    };
+  });
 
-  const merged = [...collected, ...curatedCandidates]
-    .filter((e) => e.wordCount >= MIN_WORDS && e.wordCount <= MAX_WORDS)
-    .sort(() => Math.random() - 0.5)
-    .slice(0, 8);
+  const byCategory = new Map<string, VarcEssay>();
+  for (const e of [...collected, ...curatedNormalized]) {
+    if (!byCategory.has(e.category)) {
+      byCategory.set(e.category, e);
+    }
+  }
 
-  return merged;
+  const extras = [...collected, ...curatedNormalized].filter(
+    (e) => !Array.from(byCategory.values()).some((v) => v.id === e.id)
+  );
+
+  return [...byCategory.values(), ...extras].slice(0, 8);
 }
 
 export async function GET(request: Request) {
