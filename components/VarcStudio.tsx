@@ -917,7 +917,178 @@ export default function VarcStudio() {
                   </div>
                 </div>
               );
-            })()};
+            })()}
+            <article className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs sm:p-8 lg:col-span-8">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                <button
+                  type="button"
+                  onClick={() => setActiveEssay(null)}
+                  className="rounded-xl border border-slate-200 px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  ← Back to Essays
+                </button>
+
+                <div className="flex items-center gap-3 text-xs text-slate-500">
+                  <span className="font-mono font-semibold text-slate-800">
+                    {Math.floor(readSeconds / 60)}:{String(readSeconds % 60).padStart(2, "0")}
+                  </span>
+                  <span>•</span>
+                  <span>{essay.wordCount} words</span>
+                  <span>•</span>
+                  <span>~{Math.max(3, Math.round(essay.wordCount / 210))} min read</span>
+                </div>
+              </div>
+
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <span
+                  className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                    CATEGORY_COLORS[essay.category] || "bg-slate-100 text-slate-700"
+                  }`}
+                >
+                  {essay.category}
+                </span>
+
+                <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setFontScale("sm")}
+                    className={
+                      fontScale === "sm"
+                        ? "rounded-md bg-white px-2.5 py-1 font-bold text-slate-900 shadow-2xs"
+                        : "px-2.5 py-1 text-slate-600 hover:text-slate-900"
+                    }
+                  >
+                    A-
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFontScale("md")}
+                    className={
+                      fontScale === "md"
+                        ? "rounded-md bg-white px-2.5 py-1 font-bold text-slate-900 shadow-2xs"
+                        : "px-2.5 py-1 text-slate-600 hover:text-slate-900"
+                    }
+                  >
+                    A
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFontScale("lg")}
+                    className={
+                      fontScale === "lg"
+                        ? "rounded-md bg-white px-2.5 py-1 font-bold text-slate-900 shadow-2xs"
+                        : "px-2.5 py-1 text-slate-600 hover:text-slate-900"
+                    }
+                  >
+                    A+
+                  </button>
+                </div>
+              </div>
+
+              <h2 className="mb-2 text-2xl font-bold leading-snug text-slate-900 sm:text-3xl">
+                {essay.title}
+              </h2>
+              <p className="mb-6 text-xs font-medium text-slate-400">
+                Source: {essay.source}
+              </p>
+
+              <div className="mx-auto max-w-[68ch]">
+                {essay.excerpt.split(/\n+/).map((para: string, idx: number) => (
+                  <p
+                    key={idx}
+                    className={`mb-5 leading-[1.9] text-slate-700 ${
+                      fontScale === "sm"
+                        ? "text-[15px]"
+                        : fontScale === "lg"
+                        ? "text-[18px]"
+                        : "text-[16.5px]"
+                    }`}
+                  >
+                    <span className="mr-2.5 select-none font-mono text-xs text-slate-400">
+                      P{idx + 1}
+                    </span>
+                    {para}
+                  </p>
+                ))}
+              </div>
+
+              <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5">
+                <button
+                  type="button"
+                  onClick={() => toggleBookmark(essay)}
+                  className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  {bookmarkedIds.has(essay.id) ? "Bookmarked" : "Bookmark Essay"}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleMarkAsRead}
+                  disabled={markingRead}
+                  className="rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                >
+                  {markingRead ? "Analyzing Reading..." : "Mark Read & Extract Arguments"}
+                </button>
+              </div>
+            </article>
+
+            {/* Right Side Helper: Selection Explainer & Reading Summary */}
+            <aside className="space-y-4 lg:col-span-4">
+              <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
+                <h3 className="text-sm font-bold text-slate-900">Passage Word / Line Explainer</h3>
+                <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                  Highlight any phrase in the passage to inspect its contextual meaning and logical role.
+                </p>
+
+                <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
+                  {selectedSnippet ? (
+                    <span className="italic">&ldquo;{selectedSnippet}&rdquo;</span>
+                  ) : (
+                    <span className="text-slate-400">No text highlighted yet...</span>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleTextSelection}
+                  disabled={!selectedSnippet || explainerLoading}
+                  className="mt-3 w-full rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+                >
+                  {explainerLoading ? "Explaining..." : "Explain Selection"}
+                </button>
+
+                {explainerResult && (
+                  <div className="mt-4 space-y-2 rounded-xl border border-indigo-100 bg-indigo-50/50 p-3.5 text-xs text-slate-700">
+                    <div className="font-bold text-indigo-950">{explainerResult.simpleMeaning}</div>
+                    <p className="leading-relaxed">{explainerResult.easySynonymsOrTakeaway}</p>
+                    
+                  </div>
+                )}
+              </div>
+
+              {justCompletedSummary && (
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5 text-xs text-slate-800">
+                  <div className="text-sm font-bold text-emerald-950">Reading Logged</div>
+                  <p className="mt-1 text-slate-700">
+                    Speed: <span className="font-semibold">{justCompletedSummary.wpm} WPM</span> • Tone:{" "}
+                    <span className="font-semibold">{justCompletedSummary.tone}</span>
+                  </p>
+                  <p className="mt-2 leading-relaxed">
+                    <span className="font-semibold">Core Thesis:</span> {justCompletedSummary.thesis}
+                  </p>
+                  {Array.isArray(justCompletedSummary.keyArguments) &&
+                    justCompletedSummary.keyArguments.length > 0 && (
+                      <ul className="mt-2 list-disc space-y-1 pl-4 text-slate-700">
+                        {justCompletedSummary.keyArguments.map((arg, i) => (
+                          <li key={i}>{arg}</li>
+                        ))}
+                      </ul>
+                    )}
+                </div>
+              )}
+            </aside>
+          </div>
+          );
         })()}
         /* Main Browser View: Sub-tabs + Filters + Essay Grid */
           <div className="space-y-5">
