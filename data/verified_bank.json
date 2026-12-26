@@ -1834,5 +1834,653 @@
     "titaAnswer": "6",
     "explanation": "We first compute the volume of the solid right circular cone using the formula one third pi r squared h. Next, we equate this volume to the volume of a solid hemisphere, which is given by two thirds pi R cubed. Solving the resulting equation yields the exact radius of the hemisphere as 6 cm.",
     "createdAt": "2026-12-26T09:01:48.834Z"
+  },
+  {
+    "id": "q_1798275766144_5a9gn",
+    "section": "Modern Mathematics",
+    "topic": "Averages",
+    "chapter": "Averages",
+    "questionType": "MCQ",
+    "question": "A box contains 4 red balls and 6 green balls. Two balls are drawn at random without replacement. If it is known that at least one of the balls drawn is red, what is the probability that both balls drawn are red?",
+    "options": {
+      "A": "1/6",
+      "B": "2/9",
+      "C": "1/5",
+      "D": "4/15"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "0.2",
+    "explanation": "We find the conditional probability by dividing the number of favorable outcomes where both balls are red by the reduced sample space of drawing at least one red ball. The total number of ways to get at least one red ball is thirty, and the number of ways to get both red is six. Simplifying the ratio six out of thirty yields one-fifth.",
+    "createdAt": "2026-12-26T09:02:46.144Z"
+  },
+  {
+    "id": "q_1798275774292_gpqug",
+    "section": "Algebra",
+    "topic": "Surds & Indices",
+    "chapter": "Surds & Indices",
+    "questionType": "TITA",
+    "question": "If x is a real number satisfying 2**(x + 2) + 2**(2 - x) = 17, find the sum of all possible real values of x.",
+    "options": {
+      "A": "0",
+      "B": "2",
+      "C": "4",
+      "D": "-4"
+    },
+    "correctAnswer": "A",
+    "titaAnswer": "0",
+    "explanation": "By substituting y = 2 to the power of x, the given equation transforms into a quadratic equation in y. Solving this yields two possible values for y as 1/4 and 4, which correspond to x = -2 and x = 2 respectively. Adding both possible real values of x gives a sum of zero.",
+    "createdAt": "2026-12-26T09:02:54.292Z"
+  },
+  {
+    "id": "q_1798275789165_i2bp1",
+    "section": "Arithmetic",
+    "topic": "Averages",
+    "chapter": "Averages",
+    "questionType": "MCQ",
+    "question": "The average score of 40 students in a class test is 72. Later it was discovered that the score of one student was misread as 83 instead of 38, and the score of another student was misread as 54 instead of 74. If two more students with scores 65 and 85 are subsequently added to the class, what is the corrected average score of the entire class?",
+    "options": {
+      "A": "68",
+      "B": "69",
+      "C": "70",
+      "D": "71"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "70",
+    "explanation": "We begin with the initial aggregate score and adjust it by correcting the two misread student scores. Next, we incorporate the scores of the two newly added students into the total sum. Finally, dividing this adjusted total by the updated student count of 42 gives the correct average of 70.",
+    "createdAt": "2026-12-26T09:03:09.165Z"
+  },
+  {
+    "id": "q_1798275818377_gpkxu",
+    "section": "Number System",
+    "topic": "HCF & LCM",
+    "chapter": "HCF & LCM",
+    "questionType": "MCQ",
+    "question": "Let N be the smallest positive integer such that when N is divided by 15, 20, 25, and 30, the remainders left are 7, 12, 17, and 22 respectively. What is the sum of the digits of N ?",
+    "options": {
+      "A": "11",
+      "B": "13",
+      "C": "15",
+      "D": "17"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "13",
+    "explanation": "We observe that the difference between each divisor and its corresponding remainder is a constant value of 8. This implies that N plus 8 is perfectly divisible by all the given divisors 15, 20, 25, and 30. By calculating the least common multiple of these divisors and subtracting 8, we find the smallest value of N to be 292, leading to a digit sum of 13.",
+    "createdAt": "2026-12-26T09:03:38.377Z"
+  },
+  {
+    "id": "q_1798275832053_jzwhy",
+    "section": "Arithmetic",
+    "topic": "Averages",
+    "chapter": "Averages",
+    "questionType": "TITA",
+    "question": "The average weight of a group of 25 students is 50 kg. When a new student joins the group, the average weight increases by 1 kg. Later, two students weighing 48 kg and 52 kg leave the group. What is the final average weight of the group now, expressed as an integer?",
+    "options": {
+      "A": "50",
+      "B": "52",
+      "C": "55",
+      "D": "58"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "55",
+    "explanation": "The initial total weight of 19 students is 950 kg. When a new student joins, the total weight for 20 students becomes 1040 kg, meaning the new student weighs 90 kg. When two students leave with a combined weight of 50 kg, the remaining total weight for 18 students is 1040 - 50 = 990 kg. Dividing 990 by 18 gives the final average of 55 kg.",
+    "createdAt": "2026-12-26T09:03:52.053Z"
+  },
+  {
+    "id": "q_1798276149470_9px06",
+    "section": "Geometry",
+    "topic": "Geometry - Mensuration 3D",
+    "chapter": "Mensuration 3D",
+    "questionType": "TITA",
+    "question": "An inverted hollow right circular cone has a base radius of 18 cm and a height of 24 cm. A solid metal sphere is placed inside the cone and rests symmetrically against the inner conical surface without touching the vertex. Water is then poured into the cone until the water level just touches the topmost point of the sphere, completely submerging it. If the volume of the water poured into the cone is 480*pi cubic cm, find the height (in cm) of the water level from the vertex of the cone.",
+    "options": {
+      "A": "12",
+      "B": "14",
+      "C": "16",
+      "D": "18"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "16",
+    "explanation": "The semi-vertical angle of the cone has sin(alpha) = 18/30 = 3/5, so the center of a sphere of radius r resting on the conical surface lies at a distance of 5r/3 from the vertex. The water level touches the top of the sphere at a height of h = 5r/3 + r = 8r/3, which corresponds to a water cone radius of 2r. Subtracting the volume of the submerged sphere from the volume of the water cone gives (20/9)*pi*r^3 = 480*pi, which yields r = 6 cm and a water level height of 16 cm.",
+    "createdAt": "2026-12-26T09:09:09.470Z"
+  },
+  {
+    "id": "q_1798276155999_bhmx5",
+    "section": "Algebra",
+    "topic": "Modulus",
+    "chapter": "Modulus",
+    "questionType": "TITA",
+    "question": "Find the number of integer values of x that satisfy the inequality absolute of x minus 3 plus absolute of x plus 2 is less than or equal to 7.",
+    "options": {
+      "A": "6",
+      "B": "7",
+      "C": "8",
+      "D": "9"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "8",
+    "explanation": "We analyze the given modulus inequality by breaking the domain into three critical regions defined by the roots x equals 3 and x equals -2. In the region where x is less than -2, between -2 and 3, and greater than 3, we simplify the expression inside the absolute values. Solving the resulting linear inequalities yields the valid domain for x as the closed interval from -3 to 4. Counting all integers within this inclusive range gives a total count of 8 values.",
+    "createdAt": "2026-12-26T09:09:15.999Z"
+  },
+  {
+    "id": "q_1798276161663_2yugd",
+    "section": "Arithmetic",
+    "topic": "Profit, Loss & Discount",
+    "chapter": "Profit, Loss & Discount",
+    "questionType": "TITA",
+    "question": "A trader mixes two varieties of tea, A costing 400 rupees per kg and B costing 600 rupees per kg, in the ratio 3:2. He marks up the mixture by 50 percent and then offers a successsive discount of 10 percent and 20 percent. If he makes a total profit of 324 rupees on selling 10 kg of the mixture, find the total cost price of 1 kg of variety A.",
+    "options": {
+      "A": "100",
+      "B": "200",
+      "C": "300",
+      "D": "384"
+    },
+    "correctAnswer": "D",
+    "titaAnswer": "384",
+    "explanation": "First, we find the weighted average cost price of the mixture per kilogram using the given ratio. Next, we determine the selling price per kilogram after applying the markup and successive discounts. Finally, we compute the profit per kilogram and scale it up for 10 kilograms to arrive at the total profit.",
+    "createdAt": "2026-12-26T09:09:21.663Z"
+  },
+  {
+    "id": "q_1798276165857_fa9g0",
+    "section": "Arithmetic",
+    "topic": "Profit, Loss & Discount",
+    "chapter": "Profit, Loss & Discount",
+    "questionType": "TITA",
+    "question": "A shopkeeper mixes two varieties of tea costing 400 rupees per kg and 600 rupees per kg in the ratio 3:2. He marks up the mixture by 50 percent and sells it after allowing a discount of 20 percent. If his total profit on selling 50 kg of the mixture is in rupees, find the value.",
+    "options": {
+      "A": "4200",
+      "B": "4500",
+      "C": "4800",
+      "D": "5100"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "4800",
+    "explanation": "We determine the weighted average cost price of the blended tea per kilogram using the given ratio. The marked price and subsequent selling price per kilogram are derived by applying the markup and discount percentages. Multiplying the per kilogram profit by the total quantity sold gives the final integer profit amount.",
+    "createdAt": "2026-12-26T09:09:25.857Z"
+  },
+  {
+    "id": "q_1798276173259_9kmzx",
+    "section": "Algebra",
+    "topic": "Modulus",
+    "chapter": "Modulus",
+    "questionType": "TITA",
+    "question": "Find the number of integral values of x that satisfy the inequality abs(x - 3) + abs(x + 2) is less than or equal to 7.",
+    "options": {
+      "A": "6",
+      "B": "7",
+      "C": "8",
+      "D": "9"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "8",
+    "explanation": "We analyze the expression across the critical points of the absolute values, which are x equals -2 and x equals 3. By breaking the domain into three intervals, we find that the inequality holds true for all real numbers between -3 and 4 inclusive. Counting the integers within this closed interval yields a total of 8 possible integer values.",
+    "createdAt": "2026-12-26T09:09:33.259Z"
+  },
+  {
+    "id": "q_1798276181428_ulbtu",
+    "section": "Geometry",
+    "topic": "Coordinate Geometry",
+    "chapter": "Coordinate Geometry",
+    "questionType": "TITA",
+    "question": "The vertices of a triangle are located at the coordinate points A(1, 2), B(5, 6), and C(3, 10). A circle is circumscribed about this triangle. Find the square of the radius of this circumcircle.",
+    "options": {
+      "A": "16",
+      "B": "20",
+      "C": "25",
+      "D": "36"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "25",
+    "explanation": "Observe that the given vertices form a right-angled triangle by checking the slopes and lengths of the sides. The hypotenuse of this right triangle connects two of the vertices and its length can be found using the distance formula. Since the angle opposite to the hypotenuse is 90 degrees, the circumradius is simply half the length of the hypotenuse, leading to the square of the radius being 25.",
+    "createdAt": "2026-12-26T09:09:41.428Z"
+  },
+  {
+    "id": "q_1798276185838_pin41",
+    "section": "Number System",
+    "topic": "Base Systems",
+    "chapter": "Base Systems",
+    "questionType": "TITA",
+    "question": "A three-digit number in base 6 is represented as abc and the same number in base 8 is represented as cba, where a, b, and c are single-digit non-zero base 10 integers. What is the value of the number in base 10?",
+    "options": {
+      "A": "115",
+      "B": "120",
+      "C": "135",
+      "D": "150"
+    },
+    "correctAnswer": "A",
+    "titaAnswer": "115",
+    "explanation": "We set up the equation for the value of the three-digit number expressed in base 6 and base 8. By equating the polynomial expansions in base 10, we obtain a relation between digits a, b, and c. Solving the Diophantine equation yields unique single-digit values for a, b, and c, leading to the final base 10 equivalent.",
+    "createdAt": "2026-12-26T09:09:45.838Z"
+  },
+  {
+    "id": "q_1798276190465_9u14e",
+    "section": "Modern Mathematics",
+    "topic": "Profit, Loss & Discount",
+    "chapter": "Profit, Loss & Discount",
+    "questionType": "TITA",
+    "question": "In how many ways can 15 identical books be distributed among 4 students such that each student receives at least 2 books and the first student receives at most 6 books?",
+    "options": {
+      "A": "90",
+      "B": "100",
+      "C": "110",
+      "D": "120"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "110",
+    "explanation": "We first substitute variables to shift the lower bound of each student to zero, transforming the equation into finding non-negative integer solutions for a sum of seven. We then find the total number of unrestricted solutions using the stars and bars method. Finally, we subtract the forbidden cases where the first student receives more than six books to arrive at the correct answer.",
+    "createdAt": "2026-12-26T09:09:50.465Z"
+  },
+  {
+    "id": "q_1798276198134_iwl11",
+    "section": "Arithmetic",
+    "topic": "Arithmetic - Profit, Loss and Discount",
+    "chapter": "Profit, Loss & Discount",
+    "questionType": "MCQ",
+    "question": "A merchant marks his goods 40 percent above the cost price. He sells 40 percent of the stock at a discount of 10 percent, 45 percent of the stock at a discount of 20 percent, and the remaining stock at a discount of 50 percent. If his total profit is Rs. 1560, what is the cost price of the total stock?",
+    "options": {
+      "A": "25000",
+      "B": "30000",
+      "C": "35000",
+      "D": "40000"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "30000",
+    "explanation": "We assume a total stock of 100 units with a cost price of Rs. 100 per unit, resulting in a total cost price of 10000 units. By calculating the selling price for each of the three portions based on their respective discounts over the marked price, we find the total revenue. Equating the resulting percentage profit to the given absolute profit yields the total cost price of Rs. 30000.",
+    "createdAt": "2026-12-26T09:09:58.134Z"
+  },
+  {
+    "id": "q_1798276205027_u8b6r",
+    "section": "Algebra",
+    "topic": "Modulus",
+    "chapter": "Modulus",
+    "questionType": "MCQ",
+    "question": "What is the sum of all distinct real values of x that satisfy the equation abs(x - 2) + abs(2x + 4) = 12?",
+    "options": {
+      "A": "-2",
+      "B": "-4/3",
+      "C": "-2/3",
+      "D": "4/3"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "-1.3333",
+    "explanation": "We analyze the equation by dividing the number line at the critical points x = -2 and x = 2 where the expressions inside the modulus become zero. Solving the equation across the valid domain intervals yields two solutions, -14/3 and 10/3. Adding these two valid real roots together gives the final sum of -4/3.",
+    "createdAt": "2026-12-26T09:10:05.027Z"
+  },
+  {
+    "id": "q_1798276209856_g1fp4",
+    "section": "Arithmetic",
+    "topic": "Profit, Loss & Discount",
+    "chapter": "Profit, Loss & Discount",
+    "questionType": "MCQ",
+    "question": "A merchant marks his goods 40% above the cost price and allows a successive discount of 10% and then a further 5% on the discounted price. Additionally, while weighing the goods, he uses a faulty scale that reads 1000 grams for every 900 grams. If he also offers a festival rebate of 10% on the final payable amount to select customers, what is his overall net percentage profit on such transactions?",
+    "options": {
+      "A": "18.5",
+      "B": "19.7",
+      "C": "21.4",
+      "D": "24.2"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "19.7",
+    "explanation": "We first compute the effective selling price per unit of goods after applying all three successive markdowns on the marked price. Next, we account for the dishonest weighing practice which reduces the actual cost incurred by the merchant for the quantity delivered. Finally, comparing the net realized revenue against the actual cost yields the true overall profit percentage of 19.7 percent.",
+    "createdAt": "2026-12-26T09:10:09.856Z"
+  },
+  {
+    "id": "q_1798276213989_all11",
+    "section": "Geometry",
+    "topic": "Coordinate Geometry",
+    "chapter": "Coordinate Geometry",
+    "questionType": "TITA",
+    "question": "The vertices of a triangle are located at points (1, 2), (5, 6), and (x, 10). If the area of this triangle is 16 square units, find the sum of all possible integer values of x.",
+    "options": {
+      "A": "12",
+      "B": "15",
+      "C": "18",
+      "D": "21"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "18",
+    "explanation": "Apply the shoelace formula for the area of a triangle given its coordinates and equate it to the given area of 16. This creates an absolute value equation with two possible linear cases for the unknown coordinate x. Solving these cases yields two integer values for x, whose sum equals 18.",
+    "createdAt": "2026-12-26T09:10:13.989Z"
+  },
+  {
+    "id": "q_1798276218786_o266l",
+    "section": "Number System",
+    "topic": "Base Systems",
+    "chapter": "Base Systems",
+    "questionType": "TITA",
+    "question": "A three-digit number in base 5 is represented as abc and the same number in base 7 is represented as cba. If all digits a, b, and c are non-zero base-5 digits, find the decimal equivalent of this number.",
+    "options": {
+      "A": "45",
+      "B": "51",
+      "C": "63",
+      "D": "75"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "51",
+    "explanation": "We equate the decimal values of the number in base 5 and base 7 to get the equation 25a + 5b + c = 49c + 7b + a. Simplifying this gives 12a - b = 24c, which helps determine the digits in base 5. Testing the possible single-digit values for a, b, and c yields a=2, b=0, and c=1. Evaluating this number in base 5 gives the final decimal value of 51.",
+    "createdAt": "2026-12-26T09:10:18.786Z"
+  },
+  {
+    "id": "q_1798276224147_h94o6",
+    "section": "Arithmetic",
+    "topic": "Profit, Loss & Discount",
+    "chapter": "Profit, Loss & Discount",
+    "questionType": "TITA",
+    "question": "A trader mixes two varieties of rice, A and B, in the ratio 2:3 by weight. The cost price of variety A is 40 rupees per kg and variety B is 60 rupees per kg. He sells the mixture at a profit of 25 percent. If he offers a further successive discount of 10 percent on the selling price to wholesale buyers, find his actual net percentage profit.",
+    "options": {
+      "A": "10",
+      "B": "12",
+      "C": "15",
+      "D": "18"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "15",
+    "explanation": "Determine the weighted average cost price of the blended mixture per unit quantity. Apply the initial markup percentage to establish the catalog price before promotional concessions. Compute the final discounted transaction price and determine its exact percentage deviation from the initial weighted cost price to arrive at the integer profit value.",
+    "createdAt": "2026-12-26T09:10:24.147Z"
+  },
+  {
+    "id": "q_1798276229758_e9qqt",
+    "section": "Algebra",
+    "topic": "Modulus",
+    "chapter": "Modulus",
+    "questionType": "TITA",
+    "question": "Find the sum of all distinct integer values of x that satisfy the inequality abs(x - 3) + abs(x + 2) <= 9.",
+    "options": {
+      "A": "0",
+      "B": "5",
+      "C": "9",
+      "D": "15"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "5",
+    "explanation": "We analyze the given modulus inequality by breaking the real number line into intervals based on the critical points x equals 3 and x equals -2. Solving the inequality across these intervals yields the valid range of x from -4 to 5 inclusive. Summing all the integer values within this range gives the final answer of 5.",
+    "createdAt": "2026-12-26T09:10:29.758Z"
+  },
+  {
+    "id": "q_1798276258706_hehfv",
+    "section": "Arithmetic",
+    "topic": "Arithmetic - Profit, Loss and Discount",
+    "chapter": "Profit, Loss & Discount",
+    "questionType": "TITA",
+    "question": "A dishonest cloth merchant uses a scale that measures 120 cm for a meter. He marks up his goods by 25 percent over the cost price. Additionally, he announces a scheme where he gives 1 free article for every 4 articles purchased. What is his net percentage profit or loss, expressed as a whole number?",
+    "options": {
+      "A": "40",
+      "B": "45",
+      "C": "50",
+      "D": "55"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "50",
+    "explanation": "We determine the actual cost of goods given away by factoring in the dishonest scale and the quantity scheme offered to customers. The total revenue collected from the paid articles is then contrasted against this actual cost. Computing the net gain yields an exact integer profit percentage of 50.",
+    "createdAt": "2026-12-26T09:10:58.706Z"
+  },
+  {
+    "id": "q_1798276317521_asdb3",
+    "section": "Geometry",
+    "topic": "Geometry - Coordinate Geometry",
+    "chapter": "Coordinate Geometry",
+    "questionType": "TITA",
+    "question": "A triangle in the coordinate plane has vertices at A(0, 0), B(6, 8), and C(12, 0). Find the square of the radius of the circle inscribed in triangle ABC.",
+    "options": {
+      "A": "4",
+      "B": "9",
+      "C": "16",
+      "D": "25"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "9",
+    "explanation": "First calculate the lengths of all three sides of the triangle using the distance formula, obtaining 10, 10, and 12 units. Next, find the semi-perimeter and the area of the triangle to determine the inradius using the relation r equals Area divided by s. Squaring the resulting inradius value of 3 gives the final answer of 9.",
+    "createdAt": "2026-12-26T09:11:57.521Z"
+  },
+  {
+    "id": "q_1798276361276_ff4st",
+    "section": "Modern Mathematics",
+    "topic": "Profit, Loss & Discount",
+    "chapter": "Profit, Loss & Discount",
+    "questionType": "MCQ",
+    "question": "In a competitive exam comprising 3 sections, a survey of 500 candidates showed that 280 passed section A, 240 passed section B, and 220 passed section C. Exactly 50 candidates passed all three sections. If the number of candidates who passed in exactly two sections is 130, find the number of candidates who failed in all three sections.",
+    "options": {
+      "A": "20",
+      "B": "25",
+      "C": "30",
+      "D": "40"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "30",
+    "explanation": "We first use the fundamental expansion connecting the sum of individual sets to the elements belonging to exclusively one region, exactly two regions, and all three regions. Using the given data, we compute the total number of candidates who passed at least one section to be 470. Subtracting this from the total candidate pool of 500 yields 30 candidates who failed all three sections.",
+    "createdAt": "2026-12-26T09:12:41.276Z"
+  },
+  {
+    "id": "q_1798276372909_6fym2",
+    "section": "Algebra",
+    "topic": "Modulus",
+    "chapter": "Modulus",
+    "questionType": "TITA",
+    "question": "Find the sum of all integer values of x that satisfy the inequality abs(x - 3) + abs(x + 2) less than or equal to 7.",
+    "options": {
+      "A": "0",
+      "B": "2",
+      "C": "4",
+      "D": "6"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "4",
+    "explanation": "We analyze the given modulus inequality by breaking the real number line at the critical points x equals -2 and x equals 3. Testing the intervals yields the valid integer solutions ranging from -3 to 4 inclusively. Summing all these distinct integer values gives the final result of 4.",
+    "createdAt": "2026-12-26T09:12:52.909Z"
+  },
+  {
+    "id": "q_1798276377164_w4mui",
+    "section": "Arithmetic",
+    "topic": "Profit, Loss & Discount",
+    "chapter": "Profit, Loss & Discount",
+    "questionType": "MCQ",
+    "question": "A merchant marks his goods 40 percent above the cost price and offers a successsive discount of 10 percent and a further cash discount of 5 percent on the discounted price. Additionally, he uses a faulty balance that shows 1000 grams for every 900 grams. If he sells 1000 grams of the marked quantity, what is his overall net profit percentage?",
+    "options": {
+      "A": "15.4%",
+      "B": "19.7%",
+      "C": "22.5%",
+      "D": "26.8%"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "19.7",
+    "explanation": "First, calculate the effective selling price after applying successive discounts on the marked price. Next, adjust the cost price and selling price based on the dishonest weight ratio of 900 grams to 1000 grams. Finally, compute the overall percentage gain using the true cost and true selling price.",
+    "createdAt": "2026-12-26T09:12:57.164Z"
+  },
+  {
+    "id": "q_1798276382075_z4e2v",
+    "section": "Number System",
+    "topic": "Base Systems",
+    "chapter": "Base Systems",
+    "questionType": "TITA",
+    "question": "A number N when expressed in base 3, base 4, and base 5 has three digits, four digits, and three digits respectively. Find the number of possible integer values of N.",
+    "options": {
+      "A": "45",
+      "B": "55",
+      "C": "61",
+      "D": "72"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "61",
+    "explanation": "We first find the range of N for each base representation using the number of digits constraint. For base 3 with three digits, N lies between 9 and 26 inclusive. For base 4 with four digits, N lies between 64 and 255 inclusive. For base 5 with three digits, N lies between 25 and 124 inclusive. Finding the overlap of all three inequalities gives us the range from 64 to 124, resulting in 61 possible values.",
+    "createdAt": "2026-12-26T09:13:02.075Z"
+  },
+  {
+    "id": "q_1798276392549_2dhmr",
+    "section": "Arithmetic",
+    "topic": "Profit, Loss & Discount",
+    "chapter": "Profit, Loss & Discount",
+    "questionType": "MCQ",
+    "question": "A merchant marks up his goods by 60 percent above the cost price. He offers a successive discount of 20 percent and 10 percent on the marked price. Furthermore, while selling, he uses a faulty balance that shows 1000 grams for every 800 grams. If he also gives 1 article free for every 15 articles bought by a customer, what is his overall percentage profit?",
+    "options": {
+      "A": "38.5%",
+      "B": "44%",
+      "C": "48.2%",
+      "D": "52.5%"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "44",
+    "explanation": "We calculate the total effective cost price by factoring in the faulty balance and the quantity of goods physically handed over to the customer. The marked price is adjusted for the successive discounts to find the net revenue collected by the merchant. Comparing the net revenue with the actual cost of goods disbursed yields the overall profit percentage.",
+    "createdAt": "2026-12-26T09:13:12.549Z"
+  },
+  {
+    "id": "q_1798276398072_v0eyu",
+    "section": "Geometry",
+    "topic": "Coordinate Geometry",
+    "chapter": "Coordinate Geometry",
+    "questionType": "TITA",
+    "question": "A triangle in the coordinate plane has vertices at A(1, 4), B(5, 1), and C(3, 8). If a line passing through the origin divides the area of triangle ABC in the ratio 1:1, find the absolute value of the slope of this line.",
+    "options": {
+      "A": "7",
+      "B": "8",
+      "C": "9",
+      "D": "10"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "9",
+    "explanation": "The given lines form a parallelogram. The parallel lines are y = 2x and y = 2x + 6, and y = -2x and y = -2x + 6. The perpendicular distance between the parallel lines y = 2x and y = 2x + 6 is 6 / sqrt(5), and the base length along the y-axis intercept is 6. The area of this rhombus is given by the product of intercepts divided by the absolute value of the difference of slopes or via standard parallelogram formula which evaluates to 9.",
+    "createdAt": "2026-12-26T09:13:18.072Z"
+  },
+  {
+    "id": "q_1798276402268_ondqg",
+    "section": "Algebra",
+    "topic": "Modulus",
+    "chapter": "Modulus",
+    "questionType": "MCQ",
+    "question": "If x is a real number satisfying abs(x - 3) - 2 * abs(x + 1) = 4, what is the product of all possible values of x?",
+    "options": {
+      "A": "-6",
+      "B": "-12",
+      "C": "-15",
+      "D": "-20"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "-12",
+    "explanation": "We analyze the given modulus equation by breaking it down across the critical points x = -3 and x = 2. Solving the resulting linear equations in the respective intervals yields two valid solutions for x, namely -4 and 3. The product of these possible values of x is therefore -4 multiplied by 3, which gives -12.",
+    "createdAt": "2026-12-26T09:13:22.268Z"
+  },
+  {
+    "id": "q_1798276405831_jodn4",
+    "section": "Arithmetic",
+    "topic": "Profit, Loss & Discount",
+    "chapter": "Profit, Loss & Discount",
+    "questionType": "MCQ",
+    "question": "A merchant marks up his goods by 60% above the cost price and offers a 20% discount on the marked price. Furthermore, due to a faulty weighing scale, he cheats by giving 800 grams instead of 1000 grams while selling. What is his actual net percentage profit?",
+    "options": {
+      "A": "50",
+      "B": "60",
+      "C": "40",
+      "D": "72"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "60",
+    "explanation": "First, the marked price is set 60% above the cost price and a 20% discount is applied to find the selling price per unit. Next, the dishonest weighing scale reduces the actual quantity delivered per unit paid by the customer, lowering the effective cost for that quantity. Finally, comparing the effective selling price to the actual cost of the goods delivered yields the overall percentage profit.",
+    "createdAt": "2026-12-26T09:13:25.831Z"
+  },
+  {
+    "id": "q_1798276411519_gcleu",
+    "section": "Arithmetic",
+    "topic": "Profit, Loss & Discount",
+    "chapter": "Profit, Loss & Discount",
+    "questionType": "MCQ",
+    "question": "A merchant marks his goods 60% above the cost price and offers a successive discount of 20% and 10%. Additionally, due to a faulty weighing machine, he weighs 10% less than what he proclaims for every sale. If he also gives 1 article free for every 15 articles purchased by a customer in a single transaction, what is his overall actual profit percentage?",
+    "options": {
+      "A": "25.5%",
+      "B": "28.0%",
+      "C": "31.2%",
+      "D": "35.4%"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "28",
+    "explanation": "We first compute the total marked price for the transaction including the free item scheme and apply the successive discounts to find the total selling price. Next, we account for the dishonest weight which reduces the actual quantity of stock consumed by the merchant. Finally, comparing the total selling price against the cost price of the actual goods delivered yields the overall profit percentage of 28 percent.",
+    "createdAt": "2026-12-26T09:13:31.519Z"
+  },
+  {
+    "id": "q_1798276418870_b1p7e",
+    "section": "Algebra",
+    "topic": "Modulus",
+    "chapter": "Modulus",
+    "questionType": "MCQ",
+    "question": "If x is a real number such that abs(x - 1) + abs(x - 3) = 4, what is the product of the minimum and maximum possible values of x^2 - 4x + 7?",
+    "options": {
+      "A": "9",
+      "B": "12",
+      "C": "16",
+      "D": "20"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "12",
+    "explanation": "The given modulus equation simplifies to the closed interval of real numbers from 1 to 3. Substituting this domain into the quadratic expression x^2 - 4x + 7, rewritten as the vertex form (x - 2)^2 + 3, helps us find its extreme values. The minimum value is 3 and the maximum value is 4, leading to a product of 12.",
+    "createdAt": "2026-12-26T09:13:38.870Z"
+  },
+  {
+    "id": "q_1798276423436_ltusu",
+    "section": "Geometry",
+    "topic": "Coordinate Geometry",
+    "chapter": "Coordinate Geometry",
+    "questionType": "TITA",
+    "question": "A line passes through the points A(2, 3) and B(6, 11) in the Cartesian plane. If this line forms a triangle with the positive x-axis and the positive y-axis, what is the area of this triangle in square units?",
+    "options": {
+      "A": "12",
+      "B": "18",
+      "C": "24",
+      "D": "32"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "24",
+    "explanation": "First, find the equation of the line passing through the given intercepts on the coordinate axes. The line intersects the x-axis at 8 and the y-axis at 6, forming a right-angled triangle with the origin. Using the formula for the area of a right-angled triangle, multiply half by the base and the height. This yields a total area of 24 square units.",
+    "createdAt": "2026-12-26T09:13:43.436Z"
+  },
+  {
+    "id": "q_1798276454661_3pzr5",
+    "section": "Number System",
+    "topic": "Base Systems",
+    "chapter": "Base Systems",
+    "questionType": "MCQ",
+    "question": "If a positive integer N is represented in base 6 as 23456 and in base 8 as 1472, what is the sum of the digits of N when it is expressed in base 10?",
+    "options": {
+      "A": "18",
+      "B": "20",
+      "C": "22",
+      "D": "24"
+    },
+    "correctAnswer": "B",
+    "titaAnswer": "20",
+    "explanation": "We convert the given number from its non-decimal base representation into base 10 using polynomial expansion of its digits. The number evaluated in base 10 equals 569. Finally, summing the individual base 10 digits 5, 6, and 9 gives 20.",
+    "createdAt": "2026-12-26T09:14:14.662Z"
+  },
+  {
+    "id": "q_1798276459531_v8yie",
+    "section": "Modern Mathematics",
+    "topic": "Profit, Loss & Discount",
+    "chapter": "Profit, Loss & Discount",
+    "questionType": "MCQ",
+    "question": "In a survey of 300 professionals, 160 use Python, 140 use R, and 120 use SQL. Furthermore, 70 use both Python and R, 50 use both R and SQL, and 60 use both Python and SQL. If 30 professionals use none of the three languages, find the maximum possible number of professionals who use exactly one of the three languages.",
+    "options": {
+      "A": "130",
+      "B": "140",
+      "C": "150",
+      "D": "160"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "150",
+    "explanation": "We first use the principle of inclusion-exclusion for three sets to find the exact number of professionals who use all three languages, which comes out to 30. Then, we apply the standard formula for elements belonging to exactly one set. Evaluating this expression gives a maximum and unique count of exactly one language users equal to 150.",
+    "createdAt": "2026-12-26T09:14:19.531Z"
+  },
+  {
+    "id": "q_1798276498488_9j8lt",
+    "section": "Arithmetic",
+    "topic": "Arithmetic - Simple & Compound Interest",
+    "chapter": "Simple & Compound Interest (SI & CI)",
+    "questionType": "TITA",
+    "question": "A sum of money is invested at a certain rate of compound interest, compounded annually. It amounts to Rs 4800 after 2 years and Rs 5760 after 3 years. Find the initial principal amount invested in rupees.",
+    "options": {
+      "A": "4000",
+      "B": "4500",
+      "C": "5000",
+      "D": "6000"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "5000",
+    "explanation": "The annual rate of interest is determined by the ratio of the amount in the third year to the amount in the second year, which equals 1.2. Using this growth factor of 1.2, we square it to find the two-year compounding multiplier of 1.44. Dividing the second-year amount of 7200 by 1.44 yields the initial principal of 5000 rupees.",
+    "createdAt": "2026-12-26T09:14:58.488Z"
   }
 ]

@@ -1,20 +1,6 @@
 [
   {
     "pillar": "Arithmetic",
-    "chapter": "Averages",
-    "current": 0,
-    "target": 23,
-    "deficit": 23
-  },
-  {
-    "pillar": "Arithmetic",
-    "chapter": "Profit, Loss & Discount",
-    "current": 0,
-    "target": 23,
-    "deficit": 23
-  },
-  {
-    "pillar": "Arithmetic",
     "chapter": "Simple & Compound Interest (SI & CI)",
     "current": 1,
     "target": 23,
@@ -35,38 +21,24 @@
     "deficit": 20
   },
   {
-    "pillar": "Geometry & Mensuration",
-    "chapter": "Mensuration 3D",
-    "current": 0,
-    "target": 18,
-    "deficit": 18
+    "pillar": "Arithmetic",
+    "chapter": "Averages",
+    "current": 4,
+    "target": 23,
+    "deficit": 19
   },
   {
     "pillar": "Geometry & Mensuration",
-    "chapter": "Coordinate Geometry",
-    "current": 1,
+    "chapter": "Mensuration 3D",
+    "current": 2,
     "target": 18,
-    "deficit": 17
+    "deficit": 16
   },
   {
     "pillar": "Arithmetic",
     "chapter": "Percentages",
     "current": 8,
     "target": 23,
-    "deficit": 15
-  },
-  {
-    "pillar": "Algebra",
-    "chapter": "Surds & Indices",
-    "current": 0,
-    "target": 15,
-    "deficit": 15
-  },
-  {
-    "pillar": "Algebra",
-    "chapter": "Modulus",
-    "current": 0,
-    "target": 15,
     "deficit": 15
   },
   {
@@ -99,6 +71,13 @@
   },
   {
     "pillar": "Algebra",
+    "chapter": "Surds & Indices",
+    "current": 2,
+    "target": 15,
+    "deficit": 13
+  },
+  {
+    "pillar": "Algebra",
     "chapter": "Progressions & Series (AP, GP, HP)",
     "current": 3,
     "target": 15,
@@ -112,6 +91,13 @@
     "deficit": 12
   },
   {
+    "pillar": "Geometry & Mensuration",
+    "chapter": "Coordinate Geometry",
+    "current": 6,
+    "target": 18,
+    "deficit": 12
+  },
+  {
     "pillar": "Arithmetic",
     "chapter": "Time, Speed & Distance (TSD)",
     "current": 12,
@@ -120,23 +106,16 @@
   },
   {
     "pillar": "Arithmetic",
-    "chapter": "Mixtures & Alligation",
+    "chapter": "Profit, Loss & Discount",
     "current": 13,
     "target": 23,
     "deficit": 10
   },
   {
-    "pillar": "Number System & Speed Math",
-    "chapter": "HCF & LCM",
-    "current": 0,
-    "target": 10,
-    "deficit": 10
-  },
-  {
-    "pillar": "Number System & Speed Math",
-    "chapter": "Base Systems",
-    "current": 0,
-    "target": 10,
+    "pillar": "Arithmetic",
+    "chapter": "Mixtures & Alligation",
+    "current": 13,
+    "target": 23,
     "deficit": 10
   },
   {
@@ -161,11 +140,25 @@
     "deficit": 10
   },
   {
+    "pillar": "Number System & Speed Math",
+    "chapter": "HCF & LCM",
+    "current": 1,
+    "target": 10,
+    "deficit": 9
+  },
+  {
     "pillar": "Data Interpretation & Data Sufficiency",
     "chapter": "Tables & Graphs",
     "current": 1,
     "target": 10,
     "deficit": 9
+  },
+  {
+    "pillar": "Algebra",
+    "chapter": "Modulus",
+    "current": 7,
+    "target": 15,
+    "deficit": 8
   },
   {
     "pillar": "Modern Maths & Trigonometry",
@@ -194,6 +187,13 @@
     "current": 3,
     "target": 10,
     "deficit": 7
+  },
+  {
+    "pillar": "Number System & Speed Math",
+    "chapter": "Base Systems",
+    "current": 4,
+    "target": 10,
+    "deficit": 6
   },
   {
     "pillar": "Geometry & Mensuration",
