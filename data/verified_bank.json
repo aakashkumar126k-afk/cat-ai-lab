@@ -1798,5 +1798,41 @@
     "titaAnswer": "10",
     "explanation": "We analyze the equation by expressing both sides with base x. The equation holds true when the base is equal to 1, yielding x = 1. Alternatively, equating the exponents after converting square root to a fractional power gives x = 9 as another valid solution. Summing these distinct values of x gives 1 plus 9, which equals 10.",
     "createdAt": "2026-12-26T09:00:04.151Z"
+  },
+  {
+    "id": "q_1798275658116_xjfml",
+    "section": "Arithmetic",
+    "topic": "Arithmetic - Averages",
+    "chapter": "Averages",
+    "questionType": "TITA",
+    "question": "The average weight of a group of 25 students is 52 kg. When 5 new students join the group, the overall average weight increases by 1 kg. If the average weight of the 5 new students is 8 kg more than the average weight of the original 25 students, what is the exact total weight of the 5 new students?",
+    "options": {
+      "A": "270",
+      "B": "280",
+      "C": "290",
+      "D": "300"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "290",
+    "explanation": "We first compute the total weight of the initial 25 students by multiplying their count by the average weight. Then we find the total weight of all 30 students after the increase in the overall average by 1 kg. Subtracting the initial total weight from the new total weight yields the exact total weight of the 5 new students.",
+    "createdAt": "2026-12-26T09:00:58.116Z"
+  },
+  {
+    "id": "q_1798275708834_lvh27",
+    "section": "Geometry",
+    "topic": "Geometry - Mensuration 3D",
+    "chapter": "Mensuration 3D",
+    "questionType": "TITA",
+    "question": "A solid metallic right circular cone of base radius 9 cm and height 12 cm is melted and recast into a solid hemisphere. Without any material loss, what is the radius of the resulting solid hemisphere in cm?",
+    "options": {
+      "A": "4",
+      "B": "5",
+      "C": "6",
+      "D": "8"
+    },
+    "correctAnswer": "C",
+    "titaAnswer": "6",
+    "explanation": "We first compute the volume of the solid right circular cone using the formula one third pi r squared h. Next, we equate this volume to the volume of a solid hemisphere, which is given by two thirds pi R cubed. Solving the resulting equation yields the exact radius of the hemisphere as 6 cm.",
+    "createdAt": "2026-12-26T09:01:48.834Z"
   }
 ]
