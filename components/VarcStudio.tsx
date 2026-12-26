@@ -1,3 +1,5 @@
+"use client";
+
 export interface VarcAnalysis {
   shortSummary: string;
   mainContext: string;
@@ -6,9 +8,6 @@ export interface VarcAnalysis {
   criticism: string;
   tone: string;
 }
-
-"use client";
-
 import React, { useEffect, useRef, useState } from "react";
 
 type VarcEssay = {
