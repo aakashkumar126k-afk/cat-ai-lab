@@ -16,6 +16,7 @@ import path from "path";type StoredQuestion = {
   titaAnswer: string;
   explanation: string;
   createdAt: string;
+  chapter?: string;
 };
 
 const BANK_PATH = path.join(process.cwd(), "data", "verified_bank.json");
@@ -315,7 +316,81 @@ export async function GET(request: Request) {
   });
 }
 
+
+function getNextPlannedChapter(): { pillar: string; chapter: string; deficit: number } | null {
+  try {
+    const fsSync = require("fs");
+    const pathMod = require("path");
+    const planFile = pathMod.join(process.cwd(), "data", "harvest_plan.json");
+    if (!fsSync.existsSync(planFile)) return null;
+    const list = JSON.parse(fsSync.readFileSync(planFile, "utf8"));
+    if (Array.isArray(list) && list.length > 0) return list[0];
+  } catch {}
+  return null;
+}
+
+function getHarvestPlanTargetChapter(section?: string): string {
+  try {
+    const fsSync = require("fs");
+    const pathMod = require("path");
+    const planFile = pathMod.join(process.cwd(), "data", "harvest_plan.json");
+    if (!fsSync.existsSync(planFile)) return "Percentages";
+    const list = JSON.parse(fsSync.readFileSync(planFile, "utf8"));
+    if (!Array.isArray(list) || list.length === 0) return "Percentages";
+    if (section) {
+      const secMatch = list.find((item: any) =>
+        String(item?.pillar || "").toLowerCase().includes(section.toLowerCase())
+      );
+      if (secMatch?.chapter) return String(secMatch.chapter);
+    }
+    return String(list[0]?.chapter || "Percentages");
+  } catch {
+    return "Percentages";
+  }
+}
+
 export async function POST(request: Request) {
+const body = await request.json().catch(() => ({} as Record<string, unknown>));
+    if (body?.action === "import" && Array.isArray(body?.questions)) {
+      const bank = await readBank();
+      const seen = new Set(
+        bank.map((q) => String(q.question || "").toLowerCase().replace(/\s+/g, " ").slice(0, 75))
+      );
+      let added = 0;
+      const newItems: StoredQuestion[] = [];
+      for (let i = 0; i < body.questions.length; i++) {
+        const rawQ = body.questions[i];
+        const text = String(rawQ?.question || "").trim();
+        const key = text.toLowerCase().replace(/\s+/g, " ").slice(0, 75);
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        const optsObj = rawQ?.options && typeof rawQ.options === "object"
+          ? {
+              A: String(rawQ.options.A || "Option A"),
+              B: String(rawQ.options.B || "Option B"),
+              C: String(rawQ.options.C || "Option C"),
+              D: String(rawQ.options.D || "Option D"),
+            }
+          : { A: "Option A", B: "Option B", C: "Option C", D: "Option D" };
+        newItems.push({
+          id: String(rawQ?.id || `book_${Date.now()}_${i}`),
+          section: detectSection(String(rawQ?.section || "Arithmetic")),
+          topic: String(rawQ?.topic || rawQ?.section || "Book Practice").trim(),
+          questionType: String(rawQ?.questionType || "MCQ").toUpperCase() === "TITA" ? "TITA" : "MCQ",
+          question: text,
+          options: optsObj,
+          correctAnswer: (["A", "B", "C", "D"].includes(String(rawQ?.correctAnswer || "A").trim().toUpperCase()) ? String(rawQ?.correctAnswer || "A").trim().toUpperCase() : "A") as "A" | "B" | "C" | "D",
+          titaAnswer: String(rawQ?.titaAnswer || ""),
+          explanation: String(rawQ?.explanation || "Book practice question.").trim(),
+          createdAt: new Date().toISOString(),
+        });
+        added += 1;
+      }
+      const merged = [...newItems, ...bank];
+      await writeBank(merged);
+      return NextResponse.json({ ok: true, added, total: merged.length });
+    }
+
   try {
     let body: {
       mode?: string;
@@ -392,11 +467,12 @@ export async function POST(request: Request) {
     }
 
     const origin = new URL(request.url).origin;
+    const targetChapter = getHarvestPlanTargetChapter(prioritySection);
     const genRes = await fetch(`${origin}/api/generate`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        topic: prioritySection,
+        topic: `${prioritySection} - ${targetChapter}`,
         difficulty: "CAT Level",
         count: 1,
       }),
@@ -434,7 +510,8 @@ export async function POST(request: Request) {
       const candidate: StoredQuestion = {
         id: `q_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
         section: prioritySection,
-        topic: q.topic || prioritySection,
+        topic: (q.topic && q.topic !== prioritySection) ? q.topic : targetChapter,
+        chapter: targetChapter,
         questionType: q.questionType === "TITA" ? "TITA" : "MCQ",
         question: q.question,
         options: q.options,
@@ -466,14 +543,60 @@ export async function POST(request: Request) {
       counts: updatedStats.counts,
       stats: updatedStats,
     });
+
   } catch (error) {
     return NextResponse.json(
-      {
-        status: "error",
-        harvested: 0,
-        error: error instanceof Error ? error.message : "Harvest cycle failed.",
-      },
+      { error: error instanceof Error ? error.message : "Harvest POST failed." },
       { status: 500 }
     );
+  }
+}
+
+export async function DELETE() {
+  try {
+    const fsSync = require("fs");
+    const pathMod = require("path");
+    const dataDir = pathMod.join(process.cwd(), "data");
+    const bankFile = pathMod.join(dataDir, "verified_bank.json");
+
+    if (fsSync.existsSync(bankFile)) {
+      const ts = new Date().toISOString().replace(/[:.]/g, "-");
+      fsSync.copyFileSync(bankFile, pathMod.join(dataDir, `verified_bank.backup_${ts}.json`));
+    }
+
+    fsSync.writeFileSync(bankFile, "[]", "utf8");
+
+    // Reset harvest_plan.json back to full deficit if syllabus exists
+    const syllabusFile = pathMod.join(dataDir, "syllabus_chapters.json");
+    if (fsSync.existsSync(syllabusFile)) {
+      const syllabus = JSON.parse(fsSync.readFileSync(syllabusFile, "utf8"));
+      const PILLAR_TARGETS: Record<string, number> = {
+        "Arithmetic": 180,
+        "Algebra": 120,
+        "Geometry & Mensuration": 72,
+        "Number System & Speed Math": 60,
+        "Modern Maths & Trigonometry": 40,
+        "Data Interpretation & Data Sufficiency": 28,
+      };
+      const queue: any[] = [];
+      for (const p of syllabus) {
+        const perChapter = Math.ceil((PILLAR_TARGETS[p.pillar] || 24) / p.chapters.length);
+        for (const ch of p.chapters) {
+          queue.push({ pillar: p.pillar, chapter: ch, current: 0, target: perChapter, deficit: perChapter });
+        }
+      }
+      queue.sort((a, b) => b.deficit - a.deficit);
+      fsSync.writeFileSync(pathMod.join(dataDir, "harvest_plan.json"), JSON.stringify(queue, null, 2), "utf8");
+    }
+
+    return new Response(JSON.stringify({ ok: true, total: 0, message: "Vault reset to 0" }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  } catch (err: any) {
+    return new Response(JSON.stringify({ ok: false, error: err?.message || "Reset failed" }), {
+      status: 500,
+      headers: { "Content-Type": "application/json" },
+    });
   }
 }
