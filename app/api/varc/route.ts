@@ -409,11 +409,11 @@ async function fetchFullArticleExcerpt(
 ): Promise<string> {
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 5500);
+    const timer = setTimeout(() => controller.abort(), 8000);
     const res = await fetch(articleUrl, {
       signal: controller.signal,
       headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; CATAILabReader/1.0)",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
       },
     });
     clearTimeout(timer);
@@ -450,7 +450,7 @@ async function harvestFreshEssays(excludedIds: Set<string>): Promise<VarcEssay[]
     RSS_SOURCES.map(async (src) => {
       try {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 5500);
+        const timer = setTimeout(() => controller.abort(), 8000);
         const res = await fetch(src.url, {
           signal: controller.signal,
           cache: "no-store",
@@ -459,7 +459,7 @@ async function harvestFreshEssays(excludedIds: Set<string>): Promise<VarcEssay[]
 
         if (!res.ok) return;
         const xml = await res.text();
-        const items = Array.from(xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)).slice(0, 5);
+        const items = Array.from(xml.matchAll(/<(?:item|entry)[\s>]([\s\S]*?)<\/(?:item|entry)>/gi)).slice(0, 8);
 
         for (const itemMatch of items) {
           const block = itemMatch[1];
@@ -505,13 +505,18 @@ async function harvestFreshEssays(excludedIds: Set<string>): Promise<VarcEssay[]
   );
 
   // Fill remaining slots with 600-1500 word curated CAT-grade essays so every card is long-form
-  const curatedCandidates = CURATED_LONG_ESSAYS.filter(
-    (item) => !excludedIds.has(item.id) && !collected.some((c) => c.id === item.id)
-  ).map((item, idx) => ({
-    ...item,
-    id: `${item.id}_${Math.floor(now / 86400000)}_${idx}`,
-    addedAt: now,
-  }));
+  const rotationSlot = Math.floor(now / 60000) % CURATED_LONG_ESSAYS.length;
+  const rotatedCurated = [
+    ...CURATED_LONG_ESSAYS.slice(rotationSlot),
+    ...CURATED_LONG_ESSAYS.slice(0, rotationSlot),
+  ];
+  const curatedCandidates = rotatedCurated
+    .filter((item) => !collected.some((c) => c.category === item.category && c.title === item.title))
+    .map((item, idx) => ({
+      ...item,
+      id: `${item.id}_slot${rotationSlot}_${idx}_${now.toString(36).slice(-4)}`,
+      addedAt: now,
+    }));
 
   const merged = [...collected, ...curatedCandidates]
     .filter((e) => e.wordCount >= MIN_WORDS && e.wordCount <= MAX_WORDS)
@@ -540,6 +545,7 @@ export async function GET(request: Request) {
       ...vault.consumedIds,
       ...vault.bookmarks.map((b) => b.id),
       ...vault.readHistory.map((r) => r.id),
+      ...(forceRefresh ? vault.queue.map((q) => q.id) : []),
     ]);
 
     const fresh = await harvestFreshEssays(excluded);
@@ -569,6 +575,29 @@ export async function POST(request: Request) {
     const body = await request.json();
     const action = body.action as string;
     const vault = await readVarcVault();
+
+    if (action === "refresh") {
+      const excluded = new Set<string>([
+        ...vault.consumedIds,
+        ...vault.bookmarks.map((b) => b.id),
+        ...vault.readHistory.map((r) => r.id),
+        ...vault.queue.map((q) => q.id),
+      ]);
+      const fresh = await harvestFreshEssays(excluded);
+      const now = Date.now();
+      if (fresh.length > 0) {
+        vault.queue = fresh;
+        vault.lastRefreshedAt = now;
+        await writeVarcVault(vault);
+      }
+      return NextResponse.json({
+        queue: vault.queue,
+        bookmarks: vault.bookmarks,
+        readHistory: vault.readHistory,
+        consumedCount: vault.consumedIds.length,
+        msRemaining: FORTY_EIGHT_HOURS_MS,
+      });
+    }
 
     if (action === "bookmark") {
       const essay = body.essay as VarcEssay;
