@@ -104,7 +104,7 @@ export function verifyCatEssay(essay: VerifiableEssay): CatVerificationResult {
   // Duplicate paragraphs often indicate that page-level extraction mixed
   // article text with repeated preview or recommendation modules.
   const normalizedParagraphs = paragraphs.map((p) =>
-    p.toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, " ").trim()
+    p.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ")
   );
   if (new Set(normalizedParagraphs).size !== normalizedParagraphs.length) {
     reasons.push("Contains duplicated paragraphs");
@@ -112,17 +112,17 @@ export function verifyCatEssay(essay: VerifiableEssay): CatVerificationResult {
 
   // An excerpt may stop before the source article's conclusion, but it must
   // still end on a complete sentence rather than a cut-off clause.
-  const lastSentence = text.match(/([^.!?]+[.!?][”’"']?)\\s*$/);
-  const lastSentenceWords = lastSentence?.[1].trim().split(/\\s+/).filter(Boolean) || [];
+  const lastSentence = text.match(/([^.!?]+[.!?][”’"\']?)\s*$/);
+  const lastSentenceWords = lastSentence?.[1].trim().split(/\s+/).filter(Boolean) || [];
   if (!lastSentence || lastSentenceWords.length < 5) {
     reasons.push("Passage ends without a complete, sufficiently developed sentence");
   }
-  if (/\\b(?:and|or|but|because|although|while|which|that|with|of|to|for|from|by|as|than)\\s*[.!?]?[”’"']?$/i.test(text)) {
+  if (/\b(?:and|or|but|because|although|while|which|that|with|of|to|for|from|by|as|than)\s*[.!?]?[”’"\']?$/i.test(text)) {
     reasons.push("Passage appears to end on an unfinished clause");
   }
 
   // Flag an extraction dominated by fragments rather than readable prose.
-  const sentenceCount = (text.match(/[.!?](?:[”’"']?)(?=\\s|$)/g) || []).length;
+  const sentenceCount = (text.match(/[.!?](?:[”’"\']?)(?=\s|$)/g) || []).length;
   const veryShortParagraphs = paragraphs.filter((p) => p.split(/\\s+/).length < 12).length;
   if (sentenceCount < 12 || veryShortParagraphs > Math.max(3, paragraphs.length * 0.45)) {
     reasons.push("Passage structure is too fragmented for sustained RC reading");
