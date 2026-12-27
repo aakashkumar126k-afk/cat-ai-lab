@@ -1,10 +1,49 @@
 "use client";
 
-function renderHighlightedParagraph(text: string, isArchive: boolean) {
+function renderHighlightedParagraph(
+  text: string,
+  isArchive: boolean,
+  keyLines?: string[]
+) {
   if (!text) return "";
-  const safe = String(text).slice(0, 800);
-  if (!isArchive) return safe;
-  return <mark className="rounded bg-amber-100/80 px-1 text-stone-900">{safe.slice(0, 220)}</mark>;
+  if (!isArchive || !Array.isArray(keyLines) || keyLines.length === 0) {
+    return text;
+  }
+
+  let nodes: React.ReactNode[] = [text];
+  for (const rawLine of keyLines.slice(0, 6)) {
+    const line = String(rawLine || "").trim();
+    if (line.length < 18) continue;
+
+    const nextNodes: React.ReactNode[] = [];
+    nodes.forEach((node, nIdx) => {
+      if (typeof node !== "string") {
+        nextNodes.push(node);
+        return;
+      }
+      const lower = node.toLowerCase();
+      const idx = lower.indexOf(line.toLowerCase());
+      if (idx === -1) {
+        nextNodes.push(node);
+        return;
+      }
+      const before = node.slice(0, idx);
+      const match = node.slice(idx, idx + line.length);
+      const after = node.slice(idx + line.length);
+      if (before) nextNodes.push(before);
+      nextNodes.push(
+        <mark
+          key={`hl-${nIdx}-${idx}`}
+          className="rounded bg-amber-100 px-1 py-0.5 font-medium text-slate-900"
+        >
+          {match}
+        </mark>
+      );
+      if (after) nextNodes.push(after);
+    });
+    nodes = nextNodes;
+  }
+  return nodes;
 }
 
 export interface VarcAnalysis {
@@ -107,6 +146,9 @@ export default function VarcStudio() {
 
   // Reader State
   const [activeEssay, setActiveEssay] = useState<VarcEssay | null>(null);
+  const [aiAnalysisMap, setAiAnalysisMap] = useState<Record<string, VarcAnalysis & { keyLines?: string[] }>>({});
+  const [aiAnalysisLoading, setAiAnalysisLoading] = useState<boolean>(false);
+  const [aiAnalysisError, setAiAnalysisError] = useState<string>("");
   const [readSeconds, setReadSeconds] = useState<number>(0);
   const [selectedSnippet, setSelectedSnippet] = useState<string>("");
   const [explainerLoading, setExplainerLoading] = useState<boolean>(false);
@@ -166,6 +208,61 @@ export default function VarcStudio() {
   useEffect(() => {
     loadVault(false);
   }, []);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("cat_ai_lab_varc_ai_analysis_v1");
+      if (saved) setAiAnalysisMap(JSON.parse(saved));
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    if (!activeEssay) return;
+    const isArch = subTab === "archive" || readHistory.some((r) => r.id === activeEssay.id);
+    if (!isArch) return;
+    if (aiAnalysisMap[activeEssay.id]?.centralIdea) return;
+
+    let cancelled = false;
+    setAiAnalysisLoading(true);
+    setAiAnalysisError("");
+
+    fetch("/api/varc-analyze", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: activeEssay.title,
+        source: activeEssay.source,
+        category: activeEssay.category,
+        excerpt: activeEssay.excerpt,
+      }),
+    })
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed to analyze essay");
+        return data;
+      })
+      .then((data) => {
+        if (cancelled) return;
+        setAiAnalysisMap((prev) => {
+          const next = { ...prev, [activeEssay.id]: data };
+          try {
+            localStorage.setItem("cat_ai_lab_varc_ai_analysis_v1", JSON.stringify(next));
+          } catch {}
+          return next;
+        });
+      })
+      .catch((err) => {
+        if (!cancelled) setAiAnalysisError(String(err?.message || "AI analysis unavailable"));
+      })
+      .finally(() => {
+        if (!cancelled) setAiAnalysisLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeEssay, subTab, readHistory]);
+
 
   // Reader Stopwatch
   useEffect(() => {
@@ -703,6 +800,61 @@ const mins = Math.floor(readSeconds / 60);
             >
               Done &amp; Return to List
             </button>
+          </div>
+        )}
+
+        {/* AI Editorial Breakdown Card (Only in Read Archive) */}
+        {activeEssay && (subTab === "archive" || readHistory.some((r) => r.id === activeEssay.id)) && (
+          <div className="mb-6 rounded-2xl border border-[#dfd7c8] bg-[#f7f4ee] p-5 text-sm text-[#292524] shadow-sm">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#dfd7c8] pb-2.5">
+              <span className="text-xs font-extrabold uppercase tracking-widest text-[#78350f]">
+                AI Editorial Breakdown
+              </span>
+              <span className="rounded-full border border-[#e7e0d3] bg-white px-3 py-0.5 text-xs font-semibold text-[#57534e]">
+                {aiAnalysisLoading
+                  ? "Analyzing with AI..."
+                  : `Tone: ${aiAnalysisMap[activeEssay.id]?.tone || "Loading..."}`}
+              </span>
+            </div>
+
+            {aiAnalysisError && (
+              <p className="rounded-lg bg-rose-50 p-3 text-xs font-medium text-rose-700">
+                {aiAnalysisError}
+              </p>
+            )}
+
+            {aiAnalysisLoading && !aiAnalysisMap[activeEssay.id] && (
+              <p className="text-xs text-slate-600">
+                Gemini is reading this essay to extract Main Idea, Author POV, Tone, Summary &amp; key lines...
+              </p>
+            )}
+
+            {aiAnalysisMap[activeEssay.id] && (
+              <div className="space-y-3">
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  <div className="rounded-xl border border-[#e7e0d3] bg-white p-3.5">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#92400e]">Main Idea</div>
+                    <p className="mt-1 leading-relaxed text-slate-800">{aiAnalysisMap[activeEssay.id].centralIdea}</p>
+                  </div>
+                  <div className="rounded-xl border border-[#e7e0d3] bg-white p-3.5">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#92400e]">Author POV</div>
+                    <p className="mt-1 leading-relaxed text-slate-800">{aiAnalysisMap[activeEssay.id].authorPov}</p>
+                  </div>
+                  <div className="rounded-xl border border-[#e7e0d3] bg-white p-3.5">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#92400e]">Short Summary</div>
+                    <p className="mt-1 leading-relaxed text-slate-800">{aiAnalysisMap[activeEssay.id].shortSummary}</p>
+                  </div>
+                  <div className="rounded-xl border border-[#e7e0d3] bg-white p-3.5">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#92400e]">Main Context</div>
+                    <p className="mt-1 leading-relaxed text-slate-800">{aiAnalysisMap[activeEssay.id].mainContext}</p>
+                  </div>
+                </div>
+                <div className="rounded-xl border border-amber-900/15 bg-amber-50/80 p-3.5">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-amber-900">Criticism &amp; Counterpoints</div>
+                  <p className="mt-1 leading-relaxed text-slate-800">{aiAnalysisMap[activeEssay.id].criticism}</p>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
