@@ -55,7 +55,7 @@ export interface VarcAnalysis {
   tone: string;
 }
 import { verifyCatEssay } from "../lib/catEssayVerifier";
-import { ROTATION_WINDOW_MS, essayFingerprint } from "@/lib/varcSources";
+import { ROTATION_WINDOW_MS, essayFingerprint, legacyEssayFingerprint } from "@/lib/varcSources";
 import React, { useEffect, useRef, useState } from "react";
 
 type VarcEssay = {
@@ -208,7 +208,7 @@ function markEssaysAsShown(items: Array<{ id?: string; title?: string; source?: 
     const entries: Array<{ key: string; at: number }> = Array.isArray(parsed) ? parsed.filter((entry: { key?: string; at?: number }) => entry && typeof entry.key === "string" && Number(entry.at) >= cutoff) : [];
     const keys = new Set(entries.map((entry) => entry.key));
     for (const item of items) {
-      const keysToAdd = [String(item?.id || ""), essayFingerprint(item || {})].filter(Boolean);
+      const keysToAdd = [String(item?.id || ""), essayFingerprint(item || {}), legacyEssayFingerprint(item || {})].filter(Boolean);
       for (const key of keysToAdd) if (!keys.has(key)) { entries.push({ key, at: now }); keys.add(key); }
     }
     localStorage.setItem(SHOWN_LEDGER_KEY, JSON.stringify(entries));
@@ -285,7 +285,7 @@ export default function VarcStudio() {
   const [activeEssay, setActiveEssay] = useState<VarcEssay | null>(null);
 
   const fetchFresh48hBatch = async (forceNew = false): Promise<VarcEssay[]> => {
-    const batchKey = "cat_ai_lab_48h_batch_v3";
+    const batchKey = "cat_ai_lab_48h_batch_v4";
     const now = Date.now();
 
     try {
@@ -357,9 +357,9 @@ export default function VarcStudio() {
       // previously displayed essay returning if a feed changes its URL or ID.
       const excludedKeys = new Set(seenIds);
       const freshOnly = rawEssays.filter((essay: VarcEssay) => {
-        const stableKey = essayFingerprint(essay);
+        const stableKey = essayFingerprint(essay);\n        const legacyKey = legacyEssayFingerprint(essay);
         const id = String(essay?.id || "");
-        if (excludedKeys.has(stableKey) || (id && excludedKeys.has(id))) return false;
+        if (excludedKeys.has(stableKey) || excludedKeys.has(legacyKey) || (id && excludedKeys.has(id))) return false;
         excludedKeys.add(stableKey);
         if (id) excludedKeys.add(id);
         return true;
