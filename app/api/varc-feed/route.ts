@@ -16,10 +16,10 @@ interface FeedEssay {
 }
 
 const BANNED_TITLE_RE =
-  /(most popular|top \d+|best of|roundup|digest|newsletter|stories of \d{4}|q&a|live updates|puzzle|quiz|riddle|crossword|brainteaser|aeon video|watch on aeon|^\s*\d+\s+(?:brain discoveries|ways|reasons|things|lessons|facts|trends|tips|ideas|inventions|breakthroughs))/i;
+  /(most popular|top \d+|best of|roundup|digest|newsletter|stories of \d{4}|q&a|live updates|puzzle|quiz|riddle|crossword|brainteaser|aeon video|watch on aeon|^\s*\d+\s+)/i;
 
 const PROMO_PARA_RE =
-  /(enjoying this article|consider supporting|consider aiding its sustenance|one-time or loyal donation|reader patronage|partial to bitcoin|every wednesday,? i dive into|timeless oasis of sanity|uplift the heart|vivify the mind|salve spirit|support its sustenance|support this publication|become a patron|by subscribing|purchasing a subscription|sign up for|newsletter|all rights reserved|cookie policy|privacy policy|editorially independent publication|simons foundation|read later icon|prioritize .* in your search|search and ai results|the post .* appeared first on .*|read more:.*|related articles)/i;
+  /(enjoying this article|consider supporting|consider aiding its sustenance|one-time or loyal donation|reader patronage|partial to bitcoin|every wednesday,? i dive into|timeless oasis of sanity|uplift the heart|vivify the mind|salve spirit|support its sustenance|support this publication|become a patron|by subscribing|purchasing a subscription|sign up for|newsletter|all rights reserved|cookie policy|privacy policy|editorially independent publication|simons foundation|read later icon|prioritize .* in your search|search and ai results|the post .* appeared first on .*|read more:.*|related articles|one of .* best inventions|read our other picks|we.ve pulled together \d+|best inventions of \d{4})/i;
 
 function decodeEntities(text: string): string {
   return text
@@ -74,6 +74,15 @@ function stripLeadingBoilerplate(text: string): string {
     .filter(Boolean);
   while (paragraphs.length > 0 && PROMO_PARA_RE.test(paragraphs[0])) {
     paragraphs.shift();
+  }
+
+  // Publisher pages sometimes place contributor biographies before the essay.
+  // Remove consecutive biography blocks so the RC begins with the argument.
+  const authorBioLead = /^(?:is|was) (?:the director|a director|professor|a professor|an associate professor|a researcher|a senior researcher|a lecturer|a fellow|the founder|a co-founder)\b|^his latest book is\b|^her latest book is\b/i;
+  let bioBlocksRemoved = 0;
+  while (paragraphs.length > 0 && bioBlocksRemoved < 3 && authorBioLead.test(paragraphs[0])) {
+    paragraphs.shift();
+    bioBlocksRemoved++;
   }
   return paragraphs
     .join("\n\n")
