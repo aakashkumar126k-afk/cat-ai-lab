@@ -83,47 +83,18 @@ const CATEGORY_COLORS: Record<string, string> = {
 function cleanReaderParagraphs(raw: string): string[] {
   const decoded = (raw || "")
     .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&mdash;/g, "—")
-    .replace(/&ndash;/g, "–")
-    .replace(/&hellip;/g, "…")
-    .replace(/&#(\d+);/g, (_, d) => String.fromCharCode(Number(d)))
-    .replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+    .replace(/\r\n/g, "\n");
 
-  const noiseFilter = (line: string) => {
-    const t = line.trim();
-    if (!t || t.length < 30) return false;
-    return !/\b(subscribe|sign up|log in|newsletter|cookie|privacy policy|terms of use|all rights reserved|advertisement|sponsored)\b/i.test(t)
-      && !/^context\s*[:\-–—]/i.test(t);
-  };
+  const paras = decoded
+    .split(/\n{2,}|(?<=\.)\s{2,}/)
+    .map((s) => s.trim())
+    .filter(Boolean);
 
-  const parts = decoded
-    .split(/\n{2,}/)
-    .map((p) => p.replace(/\s+/g, " ").trim())
-    .filter(noiseFilter);
-
-  if (parts.length >= 2) return parts;
-
-  const flat = parts.join(" ").trim();
-  if (!flat) return [];
-  const sentences = flat.match(/[^.!?]+[.!?]+(?:\s|$)|[^.!?]+$/g) || [flat];
-  const out: string[] = [];
-  let chunk: string[] = [];
-  for (const s of sentences) {
-    const clean = s.trim();
-    if (!clean) continue;
-    chunk.push(clean);
-    if (chunk.length >= 3) {
-      out.push(chunk.join(" "));
-      chunk = [];
-    }
-  }
-  if (chunk.length > 0) out.push(chunk.join(" "));
-  return out;
+  return (paras.length > 0 ? paras : [decoded.trim()].filter(Boolean)).slice(0, 35);
 }
 
 export default function VarcStudio() {
@@ -559,7 +530,7 @@ export default function VarcStudio() {
             </h3>
             <div className="space-y-4 font-serif text-[15.5px] leading-7 text-slate-800">
               {currentPassage.text.split(/\n+/).map((para, idx) => (
-                <p key={idx}>{renderHighlightedParagraph(para, isEssayInArchive((activeEssay as VarcEssay | null)?.id))}</p>
+                <p key={idx}>{renderHighlightedParagraph(String(para || "").slice(0, 1200), isEssayInArchive((activeEssay as VarcEssay | null)?.id))}</p>
               ))}
             </div>
           </div>
@@ -765,7 +736,7 @@ const mins = Math.floor(readSeconds / 60);
                 </div>
               </div>
               {cleanReaderParagraphs(activeEssay.excerpt).map((para, idx) => (
-                <p key={idx}>{renderHighlightedParagraph(para, isEssayInArchive((activeEssay as VarcEssay | null)?.id))}</p>
+                <p key={idx}>{renderHighlightedParagraph(String(para || "").slice(0, 1200), isEssayInArchive((activeEssay as VarcEssay | null)?.id))}</p>
               ))}
             </div>
           </div>
@@ -1083,7 +1054,7 @@ const mins = Math.floor(readSeconds / 60);
                     <span className="mr-2.5 select-none font-mono text-xs text-slate-400">
                       P{idx + 1}
                     </span>
-                    {renderHighlightedParagraph(para, isEssayInArchive((activeEssay as VarcEssay | null)?.id))}
+                    {renderHighlightedParagraph(String(para || "").slice(0, 1200), isEssayInArchive((activeEssay as VarcEssay | null)?.id))}
                   </p>
                 ))}
               </div>
