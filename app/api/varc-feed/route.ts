@@ -54,8 +54,35 @@ function stripHtml(html: string): string {
     .trim();
 }
 
+
+function cleanEssayWords(input: string): string {
+  const typoMap: Array<[RegExp, string]> = [
+    [/\bteh\b/gi, "the"],
+    [/\brecieve\b/gi, "receive"],
+    [/\boccured\b/gi, "occurred"],
+    [/\bseperate\b/gi, "separate"],
+    [/\buntill\b/gi, "until"],
+    [/\bdefinately\b/gi, "definitely"],
+    [/\balot\b/gi, "a lot"],
+    [/\b(\d+)\s+(th|st|nd|rd)\s*-/gi, "$1$2-"],
+    [/\s+([,.;:?!])/g, "$1"],
+    [/([(\[\{])\s+/g, "$1"],
+    [/\s+([)\]\}])/g, "$1"],
+  ];
+
+  let out = decodeEntities(input);
+  for (const [re, rep] of typoMap) {
+    out = out.replace(re, rep);
+  }
+  return out
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 function clipToWordRange(text: string, minWords = 800, maxWords = 1000): string | null {
-  const paras = text
+  const cleanedAll = cleanEssayWords(text);
+  const paras = cleanedAll
     .split(/\n\n+/)
     .map((p) => p.trim())
     .filter((p) => p.length >= 50 && !PROMO_PARA_RE.test(p));
@@ -67,10 +94,18 @@ function clipToWordRange(text: string, minWords = 800, maxWords = 1000): string 
   if (words.length <= maxWords) return joined;
 
   const sliced = words.slice(0, maxWords).join(" ");
-  const lastPunct = Math.max(sliced.lastIndexOf("."), sliced.lastIndexOf("!"), sliced.lastIndexOf("?"));
-  const clean = lastPunct > 400 ? sliced.slice(0, lastPunct + 1).trim() : sliced.replace(/\s+\S*$/, "").trim();
-  const cleanWords = clean.split(/\s+/).filter(Boolean).length;
-  return cleanWords >= minWords ? clean : null;
+  const matches = Array.from(sliced.matchAll(/[.!?]["”']?(?=\s|$)/g));
+  const lastMatch = matches.length > 0 ? matches[matches.length - 1] : null;
+
+  let candidate = sliced;
+  if (lastMatch && typeof lastMatch.index === "number" && lastMatch.index > 500) {
+    candidate = sliced.slice(0, lastMatch.index + lastMatch[0].length).trim();
+  } else {
+    candidate = sliced.replace(/\s+\S*$/, "").trim();
+  }
+
+  const finalWords = candidate.split(/\s+/).filter(Boolean).length;
+  return finalWords >= minWords && finalWords <= maxWords ? candidate : null;
 }
 
 async function fetchFullArticleText(url: string): Promise<string> {
@@ -111,7 +146,7 @@ function parseFeedItems(xml: string, sourceName: string, category: string): Feed
       block.match(/<summary[^>]*>([\s\S]*?)<\/summary>/i);
     const dateMatch = block.match(/<(pubDate|updated|published)[^>]*>([\s\S]*?)<\/\1>/i);
 
-    const title = stripHtml(titleMatch?.[1] || "");
+    const title = cleanEssayWords(stripHtml(titleMatch?.[1] || ""));
     const url = stripHtml(linkMatch?.[1] || "");
     const excerpt = stripHtml(descMatch?.[1] || "");
 
