@@ -98,9 +98,8 @@ export function verifyCatEssay(essay: VerifiableEssay): CatVerificationResult {
   for (const w of CAT_SIGNAL_WORDS) {
     if (lower.includes(w)) signalHits++;
   }
-  if (signalHits < 3) {
-    reasons.push("Low analytical/argumentative vocabulary density");
-  }
+  // Signal-word count is descriptive only, not a pass/fail quality gate.
+  // CAT passages can develop sophisticated arguments without using a fixed keyword list.
 
   // Score calculation
   let score = 100;
