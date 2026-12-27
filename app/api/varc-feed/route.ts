@@ -21,6 +21,9 @@ const PROMO_PARA_RE =
 
 function decodeEntities(text: string): string {
   return text
+    .replace(/\u00e2\u20ac\u2122|\u00e2\u20ac\u02dc|\u00e2s/g, "'")
+    .replace(/\u00e2\u20ac\u0153|\u00e2\u20ac\u009d|\u00e2\u20ac/g, '"')
+    .replace(/\u00e2\u20ac\u201d/g, "—")
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
     .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCharCode(parseInt(hex, 16) || 32))
     .replace(/&#(\d+);/g, (_, dec) => String.fromCharCode(Number(dec) || 32))
