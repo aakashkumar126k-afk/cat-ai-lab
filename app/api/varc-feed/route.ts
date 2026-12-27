@@ -125,7 +125,7 @@ function clipToWordRange(text: string, minWords = 800, maxWords = 1000): string 
 async function fetchFullArticleText(url: string): Promise<string> {
   if (!url || !/^https?:\/\//i.test(url)) return "";
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 9000);
+  const timer = setTimeout(() => controller.abort(), 10000);
   try {
     const res = await fetch(url, {
       signal: controller.signal,
@@ -137,38 +137,53 @@ async function fetchFullArticleText(url: string): Promise<string> {
     });
     if (!res.ok) return "";
     const html = await res.text();
+
+    const extractParagraphs = (markup: string) =>
+      Array.from(markup.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi))
+        .map((m) => stripHtml(m[1]))
+        .filter((p) => p.length >= 60 && !PROMO_PARA_RE.test(p));
+
     const articleMatch =
       html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i) ||
       html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i);
-    const articleHtml = articleMatch?.[1] || html;
-    const paras = Array.from(articleHtml.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi))
-      .map((m) => stripHtml(m[1]))
-      .filter((p) => p.length >= 60 && !PROMO_PARA_RE.test(p));
+    const articleParagraphs = articleMatch ? extractParagraphs(articleMatch[1]) : [];
+    const pageParagraphs = extractParagraphs(html);
 
+    const countWords = (value: string) => value.split(/\s+/).filter(Boolean).length;
+    const articleText = articleParagraphs.join("\n\n").trim();
+    const pageText = pageParagraphs.join("\n\n").trim();
+
+    // If a publisher's article/main wrapper is incomplete, fall back to the
+    // complete page paragraph stream instead of accepting a partial 400–700 word extract.
+    let bestText = countWords(pageText) > countWords(articleText) ? pageText : articleText;
+
+    // Some publishers expose the complete article body in JSON-LD.
     let jsonLdText = "";
-    if (paras.join(" ").split(/\s+/).filter(Boolean).length < 500) {
+    if (countWords(bestText) < 800) {
       const scripts = Array.from(html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi));
       for (const script of scripts) {
         try {
           const parsed = JSON.parse(script[1]);
-          const records = Array.isArray(parsed) ? parsed : [parsed];
-          const stack = [...records];
+          const stack: unknown[] = Array.isArray(parsed) ? [...parsed] : [parsed];
           while (stack.length) {
             const node = stack.pop();
             if (!node || typeof node !== "object") continue;
-            if (Array.isArray(node)) { stack.push(...node); continue; }
-            if (typeof node.articleBody === "string" && node.articleBody.length > jsonLdText.length) {
-              jsonLdText = stripHtml(node.articleBody);
+            if (Array.isArray(node)) {
+              stack.push(...node);
+              continue;
             }
-            if (node["@graph"]) stack.push(node["@graph"]);
+            const record = node as Record<string, unknown>;
+            if (typeof record.articleBody === "string" && record.articleBody.length > jsonLdText.length) {
+              jsonLdText = stripHtml(record.articleBody);
+            }
+            if (record["@graph"]) stack.push(record["@graph"]);
+            if (record.mainEntity) stack.push(record.mainEntity);
           }
         } catch {}
       }
     }
-    const paragraphText = paras.join("\n\n").trim();
-    const paragraphWords = paragraphText.split(/\s+/).filter(Boolean).length;
-    const jsonWords = jsonLdText.split(/\s+/).filter(Boolean).length;
-    return jsonWords > paragraphWords ? jsonLdText : paragraphText;
+    if (countWords(jsonLdText) > countWords(bestText)) bestText = jsonLdText;
+    return bestText;
   } catch {
     return "";
   } finally {
