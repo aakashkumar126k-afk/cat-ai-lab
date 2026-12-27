@@ -48,6 +48,8 @@ function stripHtml(html: string): string {
       .replace(/<[^>]+>/g, " ")
   )
     .replace(/[ \t]+/g, " ")
+    .replace(/(\b\d+)\s+(th|st|nd|rd)\s*-/gi, "$1$2-")
+    .replace(/\s+([,.;:?!])/g, "$1")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
@@ -66,7 +68,7 @@ function clipToWordRange(text: string, minWords = 800, maxWords = 1000): string 
 
   const sliced = words.slice(0, maxWords).join(" ");
   const lastPunct = Math.max(sliced.lastIndexOf("."), sliced.lastIndexOf("!"), sliced.lastIndexOf("?"));
-  const clean = lastPunct > 400 ? sliced.slice(0, lastPunct + 1).trim() : sliced.trim();
+  const clean = lastPunct > 400 ? sliced.slice(0, lastPunct + 1).trim() : sliced.replace(/\s+\S*$/, "").trim();
   const cleanWords = clean.split(/\s+/).filter(Boolean).length;
   return cleanWords >= minWords ? clean : null;
 }
