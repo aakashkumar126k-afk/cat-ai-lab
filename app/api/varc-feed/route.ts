@@ -205,7 +205,7 @@ async function fetchFullArticleText(url: string): Promise<string> {
     // a full-length body. It is usually cleaner than rendered page markup,
     // where recommendation cards may sit inside semantic article wrappers.
     let jsonLdText = "";
-    const scripts = Array.from(html.matchAll(/<script[^>]+type=["']application\\/ld\\+json["'][^>]*>([\\s\\S]*?)<\\/script>/gi));
+        const scripts = Array.from(html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi));
     for (const script of scripts) {
       try {
         const parsed = JSON.parse(script[1]);
