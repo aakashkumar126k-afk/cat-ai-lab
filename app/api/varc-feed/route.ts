@@ -190,6 +190,25 @@ async function fetchFullArticleText(url: string): Promise<string> {
     clearTimeout(timer);
   }
 }
+function scoreCatRelevance(title: string, excerpt: string): number {
+  const text = (title + " " + excerpt).toLowerCase();
+  const positive = [
+    /\b(philosoph|ethic|morality|consciousness|free will|justice|identity|human nature)\b/g,
+    /\b(psycholog|cognit|memory|perception|behavio[u]?r|emotion|social norm)\b/g,
+    /\b(evolution|biology|genetic|neurosci|physics|quantum|climate|ecology|energy|technology)\b/g,
+    /\b(econom|inequalit|capitalism|labou?r|institutions|democra|governance|geopolit|public policy)\b/g,
+    /\b(history|civilisation|civilization|colonial|culture|literature|anthropolog|language|education)\b/g,
+    /\b(argument|however|therefore|although|whereas|in contrast|nevertheless|paradox|evidence|hypothesis)\b/g,
+  ];
+  const negative = [
+    /\b(match report|live score|transfer news|celebrity gossip|box office|horoscope|recipe|product review)\b/g,
+    /\b(obituary|stock picks|share price target|earnings call|coupon|shopping deals)\b/g,
+  ];
+  const positives = positive.reduce((sum, re) => sum + (text.match(re) || []).length, 0);
+  const negatives = negative.reduce((sum, re) => sum + (text.match(re) || []).length, 0);
+  return positives - negatives * 4;
+}
+
 function inferEssayCategory(title: string, excerpt: string): FeedEssay["category"] {
   const text = (title + " " + excerpt).toLowerCase();
   const rules: Array<[FeedEssay["category"], RegExp]> = [
@@ -207,7 +226,7 @@ function inferEssayCategory(title: string, excerpt: string): FeedEssay["category
   return scores[0]?.score > 0 ? scores[0].category : "Sociology & Culture";
 }
 
-function parseFeedItems(xml: string, sourceName: string, category: string): FeedEssay[] {
+function parseFeedItems(xml: string, sourceName: string): FeedEssay[] {
   const items: FeedEssay[] = [];
   const blocks = xml.match(/<(item|entry)\b[\s\S]*?<\/\1>/gi) || [];
 
@@ -246,7 +265,7 @@ function parseFeedItems(xml: string, sourceName: string, category: string): Feed
   return items;
 }
 
-async function fetchSingleFeed(url: string, sourceName: string, category: string): Promise<FeedEssay[]> {
+async function fetchSingleFeed(url: string, sourceName: string): Promise<FeedEssay[]> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 4500);
   try {
@@ -257,7 +276,7 @@ async function fetchSingleFeed(url: string, sourceName: string, category: string
     });
     if (!res.ok) return [];
     const xml = await res.text();
-    return parseFeedItems(xml, sourceName, category);
+    return parseFeedItems(xml, sourceName);
   } catch {
     return [];
   } finally {
@@ -365,7 +384,7 @@ export async function POST(req: Request) {
     const feedResults = await Promise.all(
       activeSources.map(async (src) => {
         const perFeed = await Promise.all(
-          src.feeds.map((feedUrl) => fetchSingleFeed(feedUrl, src.name, src.category))
+          src.feeds.map((feedUrl) => fetchSingleFeed(feedUrl, src.name))
         );
         const seenUrls = new Set<string>();
         return perFeed.flat().filter((item) => {
@@ -398,7 +417,8 @@ export async function POST(req: Request) {
         }
       }
     }
-    const candidates = pickMixedUnseenEssays(roundRobin, seenIds, count * 8);
+    const relevanceRanked = [...roundRobin].sort((left, right) => scoreCatRelevance(right.title, right.excerpt) - scoreCatRelevance(left.title, left.excerpt));
+    const candidates = pickMixedUnseenEssays(relevanceRanked, seenIds, count * 8);
 
     const enriched: FeedEssay[] = [];
     const usedSources = new Set<string>();
