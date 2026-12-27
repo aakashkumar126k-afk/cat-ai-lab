@@ -275,18 +275,23 @@ export default function VarcStudio() {
       }
 
       // Exclude only essays the user has actually completed, not essays merely fetched.
-      let seenIds: string[] = [];
+      // Combine the permanent local seen ledger with the server-synced read archive.
+      // This prevents a completed essay from returning even if the archive request is temporarily unavailable.
+      let seenIds: string[] = Array.from(getSeenEssaySet());
       try {
         const historyRaw = localStorage.getItem("cat_ai_lab_varc_history_v1");
         const history = historyRaw ? JSON.parse(historyRaw) : [];
         if (Array.isArray(history)) {
-          seenIds = history.flatMap((item: { id?: string; title?: string; source?: string; url?: string }) => [
-            ...(item?.id ? [String(item.id)] : []),
-            essayFingerprint(item || {}),
-          ]);
+          seenIds = Array.from(new Set([
+            ...seenIds,
+            ...history.flatMap((item: { id?: string; title?: string; source?: string; url?: string }) => [
+              ...(item?.id ? [String(item.id)] : []),
+              essayFingerprint(item || {}),
+            ]),
+          ]));
         }
       } catch {
-        seenIds = [];
+        // Keep the local seen ledger if the archive cache is malformed.
       }
 
       // A manual refresh must exclude the current unread queue as well as
@@ -459,12 +464,17 @@ export default function VarcStudio() {
       setCycleRemaining(remaining);
       if (remaining === 0 && !refreshingAtExpiry) {
         refreshingAtExpiry = true;
-        deadline = Date.now() + CYCLE_48H_MS;
-        try {
-          localStorage.setItem(CYCLE_DEADLINE_KEY, String(deadline));
-        } catch {}
-        void loadVault(true);
-        refreshingAtExpiry = false;
+        // Keep the timer at 00:00:00 while refreshing. Start the next 48-hour
+        // window only after the refresh settles, preventing repeated requests
+        // every second while the network request is still in flight.
+        void loadVault(true).finally(() => {
+          deadline = Date.now() + CYCLE_48H_MS;
+          try {
+            localStorage.setItem(CYCLE_DEADLINE_KEY, String(deadline));
+          } catch {}
+          refreshingAtExpiry = false;
+          setCycleRemaining(CYCLE_48H_MS);
+        });
       }
     };
 
