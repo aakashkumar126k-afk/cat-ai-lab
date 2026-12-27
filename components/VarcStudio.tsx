@@ -73,6 +73,8 @@ type VarcEssay = {
   wordCount: number;
   analysis?: VarcAnalysis;
   addedAt: number;
+  publishedAt?: string;
+  fetchedAt?: string;
 };
 
 type ReadEssayRecord = VarcEssay & {
@@ -1593,9 +1595,19 @@ const mins = Math.floor(readSeconds / 60);
               <h2 className="mb-2 text-2xl font-bold leading-snug text-slate-900 sm:text-3xl">
                 {essay.title}
               </h2>
-              <p className="mb-6 text-xs font-medium text-slate-400">
-                Source: {essay.source}
-              </p>
+              <div className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-slate-400">
+                <span>Source: {essay.source}</span>
+                {essay.publishedAt && Number.isFinite(Date.parse(essay.publishedAt)) && (
+                  <time dateTime={new Date(essay.publishedAt).toISOString()}>
+                    Published {new Date(essay.publishedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                  </time>
+                )}
+                {essay.url && (
+                  <a href={essay.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-indigo-600 underline underline-offset-2 hover:text-indigo-800">
+                    Open original article ↗
+                  </a>
+                )}
+              </div>
 
               <div className="mx-auto max-w-[68ch]">
                 {String(essay?.excerpt || "").split(/\n+/).map((para: string, idx: number) => (
@@ -1827,7 +1839,25 @@ const mins = Math.floor(readSeconds / 60);
                         <h3 className="mt-3 text-lg font-bold leading-snug text-slate-900">
                           {essay.title}
                         </h3>
-                        <p className="mt-1 text-xs text-slate-400">{essay.source}</p>
+                        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400">
+                          <span>{essay.source}</span>
+                          {essay.publishedAt && Number.isFinite(Date.parse(essay.publishedAt)) && (
+                            <>
+                              <span aria-hidden="true">•</span>
+                              <time dateTime={new Date(essay.publishedAt).toISOString()}>
+                                Published {new Date(essay.publishedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                              </time>
+                            </>
+                          )}
+                          {essay.url && subTab !== "archive" && (
+                            <>
+                              <span aria-hidden="true">•</span>
+                              <a href={essay.url} target="_blank" rel="noopener noreferrer" className="font-medium text-indigo-600 underline underline-offset-2 hover:text-indigo-800" onClick={(event) => event.stopPropagation()}>
+                                Original article
+                              </a>
+                            </>
+                          )}
+                        </div>
 
                         <p className="mt-3 text-sm leading-relaxed text-slate-600 line-clamp-4">{toShortCardPreview(essay.excerpt || (essay as { content?: string }).content || "")}</p>
 
