@@ -73,14 +73,16 @@ function stripLeadingBoilerplate(text: string): string {
     .map((paragraph) => paragraph.trim())
     .filter(Boolean);
 
-  const imageCaption = /^(?:photo|image|photograph|illustration|figure|portrait|pictured|\w[\w’' -]{0,90},\s*(?:from|courtesy|via|\d{4}|photograph|photo)|courtesy of\b|credit:|\w[\w’' -]{0,80}\s*\(\d{4}\),\s*(?:recreated|photographed|courtesy))/i;
+  const imageCaption = /^(?:photo(?:graph)?(?: by|:)?|image:|illustration:|figure \d+|portrait of|pictured:|credit:|courtesy(?: of)?\b)/i;
+  const shortCaptionWithCredit = /\b(courtesy(?: of)?|photo(?:graph) by|image credit|©)\b/i;
+  const standaloneCaption = /^(?:[A-Z][^.!?]{0,100}\((?:right|left|above|below|centre|center)\)[^.!?]{0,100}|(?:a|an|the) [^.!?]{5,110}\b(?:aboard|from|at|during|outside|inside)\b[^.!?]{0,70})[.!?]?$/i;
   const authorBio = /^(?:is|was) (?:a|an|the) (?:historian|professor|writer|author|journalist|researcher|director|lecturer|fellow|editor|publisher|scientist|artist|curator)\b|^(?:his|her) books include\b|^(?:he|she) is (?:a|an|the)\b|^\w[\w .'-]{2,60} is (?:a|an|the) (?:professor|historian|writer|author|researcher|journalist)\b/i;
   const editorialInsert = /^(?:in these essays,|in this series,|our columnists|subscribe to|sign up for|read more:|more to explore|related articles|share this article|this article is part of|the views expressed here)/i;
   const clean = paragraphs.filter((paragraph) =>
     !PROMO_PARA_RE.test(paragraph) &&
     !imageCaption.test(paragraph) &&
-    !(shortCaptionWithCredit.test(paragraph) && paragraph.split(/\\s+/).length <= 55) &&
-    !(standaloneCaption.test(paragraph) && paragraph.split(/\\s+/).length <= 35) &&
+    !(shortCaptionWithCredit.test(paragraph) && paragraph.split(/\s+/).length <= 55) &&
+    !(standaloneCaption.test(paragraph) && paragraph.split(/\s+/).length <= 35) &&
     !authorBio.test(paragraph) &&
     !editorialInsert.test(paragraph)
   );
@@ -212,26 +214,35 @@ async function fetchFullArticleText(url: string): Promise<string> {
   }
 }
 function isStudyNewsBrief(title: string, articleText: string): boolean {
-  const titleSignalsFinding =
-    /\b(linked to|associated with|correlates? with|tied to|predicts? .+|increases? risk|reduces? risk)\b/i.test(title);
-  if (!titleSignalsFinding) return false;
-
-  const opening = articleText.slice(0, 2600).toLowerCase();
+  const opening = articleText.slice(0, 5200).toLowerCase();
   const researchReportingSignals = [
-    /\baccording to (?:a|the) (?:new )?(?:study|research)\b/i,
-    /\bnew research (?:shows|suggests|finds)\b/i,
+    /\b(?:three|two|several|multiple|recent) (?:new )?studies?\b/i,
+    /\b(?:a|the) (?:new |recent )?study (?:found|shows|suggests|reports|examined|concluded)\b/i,
+    /\b(?:according to|in) (?:a|the) (?:new )?(?:study|research)\b/i,
     /\bresearch published in\b/i,
-    /\ba recent study\b/i,
-    /\bin a study published\b/i,
-    /\bthe study (?:involved|examined|included|found)\b/i,
-    /\bresearchers (?:found|reported|analysed|analyzed)\b/i,
-    /\bparticipants were asked\b/i,
-    /\brespondents were asked\b/i,
-    /\bsurveyed \d+\b/i,
+    /\b(?:the )?researchers? (?:found|reported|analysed|analyzed|examined)\b/i,
+    /\bparticipants? (?:were asked|were recruited|rated|reported)\b/i,
+    /\brespondents? (?:were asked|reported)\b/i,
+    /\bsurvey(?:ed)? of? \d+\b/i,
     /\bdata from \d+\b/i,
     /\bsample of \d+\b/i,
+    /\bworking paper\b/i,
+    /\bcohort\b/i,
+    /\bthe findings? (?:show|suggest|indicate)\b/i,
   ];
-  return researchReportingSignals.some((pattern) => pattern.test(opening));
+  const argumentSignals = [
+    /\bhowever|nevertheless|yet|by contrast|on the other hand|although\b/i,
+    /\bthe assumption|this assumption|the argument|the broader implication|the paradox|a competing explanation\b/i,
+    /\bcritics|proponents|one objection|an alternative explanation|this raises the question\b/i,
+    /\bwe should distinguish|it is tempting to|the problem with this view|the question is not\b/i,
+  ];
+  const researchHits = researchReportingSignals.filter((pattern) => pattern.test(opening)).length;
+  const argumentHits = argumentSignals.filter((pattern) => pattern.test(opening)).length;
+  const titleSignalsFinding =
+    /\b(linked to|associated with|correlates? with|tied to|predicts? .+|increases? risk|reduces? risk|three studies|study points|studies point)\b/i.test(title);
+  return (researchHits >= 3 && argumentHits < 2) ||
+    (researchHits >= 2 && argumentHits === 0) ||
+    (titleSignalsFinding && researchHits >= 1 && argumentHits < 2);
 }
 
 function scoreCatRelevance(title: string, excerpt: string): number {
@@ -395,8 +406,7 @@ function condenseToCatPassage(rawText: string, minWords = 800, maxWords = 1000):
   const sourceWords = countWords(pool.join(" "));
   if (sourceWords < minWords) return null;
 
-  // Select only complete source paragraphs. Never manufacture a passage ending
-  // by cutting through a paragraph merely to satisfy the word-count target.
+  // Select only complete source paragraphs; never cut a paragraph mid-argument.
   const selectedParagraphs: string[] = [];
   let selectedWords = 0;
   const targetWords = Math.min(900, maxWords);
@@ -409,12 +419,12 @@ function condenseToCatPassage(rawText: string, minWords = 800, maxWords = 1000):
     if (selectedWords >= targetWords) break;
   }
 
-  // If the original article fits in the target range, its actual ending is
-  // preserved. For longer articles, require a paragraph that signals a
-  // genuine synthesis/conclusion rather than accepting any grammatical stop.
+  // Preserve the true article ending when the complete article fits. For a
+  // longer article, accept a partial passage only at a clearly signalled
+  // synthesis/conclusion paragraph; otherwise reject it instead of guessing.
   const includesSourceEnding = selectedWords === sourceWords;
   const endingParagraph = selectedParagraphs[selectedParagraphs.length - 1] || "";
-  const naturalEnding = /\\b(ultimately|in the end|in short|to conclude|taken together|the broader lesson|the larger point|what matters|this is why|this suggests that|the implication|the significance|the challenge|the question, then|thus|therefore|for this reason|in this sense|the result is|the point is)\\b/i.test(endingParagraph);
+  const naturalEnding = /\b(ultimately|in the end|in short|to conclude|taken together|the broader lesson|the larger point|what matters|this is why|the implication|the significance|the challenge|the question, then|thus|therefore|for this reason|in this sense|the result is|the point is)\b/i.test(endingParagraph);
   if (!includesSourceEnding && !naturalEnding) return null;
 
   // Some feeds flatten every article paragraph into one block. In that case,
