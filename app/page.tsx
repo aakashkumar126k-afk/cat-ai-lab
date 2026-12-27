@@ -1825,6 +1825,15 @@ export default function Home() {
                     {label}
                   </button>
                 ))}
+                <button type="button" onClick={() => { setActiveLab("quant"); setActiveNav("performance"); setShowTest(false); setShowModuleMenu(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                  <span className="grid h-7 w-7 place-items-center rounded-lg bg-slate-100">◷</span> My Performance
+                </button>
+                <button type="button" onClick={() => { setActiveLab("quant"); setActiveNav("mistakes"); setShowTest(false); setShowModuleMenu(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                  <span className="grid h-7 w-7 place-items-center rounded-lg bg-slate-100">▦</span> Mistake Notebook
+                </button>
+                <button type="button" onClick={() => { setActiveLab("quant"); setShowSetup(true); setShowTest(false); setShowModuleMenu(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                  <span className="grid h-7 w-7 place-items-center rounded-lg bg-slate-100">◎</span> Custom Mock
+                </button>
                 <div className="my-2 border-t border-slate-100" />
                 <button type="button" onClick={() => { openVaultInspector(); setShowModuleMenu(false); }} className="w-full rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-slate-600 hover:bg-slate-50">
                   Inspect Saved Questions ({bankStats?.total ?? 0})
