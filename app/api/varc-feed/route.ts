@@ -8,6 +8,7 @@ interface FeedEssay {
   category: string;
   url: string;
   excerpt: string;
+  content?: string;
   wordCount: number;
   publishedAt: string;
 }
