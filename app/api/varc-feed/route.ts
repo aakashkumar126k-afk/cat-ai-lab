@@ -105,7 +105,7 @@ function clipToWordRange(text: string, minWords = 800, maxWords = 1000): string 
   const lastSentence = matches.length > 0 ? matches[matches.length - 1] : null;
 
   let finalText = targetSlice;
-  if (lastSentence && typeof lastSentence.index === "number" && lastSentence.index > 300) {
+  if (lastSentence && typeof lastSentence.index === "number" && lastSentence.index > 350) {
     finalText = targetSlice.slice(0, lastSentence.index + lastSentence[0].length).trim();
   }
 
@@ -211,7 +211,6 @@ export async function POST(req: Request) {
     const enriched: FeedEssay[] = [];
     const usedSources = new Set<string>();
 
-    // Pass 1: strictly 1 essay per unique source for maximum diversity
     for (const item of candidates) {
       if (enriched.length >= count) break;
       const srcKey = item.source.trim().toLowerCase();
@@ -232,7 +231,6 @@ export async function POST(req: Request) {
       });
     }
 
-    // Pass 2: only if fewer than count unique sources had 800-1000w full text, fill remaining slots
     if (enriched.length < count) {
       const usedIds = new Set(enriched.map((e) => e.id));
       for (const item of candidates) {

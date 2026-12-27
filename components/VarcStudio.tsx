@@ -195,6 +195,17 @@ function formatHms(ms: number): string {
   return `${h}:${m}:${sec}`;
 }
 
+
+function cardPreviewText(raw: string): string {
+  const cleaned = String(raw || "")
+    .replace(/^An editorially independent publication supported by the Simons Foundation\.[\s\S]*?(?=\n\n|[A-Z][a-z]+\s+(?:was|is|are|have|has|had|wrote|argued|claimed|began|turned)\b)/i, "")
+    .replace(/^Create a reading list by clicking the Read Later icon[^.]*\.\s*/gi, "")
+    .replace(/^Click to tell Google to prioritize [^.]+?\.\s*/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return cleaned.length > 260 ? cleaned.slice(0, 260).replace(/\s+\S*$/, "") + "..." : cleaned;
+}
+
 export default function VarcStudio() {
   const [subTab, setSubTab] = useState<"queue" | "bookmarks" | "archive">("queue");
   const [categoryFilter, setCategoryFilter] = useState<string>("All");
