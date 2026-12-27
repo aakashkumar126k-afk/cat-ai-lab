@@ -258,7 +258,7 @@ export default function VarcStudio() {
   const [activeEssay, setActiveEssay] = useState<VarcEssay | null>(null);
 
   const fetchFresh48hBatch = async (forceNew = false): Promise<VarcEssay[]> => {
-    const batchKey = "cat_ai_lab_48h_batch_v2";
+    const batchKey = "cat_ai_lab_48h_batch_v3";
     const now = Date.now();
 
     try {
@@ -1451,7 +1451,7 @@ const mins = Math.floor(readSeconds / 60);
               </p>
 
               <div className="mx-auto max-w-[68ch]">
-                {String(essay?.excerpt || "").split(/\n+/).slice(0, 12).map((para: string, idx: number) => (
+                {String(essay?.excerpt || "").split(/\n+/).map((para: string, idx: number) => (
                   <p
                     key={idx}
                     className={`mb-5 leading-[1.9] text-slate-700 ${
