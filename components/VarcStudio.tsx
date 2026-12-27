@@ -735,7 +735,7 @@ const mins = Math.floor(readSeconds / 60);
                   <button type="button" onClick={() => setFontScale("lg")} className={fontScale === "lg" ? "rounded bg-white px-2 py-0.5 font-bold text-slate-900 shadow-xs" : "px-2 py-0.5 text-slate-600"}>A+</button>
                 </div>
               </div>
-              {cleanReaderParagraphs(activeEssay.excerpt).map((para, idx) => (
+              {cleanReaderParagraphs(String((activeEssay as VarcEssay | null)?.excerpt || "")).map((para, idx) => (
                 <p key={idx}>{renderHighlightedParagraph(String(para || "").slice(0, 1200), isEssayInArchive((activeEssay as VarcEssay | null)?.id))}</p>
               ))}
             </div>
@@ -989,7 +989,7 @@ const mins = Math.floor(readSeconds / 60);
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <span
                   className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                    CATEGORY_COLORS[essay.category] || "bg-slate-100 text-slate-700"
+                    CATEGORY_COLORS[essay?.category || ""] || "bg-slate-100 text-slate-700"
                   }`}
                 >
                   {essay.category}
@@ -1040,7 +1040,7 @@ const mins = Math.floor(readSeconds / 60);
               </p>
 
               <div className="mx-auto max-w-[68ch]">
-                {essay.excerpt.split(/\n+/).map((para: string, idx: number) => (
+                {String(essay?.excerpt || "").split(/\n+/).map((para: string, idx: number) => (
                   <p
                     key={idx}
                     className={`mb-5 leading-[1.9] text-slate-700 ${
@@ -1257,7 +1257,7 @@ const mins = Math.floor(readSeconds / 60);
                         <div className="flex items-center justify-between gap-2">
                           <span
                             className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                              CATEGORY_COLORS[essay.category] || "bg-slate-100 text-slate-700"
+                              CATEGORY_COLORS[essay?.category || ""] || "bg-slate-100 text-slate-700"
                             }`}
                           >
                             {essay.category}
