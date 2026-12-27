@@ -190,6 +190,23 @@ async function fetchFullArticleText(url: string): Promise<string> {
     clearTimeout(timer);
   }
 }
+function inferEssayCategory(title: string, excerpt: string): FeedEssay["category"] {
+  const text = (title + " " + excerpt).toLowerCase();
+  const rules: Array<[FeedEssay["category"], RegExp]> = [
+    ["Philosophy & Ethics", /\b(philosoph|ethic|morality|moral|consciousness|meaning of life|free will|justice|virtue|existential|aesthetic)\b/i],
+    ["Economics & Policy", /\b(econom|inflation|trade|market|capitalism|inequalit|policy|politic|government|democra|geopolit|labou?r|welfare|taxation|public finance)\b/i],
+    ["Science & Tech", /\b(scien|physics|quantum|biology|genetic|evolution|climate|technology|artificial intelligence|algorithm|neurosci|space|medicine|mathemat|energy)\b/i],
+    ["Sociology & Culture", /\b(societ|culture|cultural|identity|gender|race|family|education|psycholog|behavio[u]?r|social media|community|religion|anthropolog)\b/i],
+    ["Literature & History", /\b(history|historical|literature|novel|poet|writer|author|artwork|museum|civilisation|civilization|medieval|ancient|colonial|archive)\b/i],
+  ];
+  const scores = rules.map(([category, pattern]) => ({
+    category,
+    score: (text.match(new RegExp(pattern.source, "gi")) || []).length,
+  }));
+  scores.sort((a, b) => b.score - a.score);
+  return scores[0]?.score > 0 ? scores[0].category : "Sociology & Culture";
+}
+
 function parseFeedItems(xml: string, sourceName: string, category: string): FeedEssay[] {
   const items: FeedEssay[] = [];
   const blocks = xml.match(/<(item|entry)\b[\s\S]*?<\/\1>/gi) || [];
@@ -218,7 +235,7 @@ function parseFeedItems(xml: string, sourceName: string, category: string): Feed
       id,
       title,
       source: sourceName,
-      category,
+      category: inferEssayCategory(title, excerpt),
       url,
       excerpt,
       wordCount,
