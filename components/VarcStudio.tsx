@@ -1202,7 +1202,7 @@ const mins = Math.floor(readSeconds / 60);
                 ) : null}
               </div>
 
-            <div className="mt-6 space-y-5 font-serif text-[17px] leading-8 text-slate-800 selection:bg-amber-200 selection:text-slate-900">
+            <div className={`mt-6 space-y-5 font-serif ${fontScale === "sm" ? "text-[15px] leading-7" : fontScale === "lg" ? "text-[19px] leading-9" : "text-[17px] leading-8"} text-slate-800 selection:bg-amber-200 selection:text-slate-900`}>
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 text-xs text-slate-500">
                 <span>~{Math.max(3, Math.round(activeEssay.wordCount / 210))} min read &bull; {activeEssay.wordCount} words</span>
                 <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1">
