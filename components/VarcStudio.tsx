@@ -206,6 +206,40 @@ function cardPreviewText(raw: string): string {
   return cleaned.length > 260 ? cleaned.slice(0, 260).replace(/\s+\S*$/, "") + "..." : cleaned;
 }
 
+
+function toShortCardPreview(raw: string): string {
+  const clean = String(raw || "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (clean.length <= 240) return clean;
+  const cut = clean.slice(0, 240);
+  const lastSpace = cut.lastIndexOf(" ");
+  return (lastSpace > 120 ? cut.slice(0, lastSpace) : cut) + "...";
+}
+
+function toReaderParagraphs(raw: string): string[] {
+  const clean = String(raw || "")
+    .replace(/\r\n/g, "\n")
+    .trim();
+  if (!clean) return [];
+  const existing = clean.split(/\n\n+/).map((x) => x.trim()).filter(Boolean);
+  if (existing.length >= 3) return existing;
+
+  const words = clean.split(/\s+/).filter(Boolean);
+  const out: string[] = [];
+  let buf: string[] = [];
+  for (const w of words) {
+    buf.push(w);
+    if (buf.length >= 135 && /[.!?]["”']?$/.test(w)) {
+      out.push(buf.join(" "));
+      buf = [];
+    }
+  }
+  if (buf.length) out.push(buf.join(" "));
+  return out;
+}
+
 export default function VarcStudio() {
   const [subTab, setSubTab] = useState<"queue" | "bookmarks" | "archive">("queue");
   const [categoryFilter, setCategoryFilter] = useState<string>("All");
@@ -1548,9 +1582,7 @@ const mins = Math.floor(readSeconds / 60);
                         </h3>
                         <p className="mt-1 text-xs text-slate-400">{essay.source}</p>
 
-                        <p className="mt-3 text-sm leading-relaxed text-slate-600">
-                          {essay.excerpt}
-                        </p>
+                        <p className="mt-3 text-sm leading-relaxed text-slate-600 line-clamp-4">{toShortCardPreview(essay.excerpt || essay.content || "")}</p>
 
                         {subTab === "archive" && rec.thesis && (
                           <div className="mt-3 rounded-xl bg-slate-50 p-3 text-xs text-slate-700">
