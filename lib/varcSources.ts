@@ -1,32 +1,31 @@
 ﻿export interface VarcSourceConfig {
   id: string;
   name: string;
-  category: "Philosophy & Ethics" | "Economics & Policy" | "Science & Tech" | "Sociology & Culture" | "Literature & History";
   feeds: string[];
   paywalled?: boolean;
 }
 
 export const VARC_SOURCES_20: VarcSourceConfig[] = [
-  { id: "aeon", name: "Aeon", category: "Philosophy & Ethics", feeds: ["https://aeon.co/feed.rss"] },
-  { id: "psyche", name: "Psyche", category: "Sociology & Culture", feeds: ["https://psyche.co/feed.xml"] },
-  { id: "mit-press", name: "The MIT Press Reader", category: "Science & Tech", feeds: ["https://thereader.mit.edu/feed/"] },
-  { id: "conversation", name: "The Conversation", category: "Economics & Policy", feeds: ["https://theconversation.com/articles.atom"] },
-  { id: "sciam", name: "Scientific American", category: "Science & Tech", feeds: ["http://rss.sciam.com/ScientificAmerican-Global"] },
-  { id: "economist", name: "The Economist", category: "Economics & Policy", feeds: ["https://www.economist.com/finance-and-economics/rss.xml"], paywalled: true },
-  { id: "atlantic", name: "The Atlantic", category: "Sociology & Culture", feeds: ["https://www.theatlantic.com/feed/all/"], paywalled: true },
-  { id: "new-yorker", name: "The New Yorker", category: "Literature & History", feeds: ["https://www.newyorker.com/feed/everything"], paywalled: true },
-  { id: "guardian-lr", name: "The Guardian – Long Read", category: "Sociology & Culture", feeds: ["https://www.theguardian.com/news/series/long-reads/rss"] },
-  { id: "jstor-daily", name: "JSTOR Daily", category: "Literature & History", feeds: ["https://daily.jstor.org/feed/"] },
-  { id: "sep", name: "Stanford Encyclopedia of Philosophy", category: "Philosophy & Ethics", feeds: ["https://plato.stanford.edu/rss/sep.xml"] },
-  { id: "the-hindu", name: "The Hindu", category: "Economics & Policy", feeds: ["https://www.thehindu.com/opinion/editorial/feeder/default.rss"] },
-  { id: "indian-express", name: "The Indian Express", category: "Economics & Policy", feeds: ["https://indianexpress.com/section/opinion/feed/"] },
-  { id: "nautilus", name: "Nautilus", category: "Science & Tech", feeds: ["https://nautil.us/feed/"] },
-  { id: "quanta", name: "Quanta Magazine", category: "Science & Tech", feeds: ["https://api.quantamagazine.org/feed/"] },
-  { id: "nyt", name: "The New York Times", category: "Economics & Policy", feeds: ["https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml"], paywalled: true },
-  { id: "bbc-future", name: "BBC Future", category: "Science & Tech", feeds: ["https://feeds.bbci.co.uk/future/rss.xml"] },
-  { id: "marginalian", name: "The Marginalian", category: "Literature & History", feeds: ["https://www.themarginalian.org/feed/"] },
-  { id: "psypost", name: "PsyPost", category: "Sociology & Culture", feeds: ["https://www.psypost.org/feed/"] },
-  { id: "hbr", name: "Harvard Business Review", category: "Economics & Policy", feeds: ["https://feeds.hbr.org/harvardbusiness"] },
+  { id: "aeon", name: "Aeon", feeds: ["https://aeon.co/feed.rss"] },
+  { id: "psyche", name: "Psyche", feeds: ["https://psyche.co/feed.xml"] },
+  { id: "mit-press", name: "The MIT Press Reader", feeds: ["https://thereader.mit.edu/feed/"] },
+  { id: "conversation", name: "The Conversation", feeds: ["https://theconversation.com/articles.atom"] },
+  { id: "sciam", name: "Scientific American", feeds: ["http://rss.sciam.com/ScientificAmerican-Global"] },
+  { id: "economist", name: "The Economist", feeds: ["https://www.economist.com/finance-and-economics/rss.xml"], paywalled: true },
+  { id: "atlantic", name: "The Atlantic", feeds: ["https://www.theatlantic.com/feed/all/"], paywalled: true },
+  { id: "new-yorker", name: "The New Yorker", feeds: ["https://www.newyorker.com/feed/everything"], paywalled: true },
+  { id: "guardian-lr", name: "The Guardian – Long Read", feeds: ["https://www.theguardian.com/news/series/long-reads/rss"] },
+  { id: "jstor-daily", name: "JSTOR Daily", feeds: ["https://daily.jstor.org/feed/"] },
+  { id: "sep", name: "Stanford Encyclopedia of Philosophy", feeds: ["https://plato.stanford.edu/rss/sep.xml"] },
+  { id: "the-hindu", name: "The Hindu", feeds: ["https://www.thehindu.com/opinion/editorial/feeder/default.rss"] },
+  { id: "indian-express", name: "The Indian Express", feeds: ["https://indianexpress.com/section/opinion/feed/"] },
+  { id: "nautilus", name: "Nautilus", feeds: ["https://nautil.us/feed/"] },
+  { id: "quanta", name: "Quanta Magazine", feeds: ["https://api.quantamagazine.org/feed/"] },
+  { id: "nyt", name: "The New York Times", feeds: ["https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml"], paywalled: true },
+  { id: "bbc-future", name: "BBC Future", feeds: ["https://feeds.bbci.co.uk/future/rss.xml"] },
+  { id: "marginalian", name: "The Marginalian", feeds: ["https://www.themarginalian.org/feed/"] },
+  { id: "psypost", name: "PsyPost", feeds: ["https://www.psypost.org/feed/"] },
+  { id: "hbr", name: "Harvard Business Review", feeds: ["https://feeds.hbr.org/harvardbusiness"] },
 ];
 
 export const ROTATION_WINDOW_MS = 48 * 60 * 60 * 1000;
