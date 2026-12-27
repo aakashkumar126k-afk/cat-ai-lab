@@ -526,7 +526,7 @@ export default function VarcStudio() {
             </h3>
             <div className="space-y-4 font-serif text-[15.5px] leading-7 text-slate-800">
               {currentPassage.text.split(/\n+/).map((para, idx) => (
-                <p key={idx}>{renderHighlightedParagraph(String(para || "").slice(0, 1200), isEssayInArchive((activeEssay as VarcEssay | null)?.id))}</p>
+                <p key={idx}>{renderHighlightedParagraph(String(para || "").slice(0, 1200), Boolean((activeEssay as VarcEssay | null)?.id && (subTab === "archive" || readHistory.some((r) => r.id === (activeEssay as VarcEssay | null)?.id))))}</p>
               ))}
             </div>
           </div>
@@ -732,7 +732,7 @@ const mins = Math.floor(readSeconds / 60);
                 </div>
               </div>
               {cleanReaderParagraphs(String((activeEssay as VarcEssay | null)?.excerpt || "")).map((para, idx) => (
-                <p key={idx}>{renderHighlightedParagraph(String(para || "").slice(0, 1200), isEssayInArchive((activeEssay as VarcEssay | null)?.id))}</p>
+                <p key={idx}>{renderHighlightedParagraph(String(para || "").slice(0, 1200), Boolean((activeEssay as VarcEssay | null)?.id && (subTab === "archive" || readHistory.some((r) => r.id === (activeEssay as VarcEssay | null)?.id))))}</p>
               ))}
             </div>
           </div>
@@ -816,14 +816,6 @@ const mins = Math.floor(readSeconds / 60);
       return [];
     }
   };
-
-  const isEssayInArchive = (essayId?: string | null) =>
-    Boolean(
-      essayId &&
-        (subTab === "archive" || readHistory.some((r) => r.id === essayId))
-    );
-
-
   const displayedList =
     subTab === "queue"
       ? queue
@@ -916,7 +908,7 @@ const mins = Math.floor(readSeconds / 60);
           /* Clean Focused Reader View */
           <div className="grid gap-6 lg:grid-cols-12">
 
-            {isEssayInArchive((activeEssay as VarcEssay | null)?.id) && renderArchiveBreakdown(essay)}
+            {Boolean((activeEssay as VarcEssay | null)?.id && (subTab === "archive" || readHistory.some((r) => r.id === (activeEssay as VarcEssay | null)?.id))) && renderArchiveBreakdown(essay)}
             <article className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs sm:p-8 lg:col-span-8">
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
                 <button
@@ -1006,7 +998,7 @@ const mins = Math.floor(readSeconds / 60);
                     <span className="mr-2.5 select-none font-mono text-xs text-slate-400">
                       P{idx + 1}
                     </span>
-                    {renderHighlightedParagraph(String(para || "").slice(0, 1200), isEssayInArchive((activeEssay as VarcEssay | null)?.id))}
+                    {renderHighlightedParagraph(String(para || "").slice(0, 1200), Boolean((activeEssay as VarcEssay | null)?.id && (subTab === "archive" || readHistory.some((r) => r.id === (activeEssay as VarcEssay | null)?.id))))}
                   </p>
                 ))}
               </div>
