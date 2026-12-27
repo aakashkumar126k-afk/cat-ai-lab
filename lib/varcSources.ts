@@ -31,7 +31,7 @@ export const VARC_SOURCES_20: VarcSourceConfig[] = [
 export const ROTATION_WINDOW_MS = 48 * 60 * 60 * 1000;
 
 export function essayFingerprint(input: { id?: string; title?: string; source?: string; url?: string }): string {
-  const base = `${String(input.url || "").trim().toLowerCase()}|${String(input.source || "").trim().toLowerCase()}|${String(input.title || "").trim().toLowerCase()}`;
+  const base = `${String(input.source || "").trim().toLowerCase().replace(/\s+/g, " ")}|${String(input.title || "").trim().toLowerCase().replace(/\s+/g, " ")}`;
   let h = 2166136261;
   for (let i = 0; i < base.length; i++) {
     h ^= base.charCodeAt(i);
