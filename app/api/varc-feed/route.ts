@@ -193,6 +193,7 @@ async function fetchFullArticleText(url: string): Promise<string> {
   }
 }
 function scoreCatRelevance(title: string, excerpt: string): number {
+  const titleText = title.toLowerCase();
   const text = (title + " " + excerpt).toLowerCase();
   const positive = [
     /\b(philosoph|ethic|morality|consciousness|free will|justice|identity|human nature)\b/g,
@@ -200,17 +201,24 @@ function scoreCatRelevance(title: string, excerpt: string): number {
     /\b(evolution|biology|genetic|neurosci|physics|quantum|climate|ecology|energy|technology)\b/g,
     /\b(econom|inequalit|capitalism|labou?r|institutions|democra|governance|geopolit|public policy)\b/g,
     /\b(history|civilisation|civilization|colonial|culture|literature|anthropolog|language|education)\b/g,
-    /\b(argument|however|therefore|although|whereas|in contrast|nevertheless|paradox|evidence|hypothesis)\b/g,
+    /\b(argument|however|therefore|although|whereas|in contrast|nevertheless|paradox|evidence|hypothesis|assumption|framework)\b/g,
   ];
   const negative = [
     /\b(match report|live score|transfer news|celebrity gossip|box office|horoscope|recipe|product review)\b/g,
     /\b(obituary|stock picks|share price target|earnings call|coupon|shopping deals)\b/g,
   ];
+  // Penalize narrow study summaries, personal advice, and lifestyle pieces.
+  const lowFitTitle = [
+    /\b(how to|tips for|ways to|guide to|field guide|self[- ]help|fall in love|relationship advice|dating)\b/i,
+    /\b(new study|study finds|research finds|researchers found|linked to|associated with|predicts? a)\b/i,
+    /\b(symptoms|treatment|diagnosis|clinical trial|patients?)\b/i,
+    /\b(personality test|what your .* says about you|daily horoscope)\b/i,
+  ];
   const positives = positive.reduce((sum, re) => sum + (text.match(re) || []).length, 0);
   const negatives = negative.reduce((sum, re) => sum + (text.match(re) || []).length, 0);
-  return positives - negatives * 4;
+  const titlePenalty = lowFitTitle.reduce((sum, re) => sum + (re.test(titleText) ? 1 : 0), 0);
+  return positives - negatives * 4 - titlePenalty * 12;
 }
-
 function inferEssayCategory(title: string, excerpt: string): FeedEssay["category"] {
   const text = (title + " " + excerpt).toLowerCase();
   const rules: Array<[FeedEssay["category"], RegExp]> = [
@@ -453,6 +461,10 @@ export async function POST(req: Request) {
       const checked = await Promise.all(batch.map(async (item) => {
         const fullText = await fetchFullArticleText(item.url);
         const rawText = fullText.length > item.excerpt.length ? fullText : item.excerpt;
+        const relevanceScore = scoreCatRelevance(item.title, rawText);
+        if (relevanceScore < 0) {
+          return { item, passage: null as string | null, reason: "Low CAT-RC relevance after full-article review (score " + relevanceScore + ")" };
+        }
         const sourceWords = rawText.trim().split(/\s+/).filter(Boolean).length;
         const passage = condenseToCatPassage(rawText, 800, 1000);
         if (!passage) {
