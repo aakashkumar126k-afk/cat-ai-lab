@@ -386,70 +386,41 @@ function condenseToCatPassage(rawText: string, minWords = 800, maxWords = 1000):
   const sourceWords = countWords(sentences.join(" "));
   if (sourceWords < minWords) return null;
 
-  const groupIntoParagraphs = (ordered: string[]) => {
-    const paragraphs: string[] = [];
-    let buffer: string[] = [];
-    let bufferWords = 0;
-    for (const sentence of ordered) {
-      const wc = countWords(sentence);
-      if (buffer.length > 0 && bufferWords + wc > 155) {
-        paragraphs.push(buffer.join(" "));
-        buffer = [];
-        bufferWords = 0;
-      }
-      buffer.push(sentence);
-      bufferWords += wc;
+  // Keep a single uninterrupted passage from the article's opening.
+  // Never take separate samples from the beginning, middle, and end:
+  // that creates hidden argument jumps and weakens CAT RC comprehension practice.
+  const selected: string[] = [];
+  let selectedWords = 0;
+  const targetWords = Math.min(900, maxWords);
+
+  for (const sentence of sentences) {
+    const sentenceWords = countWords(sentence);
+    if (selectedWords > 0 && selectedWords + sentenceWords > maxWords) break;
+    selected.push(sentence);
+    selectedWords += sentenceWords;
+    if (selectedWords >= targetWords) break;
+  }
+
+  if (selectedWords < minWords || selectedWords > maxWords) return null;
+
+  // Restore readable paragraph breaks without changing sentence order or omitting
+  // any sentence inside the selected continuous section.
+  const paragraphs: string[] = [];
+  let buffer: string[] = [];
+  let bufferWords = 0;
+  for (const sentence of selected) {
+    const sentenceWords = countWords(sentence);
+    if (buffer.length > 0 && bufferWords + sentenceWords > 155) {
+      paragraphs.push(buffer.join(" "));
+      buffer = [];
+      bufferWords = 0;
     }
-    if (buffer.length) paragraphs.push(buffer.join(" "));
-    return paragraphs.join("\n\n").trim();
-  };
-
-  // Keep all source sentences when already in range, but restore readable paragraphs
-  // if a publisher's HTML has flattened the original paragraph boundaries.
-  if (sourceWords <= maxWords) {
-    const complete = groupIntoParagraphs(sentences);
-    return countWords(complete) >= minWords && countWords(complete) <= maxWords ? complete : null;
+    buffer.push(sentence);
+    bufferWords += sentenceWords;
   }
+  if (buffer.length > 0) paragraphs.push(buffer.join(" "));
 
-  // For longer essays, preserve opening, central argument, and conclusion.
-  const targetWords = Math.min(maxWords, Math.max(minWords, 900));
-  const cuts = [0, Math.ceil(sentences.length / 3), Math.ceil((sentences.length * 2) / 3), sentences.length];
-  const budgets = [0.44, 0.31, 0.25].map((share) => Math.floor(targetWords * share));
-  const chosen = new Map<number, string>();
-  const chosenIndexes = new Set<number>();
-
-  for (let section = 0; section < 3; section++) {
-    let used = 0;
-    for (let i = cuts[section]; i < cuts[section + 1]; i++) {
-      const sentence = sentences[i];
-      const wc = countWords(sentence);
-      if (used > 0 && used + wc > budgets[section]) break;
-      if (countWords(Array.from(chosen.values()).join(" ")) + wc > maxWords) break;
-      chosen.set(i, sentence);
-      chosenIndexes.add(i);
-      used += wc;
-    }
-  }
-
-  let currentWords = countWords(Array.from(chosen.values()).join(" "));
-  const fillOrder = [
-    ...Array.from({ length: sentences.length }, (_, i) => i).filter((i) => i >= cuts[1] && i < cuts[2]),
-    ...Array.from({ length: sentences.length }, (_, i) => i).filter((i) => i >= cuts[2]),
-    ...Array.from({ length: sentences.length }, (_, i) => i).filter((i) => i < cuts[1]),
-  ];
-  for (const i of fillOrder) {
-    if (currentWords >= minWords) break;
-    if (chosenIndexes.has(i)) continue;
-    const wc = countWords(sentences[i]);
-    if (currentWords + wc > maxWords) continue;
-    chosen.set(i, sentences[i]);
-    chosenIndexes.add(i);
-    currentWords += wc;
-  }
-
-  if (currentWords < minWords) return null;
-  const ordered = Array.from(chosen.entries()).sort((a, b) => a[0] - b[0]).map(([, sentence]) => sentence);
-  const result = groupIntoParagraphs(ordered);
+  const result = paragraphs.join("\n\n").trim();
   const finalWords = countWords(result);
   if (finalWords < minWords || finalWords > maxWords) return null;
   if (!/[.!?][”’"']?$/.test(result)) return null;
