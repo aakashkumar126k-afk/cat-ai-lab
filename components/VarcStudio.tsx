@@ -1040,7 +1040,7 @@ const mins = Math.floor(readSeconds / 60);
               </p>
 
               <div className="mx-auto max-w-[68ch]">
-                {String(essay?.excerpt || "").split(/\n+/).map((para: string, idx: number) => (
+                {String(essay?.excerpt || "").split(/\n+/).slice(0, 12).map((para: string, idx: number) => (
                   <p
                     key={idx}
                     className={`mb-5 leading-[1.9] text-slate-700 ${
