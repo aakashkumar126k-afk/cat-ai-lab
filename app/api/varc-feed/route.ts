@@ -644,11 +644,10 @@ export async function POST(req: Request) {
     );
     // RSS is the fast discovery layer. Supplement it with rotating sitemap/archive
     // discovery so older articles remain reachable after recent RSS entries are seen.
-    const archiveSources = activeSources.filter((source) => {
-      const rssItems = feedResults.find((result) => result.source === source.name)?.items || [];
-      const unseenRss = rssItems.filter((item) => !seenIds.has(item.id) && !seenIds.has(essayFingerprint(item)));
-      return unseenRss.length < 6;
-    });
+    // Always rotate archive discovery across publications. A source can have
+    // six unseen RSS entries that all fail full-text extraction, so RSS count
+    // alone is not evidence that the candidate pool is healthy.
+    const archiveSources = activeSources;
     const archiveStart = seenIds.size % Math.max(1, archiveSources.length);
     const rotatingArchiveSources = Array.from(
       { length: Math.min(8, archiveSources.length) },
