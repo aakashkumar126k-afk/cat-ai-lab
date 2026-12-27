@@ -230,6 +230,11 @@ export default function VarcStudio() {
   const [rcSecondsLeft, setRcSecondsLeft] = useState<number>(40 * 60);
 
   async function loadVault(forceRefresh = false) {
+    const fresh = await fetchFresh48hBatch(Boolean(arguments[0]));
+    if (fresh && fresh.length > 0) {
+      setEssays(fresh);
+      return;
+    }
     if (forceRefresh) setRefreshingQueue(true);
     else setLoadingVault(true);
 
