@@ -618,22 +618,6 @@ async function discoverSitemapCandidates(source: { name: string; feeds: string[]
   return candidates.filter((item): item is FeedEssay => Boolean(item));
 }
 
-export async function POST(req: Request) {");
-      const first = new RegExp("<meta[^>]+(?:property|name)=[\\\"']" + escaped + "[\\\"'][^>]+content=[\\\"']([^\\\"']+)[\\\"']", "i");
-      const second = new RegExp("<meta[^>]+content=[\\\"']([^\\\"']+)[\\\"'][^>]+(?:property|name)=[\\\"']" + escaped + "[\\\"']", "i");
-      const match = html.match(first) || html.match(second);
-      return match?.[1] ? cleanEssayWords(stripHtml(match[1])) : "";
-    };
-    const titleMatch = html.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i);
-    const title = meta("og:title") || cleanEssayWords(stripHtml(titleMatch?.[1] || ""));
-    if (!title || BANNED_TITLE_RE.test(title)) return null;
-    const excerpt = meta("description") || meta("og:description");
-    const id = essayFingerprint({ title, source: source.name, url });
-    if (seenIds.has(id)) return null;
-    return { id, title, source: source.name, category: inferEssayCategory(title, excerpt), url, excerpt, wordCount: excerpt.split(/\\s+/).filter(Boolean).length, publishedAt: meta("article:published_time") || new Date().toISOString(), fetchedAt: new Date().toISOString() };
-  }));
-  return candidates.filter((item): item is FeedEssay => Boolean(item));
-}
 export async function POST(req: Request) {
   try {
     const body = await req.json().catch(() => ({}));
