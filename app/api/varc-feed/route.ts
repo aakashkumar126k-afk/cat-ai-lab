@@ -194,7 +194,7 @@ function parseFeedItems(xml: string, sourceName: string, category: string): Feed
   const items: FeedEssay[] = [];
   const blocks = xml.match(/<(item|entry)\b[\s\S]*?<\/\1>/gi) || [];
 
-  for (const block of blocks.slice(0, 6)) {
+  for (const block of blocks.slice(0, 18)) {
     const titleMatch = block.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
     const linkMatch =
       block.match(/<link[^>]*href=["']([^"']+)["'][^>]*\/?>/i) ||
@@ -371,7 +371,7 @@ export async function POST(req: Request) {
     }
     const roundRobin: FeedEssay[] = [];
     let added = true;
-    while (added && roundRobin.length < count * 8) {
+    while (added && roundRobin.length < count * 20) {
       added = false;
       for (const [, arr] of bySource) {
         const next = arr.shift();
@@ -381,7 +381,7 @@ export async function POST(req: Request) {
         }
       }
     }
-    const candidates = pickMixedUnseenEssays(roundRobin, seenIds, count * 4);
+    const candidates = pickMixedUnseenEssays(roundRobin, seenIds, count * 8);
 
     const enriched: FeedEssay[] = [];
     const usedSources = new Set<string>();
