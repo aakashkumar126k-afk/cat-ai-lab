@@ -186,7 +186,34 @@ function formatEssayParagraphs(raw: string): string[] {
 const CYCLE_48H_MS = 48 * 60 * 60 * 1000;
 const SEEN_LEDGER_KEY = "cat_ai_lab_seen_essays_v1";
 const CYCLE_DEADLINE_KEY = "cat_ai_lab_48h_deadline_v1";
+const SHOWN_LEDGER_KEY = "cat_ai_lab_shown_essays_v1";
 
+function getShownEssaySet(): Set<string> {
+  try {
+    const raw = localStorage.getItem(SHOWN_LEDGER_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    const cutoff = Date.now() - CYCLE_48H_MS;
+    const valid = Array.isArray(parsed) ? parsed.filter((entry: { key?: string; at?: number }) => entry && typeof entry.key === "string" && Number(entry.at) >= cutoff) : [];
+    localStorage.setItem(SHOWN_LEDGER_KEY, JSON.stringify(valid));
+    return new Set(valid.map((entry: { key: string }) => entry.key));
+  } catch { return new Set(); }
+}
+
+function markEssaysAsShown(items: Array<{ id?: string; title?: string; source?: string; url?: string }>) {
+  try {
+    const now = Date.now();
+    const cutoff = now - CYCLE_48H_MS;
+    const raw = localStorage.getItem(SHOWN_LEDGER_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    const entries: Array<{ key: string; at: number }> = Array.isArray(parsed) ? parsed.filter((entry: { key?: string; at?: number }) => entry && typeof entry.key === "string" && Number(entry.at) >= cutoff) : [];
+    const keys = new Set(entries.map((entry) => entry.key));
+    for (const item of items) {
+      const keysToAdd = [String(item?.id || ""), essayFingerprint(item || {})].filter(Boolean);
+      for (const key of keysToAdd) if (!keys.has(key)) { entries.push({ key, at: now }); keys.add(key); }
+    }
+    localStorage.setItem(SHOWN_LEDGER_KEY, JSON.stringify(entries));
+  } catch {}
+}
 function formatHms(ms: number): string {
   const safe = Math.max(0, Math.floor(ms / 1000));
   const h = String(Math.floor(safe / 3600)).padStart(2, "0");
@@ -277,7 +304,7 @@ export default function VarcStudio() {
       // Exclude only essays the user has actually completed, not essays merely fetched.
       // Combine the permanent local seen ledger with the server-synced read archive.
       // This prevents a completed essay from returning even if the archive request is temporarily unavailable.
-      let seenIds: string[] = Array.from(getSeenEssaySet());
+      let seenIds: string[] = Array.from(new Set([...getSeenEssaySet(), ...getShownEssaySet()]));
       try {
         const historyRaw = localStorage.getItem("cat_ai_lab_varc_history_v1");
         const history = historyRaw ? JSON.parse(historyRaw) : [];
@@ -359,6 +386,8 @@ export default function VarcStudio() {
       }
 
       if (essays.length > 0) {
+        // Record every delivered essay, not only completed reads, so unread essays do not resurface after queue replacement.
+        markEssaysAsShown(essays);
         localStorage.setItem(batchKey, JSON.stringify({
           essays,
           expiresAt: now + ROTATION_WINDOW_MS,
