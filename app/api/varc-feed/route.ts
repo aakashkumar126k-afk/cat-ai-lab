@@ -17,7 +17,7 @@ const BANNED_TITLE_RE =
   /(most popular|top \d+|best of|roundup|digest|newsletter|stories of \d{4}|q&a|live updates|puzzle|quiz|riddle|crossword|brainteaser|aeon video|watch on aeon)/i;
 
 const PROMO_PARA_RE =
-  /(enjoying this article|consider supporting|by subscribing|purchasing a subscription|sign up for|newsletter|all rights reserved|cookie policy|privacy policy)/i;
+  /(enjoying this article|consider supporting|by subscribing|purchasing a subscription|sign up for|newsletter|all rights reserved|cookie policy|privacy policy|editorially independent publication|simons foundation|read later icon|prioritize .* in your search|search and ai results)/i;
 
 function decodeEntities(text: string): string {
   return text
@@ -55,6 +55,14 @@ function stripHtml(html: string): string {
 }
 
 
+function stripLeadingBoilerplate(text: string): string {
+  return text
+    .replace(/^An editorially independent publication supported by the Simons Foundation.s*/i, "")
+    .replace(/^Create a reading list by clicking the Read Later icon[^.]*.s*/i, "")
+    .replace(/^Click to tell Google to prioritize [^.]+?.s*/i, "")
+    .trim();
+}
+
 function cleanEssayWords(input: string): string {
   const typoMap: Array<[RegExp, string]> = [
     [/\bteh\b/gi, "the"],
@@ -81,7 +89,7 @@ function cleanEssayWords(input: string): string {
 }
 
 function clipToWordRange(text: string, minWords = 800, maxWords = 1000): string | null {
-  const cleanedAll = cleanEssayWords(text);
+  const cleanedAll = stripLeadingBoilerplate(cleanEssayWords(text));
   const paras = cleanedAll
     .split(/\n\n+/)
     .map((p) => p.trim())
@@ -102,6 +110,8 @@ function clipToWordRange(text: string, minWords = 800, maxWords = 1000): string 
     candidate = sliced.slice(0, lastMatch.index + lastMatch[0].length).trim();
   } else {
     candidate = sliced.replace(/\s+\S*$/, "").trim();
+    const endPunct = Math.max(candidate.lastIndexOf("."), candidate.lastIndexOf("!"), candidate.lastIndexOf("?"));
+    if (endPunct > 500) candidate = candidate.slice(0, endPunct + 1).trim();
   }
 
   const finalWords = candidate.split(/\s+/).filter(Boolean).length;

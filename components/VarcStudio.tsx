@@ -156,6 +156,32 @@ function markEssaysAsSeen(items: Array<{ id?: string; title?: string; source?: s
   } catch {}
 }
 
+
+function formatEssayParagraphs(raw: string): string[] {
+  const cleaned = String(raw || "")
+    .replace(/^An editorially independent publication supported by the Simons Foundation\.\s*/i, "")
+    .replace(/^Create a reading list by clicking the Read Later icon[^.]*\.\s*/i, "")
+    .replace(/^Click to tell Google to prioritize [^.]+?\.\s*/i, "")
+    .trim();
+
+  const existing = cleaned.split(/\n\n+/).map((p) => p.trim()).filter(Boolean);
+  if (existing.length >= 3) return existing;
+
+  const words = cleaned.split(/\s+/).filter(Boolean);
+  const paras: string[] = [];
+  let buf: string[] = [];
+
+  for (const w of words) {
+    buf.push(w);
+    if (buf.length >= 130 && /[.!?]["”']?$/.test(w)) {
+      paras.push(buf.join(" "));
+      buf = [];
+    }
+  }
+  if (buf.length > 0) paras.push(buf.join(" "));
+  return paras;
+}
+
 export default function VarcStudio() {
   const [subTab, setSubTab] = useState<"queue" | "bookmarks" | "archive">("queue");
   const [categoryFilter, setCategoryFilter] = useState<string>("All");
