@@ -353,6 +353,17 @@ export default function VarcStudio() {
       const data = await res.json();
       if (data?.error) throw new Error(String(data.error));
       const rawEssays = Array.isArray(data?.essays) ? data.essays : [];
+      // Final client-side guard: stable source+title fingerprints prevent a
+      // previously displayed essay returning if a feed changes its URL or ID.
+      const excludedKeys = new Set(seenIds);
+      const freshOnly = rawEssays.filter((essay: VarcEssay) => {
+        const stableKey = essayFingerprint(essay);
+        const id = String(essay?.id || "");
+        if (excludedKeys.has(stableKey) || (id && excludedKeys.has(id))) return false;
+        excludedKeys.add(stableKey);
+        if (id) excludedKeys.add(id);
+        return true;
+      });
       if (Number(data?.shortfall) > 0) {
         const rejected = Array.isArray(data?.diagnostics)
           ? data.diagnostics.filter((item: { status?: string }) => item.status === "rejected").slice(0, 4)
@@ -370,7 +381,7 @@ export default function VarcStudio() {
       // Client-side integrity gate: exactly 800–1,000 real whitespace-separated words,
       // and never more than one essay from the same publication.
       const sourceSet = new Set<string>();
-      const essays = rawEssays.filter((essay: VarcEssay) => {
+      const essays = freshOnly.filter((essay: VarcEssay) => {
         const text = String(essay?.excerpt || "");
         const words = text.trim().split(/\s+/).filter(Boolean).length;
         const source = String(essay?.source || "").trim().toLowerCase();
