@@ -72,23 +72,24 @@ function stripLeadingBoilerplate(text: string): string {
     .split(/\n\n+/)
     .map((paragraph) => paragraph.trim())
     .filter(Boolean);
-  while (paragraphs.length > 0 && PROMO_PARA_RE.test(paragraphs[0])) {
-    paragraphs.shift();
-  }
 
-  // Publisher pages sometimes place contributor biographies before the essay.
-  // Remove consecutive biography blocks so the RC begins with the argument.
-  const authorBioLead = /^(?:is|was) (?:the director|a director|professor|a professor|an associate professor|a researcher|a senior researcher|a lecturer|a fellow|the founder|a co-founder)\b|^his latest book is\b|^her latest book is\b/i;
-  let bioBlocksRemoved = 0;
-  while (paragraphs.length > 0 && bioBlocksRemoved < 3 && authorBioLead.test(paragraphs[0])) {
-    paragraphs.shift();
-    bioBlocksRemoved++;
-  }
-  return paragraphs
+  const imageCaption = /^(?:photo|image|photograph|illustration|figure|portrait|pictured|\w[\w’' -]{0,90},\s*(?:from|courtesy|via|\d{4}|photograph|photo)|courtesy of\b|credit:|\w[\w’' -]{0,80}\s*\(\d{4}\),\s*(?:recreated|photographed|courtesy))/i;
+  const authorBio = /^(?:is|was) (?:a|an|the) (?:historian|professor|writer|author|journalist|researcher|director|lecturer|fellow|editor|publisher|scientist|artist|curator)\b|^(?:his|her) books include\b|^(?:he|she) is (?:a|an|the)\b|^\w[\w .'-]{2,60} is (?:a|an|the) (?:professor|historian|writer|author|researcher|journalist)\b/i;
+  const editorialInsert = /^(?:in these essays,|in this series,|our columnists|subscribe to|sign up for|read more:|more to explore|related articles|share this article|this article is part of|the views expressed here)/i;
+  const clean = paragraphs.filter((paragraph) =>
+    !PROMO_PARA_RE.test(paragraph) &&
+    !imageCaption.test(paragraph) &&
+    !authorBio.test(paragraph) &&
+    !editorialInsert.test(paragraph)
+  );
+
+  // Strip common site furniture even when it appears between article paragraphs.
+  return clean
     .join("\n\n")
     .replace(/^An editorially independent publication supported by the Simons Foundation\.\s*/i, "")
     .replace(/^Create a reading list by clicking the Read Later icon[^.]*\.\s*/i, "")
     .replace(/^Click to tell Google to prioritize [^.]+?\.\s*/i, "")
+    .replace(/\bI[n]?\s+n\s+philosophy\b/gi, "In philosophy")
     .trim();
 }
 function cleanEssayWords(input: string): string {
