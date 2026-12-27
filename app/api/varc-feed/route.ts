@@ -174,6 +174,7 @@ function parseFeedItems(xml: string, sourceName: string, category: string): Feed
       excerpt,
       wordCount,
       publishedAt: stripHtml(dateMatch?.[2] || new Date().toISOString()),
+      fetchedAt: new Date().toISOString(),
     });
   }
   return items;
@@ -202,7 +203,7 @@ export async function POST(req: Request) {
   try {
     const body = await req.json().catch(() => ({}));
     const seenIds = new Set<string>(Array.isArray(body?.seenIds) ? body.seenIds.map(String) : []);
-    const count = Math.min(12, Math.max(1, Number(body?.count) || 6));
+    const count = Math.min(8, Math.max(6, Number(body?.count) || 6));
 
     const results = await Promise.all(
       VARC_SOURCES_20.filter((s) => !s.paywalled).map((src) =>

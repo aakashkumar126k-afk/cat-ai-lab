@@ -182,6 +182,19 @@ function formatEssayParagraphs(raw: string): string[] {
   return paras;
 }
 
+
+const CYCLE_48H_MS = 48 * 60 * 60 * 1000;
+const SEEN_LEDGER_KEY = "cat_ai_lab_seen_essays_v1";
+const CYCLE_DEADLINE_KEY = "cat_ai_lab_48h_deadline_v1";
+
+function formatHms(ms: number): string {
+  const safe = Math.max(0, Math.floor(ms / 1000));
+  const h = String(Math.floor(safe / 3600)).padStart(2, "0");
+  const m = String(Math.floor((safe % 3600) / 60)).padStart(2, "0");
+  const sec = String(safe % 60).padStart(2, "0");
+  return `${h}:${m}:${sec}`;
+}
+
 export default function VarcStudio() {
   const [subTab, setSubTab] = useState<"queue" | "bookmarks" | "archive">("queue");
   const [categoryFilter, setCategoryFilter] = useState<string>("All");
@@ -260,8 +273,10 @@ export default function VarcStudio() {
 
   async function loadVault(forceRefresh = false) {
     const fresh = await fetchFresh48hBatch(Boolean(arguments[0]));
-    if (fresh && fresh.length > 0) {
-      setQueue(fresh);
+    const liveOnly = fresh.filter((e: any) => e?.source && e.source !== "CAT Editorial Reader");
+    const chosen = liveOnly.length >= 4 ? liveOnly : fresh;
+    if (chosen && chosen.length > 0) {
+      setQueue(chosen);
       setLoadingVault(false);
       setRefreshingQueue(false);
       return;
