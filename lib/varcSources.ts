@@ -7,8 +7,8 @@
 
 export const VARC_SOURCES_20: VarcSourceConfig[] = [
   { id: "aeon", name: "Aeon", feeds: ["https://aeon.co/feed.rss"] },
-  { id: "psyche", name: "Psyche", feeds: ["https://psyche.co/feed.xml"] },
-  { id: "mit-press", name: "The MIT Press Reader", feeds: ["https://thereader.mit.edu/feed/"] },
+  { id: "psyche", name: "Psyche", feeds: ["https://psyche.co/feed.rss"] },
+  { id: "mit-press", name: "The MIT Press Reader", feeds: ["https://thereader.mitpress.mit.edu/feed/"] },
   { id: "conversation", name: "The Conversation", feeds: ["https://theconversation.com/articles.atom"] },
   { id: "sciam", name: "Scientific American", feeds: ["http://rss.sciam.com/ScientificAmerican-Global"] },
   { id: "economist", name: "The Economist", feeds: ["https://www.economist.com/finance-and-economics/rss.xml"], paywalled: true },
@@ -22,7 +22,7 @@ export const VARC_SOURCES_20: VarcSourceConfig[] = [
   { id: "nautilus", name: "Nautilus", feeds: ["https://nautil.us/feed/"] },
   { id: "quanta", name: "Quanta Magazine", feeds: ["https://api.quantamagazine.org/feed/"] },
   { id: "nyt", name: "The New York Times", feeds: ["https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml"], paywalled: true },
-  { id: "bbc-future", name: "BBC Future", feeds: ["https://feeds.bbci.co.uk/future/rss.xml"] },
+  { id: "bbc-future", name: "BBC Future", feeds: ["https://www.bbc.com/future/feed.rss"] },
   { id: "marginalian", name: "The Marginalian", feeds: ["https://www.themarginalian.org/feed/"] },
   { id: "psypost", name: "PsyPost", feeds: ["https://www.psypost.org/feed/"] },
   { id: "hbr", name: "Harvard Business Review", feeds: ["https://feeds.hbr.org/harvardbusiness"] },
