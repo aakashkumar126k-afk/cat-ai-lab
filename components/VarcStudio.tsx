@@ -289,6 +289,19 @@ export default function VarcStudio() {
         seenIds = [];
       }
 
+      // A manual refresh must exclude the current unread queue as well as
+      // completed reads; otherwise the API can return the exact same six
+      // essays and make Refresh appear to do nothing.
+      if (forceNew) {
+        seenIds = Array.from(new Set([
+          ...seenIds,
+          ...queue.flatMap((item) => [
+            String(item.id || ""),
+            essayFingerprint(item),
+          ]).filter(Boolean),
+        ]));
+      }
+
       const ctrl = new AbortController();
       const tid = setTimeout(() => ctrl.abort(), 25000);
       let res: Response;
@@ -310,7 +323,7 @@ export default function VarcStudio() {
       const rawEssays = Array.isArray(data?.essays) ? data.essays : [];
       if (Number(data?.shortfall) > 0) {
         const rejected = Array.isArray(data?.diagnostics)
-          ? data.diagnostics.filter((item: { status?: string }) => item.status === "rejected").slice(0, 3)
+          ? data.diagnostics.filter((item: { status?: string }) => item.status === "rejected").slice(0, 4)
           : [];
         const reasons = rejected
           .map((item: { source?: string; detail?: string }) => `${item.source || "Source"}: ${item.detail || "not eligible"}`)
@@ -318,6 +331,8 @@ export default function VarcStudio() {
         setRefreshError(
           `Only ${rawEssays.length} of 6 eligible essays were found. ${reasons ? `Rejections: ${reasons}` : "More distinct-source articles are needed."}`
         );
+      } else if (forceNew) {
+        setRefreshError(`Refresh complete: ${rawEssays.length} eligible essays found from distinct publications.`);
       }
 
       // Client-side integrity gate: exactly 800–1,000 real whitespace-separated words,
