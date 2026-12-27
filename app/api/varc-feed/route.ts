@@ -94,29 +94,23 @@ function clipToWordRange(text: string, minWords = 800, maxWords = 1000): string 
   const paras = cleanedAll
     .split(/\n\n+/)
     .map((p) => p.trim())
-    .filter((p) => p.length >= 50 && !PROMO_PARA_RE.test(p));
+    .filter((p) => p.length >= 40 && !PROMO_PARA_RE.test(p));
 
   const joined = paras.join("\n\n");
   const words = joined.split(/\s+/).filter(Boolean);
   if (words.length < minWords) return null;
 
-  if (words.length <= maxWords) return joined;
+  const targetSlice = words.slice(0, maxWords).join(" ");
+  const matches = Array.from(targetSlice.matchAll(/[.!?]["”']?(?=\s|$)/g));
+  const lastSentence = matches.length > 0 ? matches[matches.length - 1] : null;
 
-  const sliced = words.slice(0, maxWords).join(" ");
-  const matches = Array.from(sliced.matchAll(/[.!?]["”']?(?=\s|$)/g));
-  const lastMatch = matches.length > 0 ? matches[matches.length - 1] : null;
-
-  let candidate = sliced;
-  if (lastMatch && typeof lastMatch.index === "number" && lastMatch.index > 500) {
-    candidate = sliced.slice(0, lastMatch.index + lastMatch[0].length).trim();
-  } else {
-    candidate = sliced.replace(/\s+\S*$/, "").trim();
-    const endPunct = Math.max(candidate.lastIndexOf("."), candidate.lastIndexOf("!"), candidate.lastIndexOf("?"));
-    if (endPunct > 500) candidate = candidate.slice(0, endPunct + 1).trim();
+  let finalText = targetSlice;
+  if (lastSentence && typeof lastSentence.index === "number" && lastSentence.index > 300) {
+    finalText = targetSlice.slice(0, lastSentence.index + lastSentence[0].length).trim();
   }
 
-  const finalWords = candidate.split(/\s+/).filter(Boolean).length;
-  return finalWords >= minWords && finalWords <= maxWords ? candidate : null;
+  const finalWords = finalText.split(/\s+/).filter(Boolean).length;
+  return finalWords >= minWords && finalWords <= maxWords ? finalText : null;
 }
 
 async function fetchFullArticleText(url: string): Promise<string> {
@@ -215,20 +209,50 @@ export async function POST(req: Request) {
     const candidates = pickMixedUnseenEssays(results.flat(), seenIds, count * 4);
 
     const enriched: FeedEssay[] = [];
+    const usedSources = new Set<string>();
+
+    // Pass 1: strictly 1 essay per unique source for maximum diversity
     for (const item of candidates) {
       if (enriched.length >= count) break;
+      const srcKey = item.source.trim().toLowerCase();
+      if (usedSources.has(srcKey)) continue;
+
       const fullText = await fetchFullArticleText(item.url);
       const rawText = fullText.length > item.excerpt.length ? fullText : item.excerpt;
       const clipped = clipToWordRange(rawText, 800, 1000);
       if (!clipped) continue;
 
       const actualWords = clipped.trim().split(/\s+/).filter(Boolean).length;
+      usedSources.add(srcKey);
       enriched.push({
         ...item,
         excerpt: clipped,
         content: clipped,
         wordCount: actualWords,
       });
+    }
+
+    // Pass 2: only if fewer than count unique sources had 800-1000w full text, fill remaining slots
+    if (enriched.length < count) {
+      const usedIds = new Set(enriched.map((e) => e.id));
+      for (const item of candidates) {
+        if (enriched.length >= count) break;
+        if (usedIds.has(item.id)) continue;
+
+        const fullText = await fetchFullArticleText(item.url);
+        const rawText = fullText.length > item.excerpt.length ? fullText : item.excerpt;
+        const clipped = clipToWordRange(rawText, 800, 1000);
+        if (!clipped) continue;
+
+        const actualWords = clipped.trim().split(/\s+/).filter(Boolean).length;
+        usedIds.add(item.id);
+        enriched.push({
+          ...item,
+          excerpt: clipped,
+          content: clipped,
+          wordCount: actualWords,
+        });
+      }
     }
 
     return NextResponse.json({
