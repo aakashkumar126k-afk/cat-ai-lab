@@ -835,14 +835,6 @@ export default function VarcStudio() {
       : subTab === "bookmarks"
         ? bookmarks
         : getArchiveRecords();
-        try {
-          const raw = localStorage.getItem("cat_ai_lab_varc_history_v1");
-          const parsed = raw ? JSON.parse(raw) : [];
-          return Array.isArray(parsed) ? parsed : [];
-        } catch {
-          return [];
-        }
-      })());
 
   const filteredList = displayedList.filter((e) => {
     if (subTab === "archive") {
