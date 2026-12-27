@@ -1846,9 +1846,9 @@ export default function Home() {
       </div>
 
       {activeLab === "home" ? (
-        <div className="min-h-[calc(100vh-64px)]">
-          <div className="mx-auto max-w-7xl px-4 py-7 sm:px-6 lg:px-8">
-            <section className="relative overflow-hidden rounded-[28px] border border-violet-100 bg-gradient-to-r from-[#f2efff] via-[#faf9ff] to-[#f5f7fc] px-6 py-8 shadow-sm sm:px-9 sm:py-10">
+        <div className="catlab-home min-h-[calc(100vh-64px)]">
+          <div className="catlab-home-inner mx-auto max-w-7xl px-4 py-7 sm:px-6 lg:px-8">
+            <section className="catlab-home-hero relative overflow-hidden rounded-[28px] border border-violet-100 bg-gradient-to-r from-[#f2efff] via-[#faf9ff] to-[#f5f7fc] px-6 py-8 shadow-sm sm:px-9 sm:py-10">
               <div className="pointer-events-none absolute -right-8 -top-12 h-64 w-64 rounded-full bg-violet-200/35 blur-3xl" />
               <div className="relative max-w-3xl">
                 <p className="text-xs font-extrabold uppercase tracking-[.2em] text-violet-700">Welcome to CAT AI LAB</p>
@@ -1877,23 +1877,23 @@ export default function Home() {
               <span className="rounded-full border border-violet-100 bg-violet-50 px-3 py-1.5 text-xs font-bold text-violet-800">One place. Every CAT section.</span>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              <button type="button" onClick={() => setActiveLab("varc")} className="group relative min-h-44 overflow-hidden rounded-2xl border border-violet-200 bg-gradient-to-br from-[#f0eaff] to-white p-6 text-left shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+            <div className="catlab-module-grid grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              <button type="button" onClick={() => setActiveLab("varc")} className="catlab-module-card catlab-module-varc group relative min-h-44 overflow-hidden rounded-2xl border border-violet-200 bg-gradient-to-br from-[#f0eaff] to-white p-6 text-left shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
                 <div className="flex items-start justify-between"><span className="grid h-12 w-12 place-items-center rounded-2xl bg-violet-200/70 text-2xl text-violet-900">▤</span><span className="text-2xl text-violet-800 transition group-hover:translate-x-1">→</span></div>
                 <h3 className="mt-5 text-lg font-extrabold text-slate-950">VARC Studio</h3><p className="mt-1 max-w-xs text-sm leading-6 text-slate-600">Long-form essays, RC practice and reading comprehension.</p>
                 <span className="absolute -bottom-5 right-8 font-serif text-7xl text-violet-200/70">Aa</span>
               </button>
-              <button type="button" onClick={() => setActiveLab("quant")} className="group relative min-h-44 overflow-hidden rounded-2xl border border-blue-200 bg-gradient-to-br from-[#edf4ff] to-white p-6 text-left shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+              <button type="button" onClick={() => setActiveLab("quant")} className="catlab-module-card catlab-module-quant group relative min-h-44 overflow-hidden rounded-2xl border border-blue-200 bg-gradient-to-br from-[#edf4ff] to-white p-6 text-left shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
                 <div className="flex items-start justify-between"><span className="grid h-12 w-12 place-items-center rounded-2xl bg-blue-100 text-2xl text-blue-900">∑</span><span className="text-2xl text-blue-800 transition group-hover:translate-x-1">→</span></div>
                 <h3 className="mt-5 text-lg font-extrabold text-slate-950">Quant Lab (QA)</h3><p className="mt-1 max-w-xs text-sm leading-6 text-slate-600">Topic-wise practice, concept vault and question sets.</p>
                 <span className="absolute -bottom-7 right-8 font-serif text-7xl text-blue-200/70">∫</span>
               </button>
-              <button type="button" onClick={() => setActiveLab("book-vault")} className="group relative min-h-44 overflow-hidden rounded-2xl border border-amber-200 bg-gradient-to-br from-[#fff5e8] to-white p-6 text-left shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+              <button type="button" onClick={() => setActiveLab("book-vault")} className="catlab-module-card catlab-module-vault group relative min-h-44 overflow-hidden rounded-2xl border border-amber-200 bg-gradient-to-br from-[#fff5e8] to-white p-6 text-left shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
                 <div className="flex items-start justify-between"><span className="grid h-12 w-12 place-items-center rounded-2xl bg-amber-100 text-2xl text-amber-900">▱</span><span className="text-2xl text-amber-800 transition group-hover:translate-x-1">→</span></div>
                 <h3 className="mt-5 text-lg font-extrabold text-slate-950">Book Vault (QA + LRDI)</h3><p className="mt-1 max-w-xs text-sm leading-6 text-slate-600">Curated questions from top mocks and books.</p>
                 <span className="absolute -bottom-6 right-6 font-serif text-7xl text-amber-200/70">▤</span>
               </button>
-              <button type="button" onClick={() => setActiveLab("physical-mock")} className="group min-h-36 rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-1 hover:border-violet-200 hover:shadow-lg">
+              <button type="button" onClick={() => setActiveLab("physical-mock")} className="catlab-module-card group min-h-36 rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-1 hover:border-violet-200 hover:shadow-lg">
                 <div className="flex items-center justify-between"><span className="grid h-11 w-11 place-items-center rounded-xl bg-slate-100 text-xl text-slate-800">▣</span><span className="text-xl text-slate-500 transition group-hover:translate-x-1">→</span></div><h3 className="mt-4 font-bold text-slate-950">Physical Mock</h3><p className="mt-1 text-sm leading-6 text-slate-600">Full-length and sectional mocks with analysis.</p>
               </button>
               <button type="button" onClick={() => { setActiveLab("quant"); setActiveNav("mistakes"); }} className="group min-h-36 rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-1 hover:border-violet-200 hover:shadow-lg">
