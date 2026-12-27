@@ -199,6 +199,29 @@ async function fetchFullArticleText(url: string): Promise<string> {
     clearTimeout(timer);
   }
 }
+function isStudyNewsBrief(title: string, articleText: string): boolean {
+  const titleSignalsFinding =
+    /\b(linked to|associated with|correlates? with|tied to|predicts? .+|increases? risk|reduces? risk)\b/i.test(title);
+  if (!titleSignalsFinding) return false;
+
+  const opening = articleText.slice(0, 2600).toLowerCase();
+  const researchReportingSignals = [
+    /\baccording to (?:a|the) (?:new )?(?:study|research)\b/i,
+    /\bnew research (?:shows|suggests|finds)\b/i,
+    /\bresearch published in\b/i,
+    /\ba recent study\b/i,
+    /\bin a study published\b/i,
+    /\bthe study (?:involved|examined|included|found)\b/i,
+    /\bresearchers (?:found|reported|analysed|analyzed)\b/i,
+    /\bparticipants were asked\b/i,
+    /\brespondents were asked\b/i,
+    /\bsurveyed \d+\b/i,
+    /\bdata from \d+\b/i,
+    /\bsample of \d+\b/i,
+  ];
+  return researchReportingSignals.some((pattern) => pattern.test(opening));
+}
+
 function scoreCatRelevance(title: string, excerpt: string): number {
   const titleText = title.toLowerCase();
   const text = (title + " " + excerpt).toLowerCase();
@@ -492,6 +515,9 @@ export async function POST(req: Request) {
       const checked = await Promise.all(batch.map(async (item) => {
         const fullText = await fetchFullArticleText(item.url);
         const rawText = fullText.length > item.excerpt.length ? fullText : item.excerpt;
+        if (isStudyNewsBrief(item.title, rawText)) {
+          return { item, passage: null as string | null, reason: "Study-news report format is not suitable for CAT RC argument practice" };
+        }
         const relevanceScore = scoreCatRelevance(item.title, rawText);
         if (relevanceScore < 0) {
           return { item, passage: null as string | null, reason: "Low CAT-RC relevance after full-article review (score " + relevanceScore + ")" };
