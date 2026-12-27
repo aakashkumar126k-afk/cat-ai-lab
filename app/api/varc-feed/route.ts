@@ -174,7 +174,8 @@ async function fetchFullArticleText(url: string): Promise<string> {
         .replace(/<style[\s\S]*?<\/style>/gi, " ")
         .replace(/<nav\b[\s\S]*?<\/nav>/gi, " ")
         .replace(/<footer\b[\s\S]*?<\/footer>/gi, " ")
-        .replace(/<aside\b[\s\S]*?<\/aside>/gi, " ");
+        .replace(/<aside\b[\s\S]*?<\/aside>/gi, " ")
+        .replace(/<form\b[\s\S]*?<\/form>/gi, " ");
     };
 
     const extractParagraphs = (markup: string) =>
