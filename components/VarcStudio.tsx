@@ -357,10 +357,12 @@ export default function VarcStudio() {
       // previously displayed essay returning if a feed changes its URL or ID.
       const excludedKeys = new Set(seenIds);
       const freshOnly = rawEssays.filter((essay: VarcEssay) => {
-        const stableKey = essayFingerprint(essay);\n        const legacyKey = legacyEssayFingerprint(essay);
+        const stableKey = essayFingerprint(essay);
+        const legacyKey = legacyEssayFingerprint(essay);
         const id = String(essay?.id || "");
         if (excludedKeys.has(stableKey) || excludedKeys.has(legacyKey) || (id && excludedKeys.has(id))) return false;
         excludedKeys.add(stableKey);
+        excludedKeys.add(legacyKey);
         if (id) excludedKeys.add(id);
         return true;
       });
