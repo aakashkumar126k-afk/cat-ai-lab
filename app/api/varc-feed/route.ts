@@ -13,7 +13,7 @@ interface FeedEssay {
   excerpt: string;
   content?: string;
   wordCount: number;
-  publishedAt: string;
+  publishedAt?: string;
   fetchedAt?: string;
 }
 
@@ -397,7 +397,7 @@ function parseFeedItems(xml: string, sourceName: string): FeedEssay[] {
       url,
       excerpt,
       wordCount,
-      publishedAt: stripHtml(dateMatch?.[2] || new Date().toISOString()),
+      publishedAt: dateMatch?.[2] ? stripHtml(dateMatch[2]) : undefined,
       fetchedAt: new Date().toISOString(),
     });
   }
@@ -675,7 +675,7 @@ async function discoverSitemapCandidates(source: { name: string; feeds: string[]
       url,
       excerpt,
       wordCount: excerpt.split(/\s+/).filter(Boolean).length,
-      publishedAt: meta("article:published_time") || new Date().toISOString(),
+      publishedAt: meta("article:published_time") || undefined,
       fetchedAt: new Date().toISOString(),
     };
   }));
