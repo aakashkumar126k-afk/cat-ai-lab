@@ -169,10 +169,11 @@ export async function POST(req: Request) {
       const clipped = clipToWordRange(rawText, 800, 1000);
       if (!clipped) continue;
 
-      const actualWords = clipped.split(/\s+/).filter(Boolean).length;
+      const actualWords = clipped.trim().split(/\s+/).filter(Boolean).length;
       enriched.push({
         ...item,
         excerpt: clipped,
+        content: clipped,
         wordCount: actualWords,
       });
     }
