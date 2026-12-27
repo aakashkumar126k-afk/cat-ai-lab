@@ -22,12 +22,21 @@ const PROMO_PARA_RE =
 
 function decodeEntities(text: string): string {
   return text
-    .replace(/\u00e2\u20ac\u2122|\u00e2\u20ac\u02dc|\u00e2s/g, "'")
-    .replace(/\u00e2\u20ac\u0153|\u00e2\u20ac\u009d|\u00e2\u20ac/g, '"')
-    .replace(/\u00e2\u20ac\u201d/g, "—")
+    // Repair common UTF-8 text that was incorrectly decoded as Windows-1252.
+    .replace(/â€™/g, "’")
+    .replace(/â€˜/g, "‘")
+    .replace(/â€œ/g, "“")
+    .replace(/â€�/g, "”")
+    .replace(/â€“/g, "–")
+    .replace(/â€”/g, "—")
+    .replace(/Ã©/g, "é")
+    .replace(/Ã¨/g, "è")
+    .replace(/Ã /g, "à")
+    .replace(/Ã¶/g, "ö")
+    .replace(/Ã¼/g, "ü")
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCharCode(parseInt(hex, 16) || 32))
-    .replace(/&#(\d+);/g, (_, dec) => String.fromCharCode(Number(dec) || 32))
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCodePoint(parseInt(hex, 16) || 32))
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(Number(dec) || 32))
     .replace(/&rsquo;|&lsquo;/g, "'")
     .replace(/&rdquo;|&ldquo;/g, '"')
     .replace(/&mdash;/g, "—")
@@ -39,7 +48,6 @@ function decodeEntities(text: string): string {
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">");
 }
-
 function stripHtml(html: string): string {
   return decodeEntities(
     html
@@ -213,45 +221,77 @@ function condenseToCatPassage(rawText: string, minWords = 800, maxWords = 1000):
   const sentences = pool.flatMap(splitSentences);
   if (sentences.length === 0) return null;
 
-  // Sample across beginning, middle, and end so the core thesis and conclusion stay intact
-  const selected: string[] = [];
-  let wordTotal = 0;
+  const countWords = (value: string) => value.split(/\s+/).filter(Boolean).length;
+  const sourceText = sentences.join(" ");
+  const sourceWords = countWords(sourceText);
 
-  for (const s of sentences) {
-    const wc = s.split(/\s+/).filter(Boolean).length;
-    if (wordTotal + wc > maxWords) break;
-    selected.push(s);
-    wordTotal += wc;
-  }
+  // Preserve a complete source passage when it already meets the CAT practice range.
+  if (sourceWords >= minWords && sourceWords <= maxWords) return sourceText;
+  if (sourceWords < minWords) return null;
 
-  if (wordTotal < minWords) {
-    const allWords = cleaned.split(/\s+/).filter(Boolean);
-    if (allWords.length < minWords) return null;
-    const slice = allWords.slice(0, maxWords).join(" ");
-    const endIdx = Math.max(slice.lastIndexOf("."), slice.lastIndexOf("!"), slice.lastIndexOf("?"));
-    return endIdx > 400 ? slice.slice(0, endIdx + 1).trim() : slice.trim();
-  }
+  // Stratified selection retains the opening, central argument and conclusion.
+  const targetWords = Math.min(maxWords, Math.max(minWords, 900));
+  const cuts = [0, Math.ceil(sentences.length / 3), Math.ceil((sentences.length * 2) / 3), sentences.length];
+  const budgets = [0.44, 0.31, 0.25].map((share) => Math.floor(targetWords * share));
+  const chosen = new Map<number, string>();
+  const chosenIndexes = new Set<number>();
 
-  // Group into clean ~140-170 word CAT RC paragraphs
-  const paragraphs: string[] = [];
-  let buf: string[] = [];
-  let bufWords = 0;
-
-  for (const s of selected) {
-    const wc = s.split(/\s+/).filter(Boolean).length;
-    buf.push(s);
-    bufWords += wc;
-    if (bufWords >= 145) {
-      paragraphs.push(buf.join(" "));
-      buf = [];
-      bufWords = 0;
+  for (let section = 0; section < 3; section++) {
+    let used = 0;
+    for (let i = cuts[section]; i < cuts[section + 1]; i++) {
+      const sentence = sentences[i];
+      const wc = countWords(sentence);
+      if (used > 0 && used + wc > budgets[section]) break;
+      if (countWords(Array.from(chosen.values()).join(" ")) + wc > maxWords) break;
+      chosen.set(i, sentence);
+      chosenIndexes.add(i);
+      used += wc;
     }
   }
-  if (buf.length > 0) paragraphs.push(buf.join(" "));
 
-  return paragraphs.join("\n\n");
+  // Top up to the minimum using omitted sentences, prioritizing middle and ending.
+  let currentWords = countWords(Array.from(chosen.values()).join(" "));
+  const fillOrder = [
+    ...Array.from({ length: sentences.length }, (_, i) => i).filter((i) => i >= cuts[1] && i < cuts[2]),
+    ...Array.from({ length: sentences.length }, (_, i) => i).filter((i) => i >= cuts[2]),
+    ...Array.from({ length: sentences.length }, (_, i) => i).filter((i) => i < cuts[1]),
+  ];
+  for (const i of fillOrder) {
+    if (currentWords >= minWords) break;
+    if (chosenIndexes.has(i)) continue;
+    const wc = countWords(sentences[i]);
+    if (currentWords + wc > maxWords) continue;
+    chosen.set(i, sentences[i]);
+    chosenIndexes.add(i);
+    currentWords += wc;
+  }
+
+  if (currentWords < minWords) return null;
+
+  const ordered = Array.from(chosen.entries())
+    .sort((a, b) => a[0] - b[0])
+    .map(([, sentence]) => sentence);
+  const paragraphs: string[] = [];
+  let buffer: string[] = [];
+  let bufferWords = 0;
+
+  for (const sentence of ordered) {
+    buffer.push(sentence);
+    bufferWords += countWords(sentence);
+    if (bufferWords >= 145) {
+      paragraphs.push(buffer.join(" "));
+      buffer = [];
+      bufferWords = 0;
+    }
+  }
+  if (buffer.length) paragraphs.push(buffer.join(" "));
+
+  const result = paragraphs.join("\n\n").trim();
+  const finalWords = countWords(result);
+  if (finalWords < minWords || finalWords > maxWords) return null;
+  if (!/[.!?][”’"']?$/.test(result)) return null;
+  return result;
 }
-
 export async function POST(req: Request) {
   try {
     const body = await req.json().catch(() => ({}));
@@ -313,7 +353,8 @@ export async function POST(req: Request) {
       const usedIds = new Set(enriched.map((e) => e.id));
       for (const item of candidates) {
         if (enriched.length >= count) break;
-        if (usedIds.has(item.id)) continue;
+        const srcKey = item.source.trim().toLowerCase();
+        if (usedIds.has(item.id) || usedSources.has(srcKey)) continue;
 
         const fullText = await fetchFullArticleText(item.url);
         const rawText = fullText.length > item.excerpt.length ? fullText : item.excerpt;
@@ -322,6 +363,7 @@ export async function POST(req: Request) {
 
         const actualWords = clipped.trim().split(/\s+/).filter(Boolean).length;
         usedIds.add(item.id);
+        usedSources.add(srcKey);
         enriched.push({
           ...item,
           excerpt: clipped,
@@ -330,7 +372,6 @@ export async function POST(req: Request) {
         });
       }
     }
-
     return NextResponse.json({
       essays: enriched,
       sourcesUsed: enriched.map((s) => s.source),
