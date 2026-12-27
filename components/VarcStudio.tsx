@@ -2,7 +2,8 @@
 
 function renderHighlightedParagraph(text: string, isArchive: boolean) {
   if (!isArchive || !text) return text;
-  const sentences = text.match(/[^.!?]+[.!?]+["']?|[^.!?]+$/g) || [text];
+  const safeText = text.length > 6000 ? text.slice(0, 6000) : text;
+  const sentences = (safeText.match(/[^.!?]+[.!?]+["']?|[^.!?]+$/g) || [safeText]).slice(0, 25);
   const keyPattern = /\b(however|nevertheless|therefore|ultimately|critique|thesis|argument|central|evidence|assumption|counterargument|whereas|paradox|consequently|crucial|reveals|suggests|demands|must|only by)\b/i;
 
   return sentences.map((sentence, idx) => {
