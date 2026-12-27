@@ -97,6 +97,54 @@ function cleanReaderParagraphs(raw: string): string[] {
   return (paras.length > 0 ? paras : [decoded.trim()].filter(Boolean)).slice(0, 35);
 }
 
+
+function renderArchiveBreakdown(essay: VarcEssay) {
+  const raw = (essay && typeof essay.analysis === "object" ? essay.analysis : {}) as Partial<VarcAnalysis>;
+  const a = {
+    shortSummary: String(raw.shortSummary || `Editorial CAT RC passage from ${essay?.source || "the vault"} focusing on ${essay?.title || "the core argument"}.`),
+    mainContext: String(raw.mainContext || essay?.category || "General CAT VARC"),
+    authorPov: String(raw.authorPov || "Analytical perspective; track qualifying verbs, concessions, and scope limits."),
+    centralIdea: String(raw.centralIdea || essay?.title || "Core thesis under examination."),
+    criticism: String(raw.criticism || "Check for unstated assumptions, sample constraints, or alternative causal mechanisms."),
+    tone: String(raw.tone || "Analytical & Editorial"),
+  };
+
+  return (
+    <div className="lg:col-span-12 rounded-2xl border border-[#dfd7c8] bg-[#f3efe6] p-5 text-sm text-[#292524] shadow-sm">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#dfd7c8] pb-2.5">
+        <span className="text-xs font-bold uppercase tracking-widest text-[#78350f]">
+          CAT Editorial Breakdown
+        </span>
+        <span className="rounded-full border border-[#e7e0d3] bg-[#faf8f4] px-3 py-0.5 text-xs font-medium text-[#57534e]">
+          Tone: {a.tone}
+        </span>
+      </div>
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className="rounded-xl border border-[#e7e0d3] bg-[#faf8f4] p-3.5">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-[#92400e]">Short Summary</div>
+          <p className="mt-1 leading-relaxed">{a.shortSummary}</p>
+        </div>
+        <div className="rounded-xl border border-[#e7e0d3] bg-[#faf8f4] p-3.5">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-[#92400e]">Central Idea</div>
+          <p className="mt-1 leading-relaxed">{a.centralIdea}</p>
+        </div>
+        <div className="rounded-xl border border-[#e7e0d3] bg-[#faf8f4] p-3.5">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-[#92400e]">Author POV</div>
+          <p className="mt-1 leading-relaxed">{a.authorPov}</p>
+        </div>
+        <div className="rounded-xl border border-[#e7e0d3] bg-[#faf8f4] p-3.5">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-[#92400e]">Main Context</div>
+          <p className="mt-1 leading-relaxed">{a.mainContext}</p>
+        </div>
+      </div>
+      <div className="mt-3 rounded-xl border border-amber-900/15 bg-amber-50/80 p-3.5">
+        <div className="text-[11px] font-bold uppercase tracking-wider text-amber-900">Criticism & Counterpoints</div>
+        <p className="mt-1 leading-relaxed text-stone-800">{a.criticism}</p>
+      </div>
+    </div>
+  );
+}
+
 export default function VarcStudio() {
   const [subTab, setSubTab] = useState<"queue" | "bookmarks" | "archive">("queue");
   const [categoryFilter, setCategoryFilter] = useState<string>("All");
