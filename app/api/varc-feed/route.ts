@@ -123,7 +123,7 @@ function clipToWordRange(text: string, minWords = 800, maxWords = 1000): string 
 }
 
 async function fetchFullArticleText(url: string): Promise<string> {
-  if (!url || !/^https?:\\/\\//i.test(url)) return "";
+  if (!url || !/^https?:\/\//i.test(url)) return "";
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 9000);
   try {
@@ -137,20 +137,17 @@ async function fetchFullArticleText(url: string): Promise<string> {
     });
     if (!res.ok) return "";
     const html = await res.text();
-
-    // Prefer the article container where present; otherwise inspect all paragraphs.
     const articleMatch =
-      html.match(/<article\\b[^>]*>([\\s\\S]*?)<\\/article>/i) ||
-      html.match(/<main\\b[^>]*>([\\s\\S]*?)<\\/main>/i);
+      html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i) ||
+      html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i);
     const articleHtml = articleMatch?.[1] || html;
-    const paras = Array.from(articleHtml.matchAll(/<p\\b[^>]*>([\\s\\S]*?)<\\/p>/gi))
+    const paras = Array.from(articleHtml.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi))
       .map((m) => stripHtml(m[1]))
       .filter((p) => p.length >= 60 && !PROMO_PARA_RE.test(p));
 
-    // Some publishers expose the article body in JSON-LD rather than paragraph markup.
     let jsonLdText = "";
-    if (paras.join(" ").split(/\\s+/).filter(Boolean).length < 500) {
-      const scripts = Array.from(html.matchAll(/<script[^>]+type=["']application\\/ld\\+json["'][^>]*>([\\s\\S]*?)<\\/script>/gi));
+    if (paras.join(" ").split(/\s+/).filter(Boolean).length < 500) {
+      const scripts = Array.from(html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi));
       for (const script of scripts) {
         try {
           const parsed = JSON.parse(script[1]);
@@ -168,10 +165,9 @@ async function fetchFullArticleText(url: string): Promise<string> {
         } catch {}
       }
     }
-
-    const paragraphText = paras.join("\\n\\n").trim();
-    const paragraphWords = paragraphText.split(/\\s+/).filter(Boolean).length;
-    const jsonWords = jsonLdText.split(/\\s+/).filter(Boolean).length;
+    const paragraphText = paras.join("\n\n").trim();
+    const paragraphWords = paragraphText.split(/\s+/).filter(Boolean).length;
+    const jsonWords = jsonLdText.split(/\s+/).filter(Boolean).length;
     return jsonWords > paragraphWords ? jsonLdText : paragraphText;
   } catch {
     return "";
@@ -179,7 +175,6 @@ async function fetchFullArticleText(url: string): Promise<string> {
     clearTimeout(timer);
   }
 }
-
 function parseFeedItems(xml: string, sourceName: string, category: string): FeedEssay[] {
   const items: FeedEssay[] = [];
   const blocks = xml.match(/<(item|entry)\b[\s\S]*?<\/\1>/gi) || [];
@@ -377,20 +372,17 @@ export async function POST(req: Request) {
     const usedSources = new Set<string>();
     const diagnostics: Array<{ source: string; title: string; status: string; detail?: string }> = [];
 
-    // Process in small parallel batches: this gives article pages more time to load
-    // without making the server wait for every candidate serially.
     for (let offset = 0; offset < candidates.length && enriched.length < count; offset += 6) {
       const batch = candidates.slice(offset, offset + 6);
       const checked = await Promise.all(batch.map(async (item) => {
         const fullText = await fetchFullArticleText(item.url);
         const rawText = fullText.length > item.excerpt.length ? fullText : item.excerpt;
-        const sourceWords = rawText.trim().split(/\\s+/).filter(Boolean).length;
+        const sourceWords = rawText.trim().split(/\s+/).filter(Boolean).length;
         const passage = condenseToCatPassage(rawText, 800, 1000);
         if (!passage) {
-          return { item, passage: null as string | null, reason: `Only ${sourceWords} extractable source words or no complete 800–1,000-word passage` };
+          return { item, passage: null as string | null, reason: "Only " + sourceWords + " extractable source words or no complete 800–1,000-word passage" };
         }
-
-        const actualWords = passage.trim().split(/\\s+/).filter(Boolean).length;
+        const actualWords = passage.trim().split(/\s+/).filter(Boolean).length;
         const quality = verifyCatEssay({
           id: item.id,
           title: item.title,
@@ -414,7 +406,7 @@ export async function POST(req: Request) {
           diagnostics.push({ source: result.item.source, title: result.item.title, status: "rejected", detail: "Another essay from this publication is already in this batch" });
           continue;
         }
-        const actualWords = result.passage.trim().split(/\\s+/).filter(Boolean).length;
+        const actualWords = result.passage.trim().split(/\s+/).filter(Boolean).length;
         usedSources.add(srcKey);
         enriched.push({
           ...result.item,
@@ -422,7 +414,7 @@ export async function POST(req: Request) {
           content: result.passage,
           wordCount: actualWords,
         });
-        diagnostics.push({ source: result.item.source, title: result.item.title, status: "accepted", detail: `${actualWords} words` });
+        diagnostics.push({ source: result.item.source, title: result.item.title, status: "accepted", detail: actualWords + " words" });
         if (enriched.length >= count) break;
       }
     }
