@@ -19,7 +19,7 @@ const BANNED_TITLE_RE =
   /(most popular|top \d+|best of|roundup|digest|newsletter|stories of \d{4}|q&a|live updates|puzzle|quiz|riddle|crossword|brainteaser|aeon video|watch on aeon|^\s*\d+\s+(?:brain discoveries|ways|reasons|things|lessons|facts|trends|tips|ideas|inventions|breakthroughs))/i;
 
 const PROMO_PARA_RE =
-  /(enjoying this article|consider supporting|consider aiding its sustenance|one-time or loyal donation|reader patronage|partial to bitcoin|every wednesday,? i dive into|timeless oasis of sanity|uplift the heart|vivify the mind|salve spirit|support its sustenance|support this publication|become a patron|by subscribing|purchasing a subscription|sign up for|newsletter|all rights reserved|cookie policy|privacy policy|editorially independent publication|simons foundation|read later icon|prioritize .* in your search|search and ai results)/i;
+  /(enjoying this article|consider supporting|consider aiding its sustenance|one-time or loyal donation|reader patronage|partial to bitcoin|every wednesday,? i dive into|timeless oasis of sanity|uplift the heart|vivify the mind|salve spirit|support its sustenance|support this publication|become a patron|by subscribing|purchasing a subscription|sign up for|newsletter|all rights reserved|cookie policy|privacy policy|editorially independent publication|simons foundation|read later icon|prioritize .* in your search|search and ai results|the post .* appeared first on .*|read more:.*|related articles)/i;
 
 function decodeEntities(text: string): string {
   return text
