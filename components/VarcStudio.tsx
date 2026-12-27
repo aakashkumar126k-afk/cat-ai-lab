@@ -987,6 +987,20 @@ const mins = Math.floor(readSeconds / 60);
             <h1 className="mt-1.5 text-2xl font-extrabold leading-snug text-slate-900">
               {activeEssay.title}
             </h1>
+              <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-500">
+                <span>Source: <strong className="text-slate-700">{activeEssay.source || "CAT Editorial Reader"}</strong></span>
+                {activeEssay.category ? <span>• {activeEssay.category}</span> : null}
+                {activeEssay.url ? (
+                  <a
+                    href={activeEssay.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-indigo-600 underline hover:text-indigo-800"
+                  >
+                    Open Original Source ↗
+                  </a>
+                ) : null}
+              </div>
 
             <div className="mt-6 space-y-5 font-serif text-[17px] leading-8 text-slate-800 selection:bg-amber-200 selection:text-slate-900">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 text-xs text-slate-500">
