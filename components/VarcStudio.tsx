@@ -558,7 +558,7 @@ export default function VarcStudio() {
             </h3>
             <div className="space-y-4 font-serif text-[15.5px] leading-7 text-slate-800">
               {currentPassage.text.split(/\n+/).map((para, idx) => (
-                <p key={idx}>{renderHighlightedParagraph(para, isEssayInArchive(activeEssay?.id))}</p>
+                <p key={idx}>{renderHighlightedParagraph(para, isEssayInArchive((activeEssay as VarcEssay | null)?.id))}</p>
               ))}
             </div>
           </div>
@@ -764,7 +764,7 @@ const mins = Math.floor(readSeconds / 60);
                 </div>
               </div>
               {cleanReaderParagraphs(activeEssay.excerpt).map((para, idx) => (
-                <p key={idx}>{renderHighlightedParagraph(para, isEssayInArchive(activeEssay?.id))}</p>
+                <p key={idx}>{renderHighlightedParagraph(para, isEssayInArchive((activeEssay as VarcEssay | null)?.id))}</p>
               ))}
             </div>
           </div>
@@ -948,7 +948,7 @@ const mins = Math.floor(readSeconds / 60);
           /* Clean Focused Reader View */
           <div className="grid gap-6 lg:grid-cols-12">
 
-            {isEssayInArchive(activeEssay?.id) && (() => {
+            {isEssayInArchive((activeEssay as VarcEssay | null)?.id) && (() => {
               const essay = activeEssay as VarcEssay;
               const a = essay?.analysis ?? {
                 shortSummary: `Editorial CAT RC passage from ${essay?.source || "the vault"} focusing on ${essay?.title || "the core argument"}.`,
@@ -1082,7 +1082,7 @@ const mins = Math.floor(readSeconds / 60);
                     <span className="mr-2.5 select-none font-mono text-xs text-slate-400">
                       P{idx + 1}
                     </span>
-                    {renderHighlightedParagraph(para, isEssayInArchive(activeEssay?.id))}
+                    {renderHighlightedParagraph(para, isEssayInArchive((activeEssay as VarcEssay | null)?.id))}
                   </p>
                 ))}
               </div>
