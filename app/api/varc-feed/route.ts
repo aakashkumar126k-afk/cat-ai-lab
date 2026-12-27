@@ -12,22 +12,27 @@ interface FeedEssay {
   publishedAt: string;
 }
 
-const ROUNDUP_RE = /(most popular|top \d+|best of|roundup|digest|newsletter|stories of \d{4}|q&a|live updates|aeon video|watch on aeon)/i;
+const BANNED_TITLE_RE =
+  /(most popular|top \d+|best of|roundup|digest|newsletter|stories of \d{4}|q&a|live updates|puzzle|quiz|riddle|crossword|brainteaser|aeon video|watch on aeon)/i;
+
+const PROMO_PARA_RE =
+  /(enjoying this article|consider supporting|by subscribing|purchasing a subscription|sign up for|newsletter|all rights reserved|cookie policy|privacy policy)/i;
 
 function decodeEntities(text: string): string {
   return text
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-    .replace(/&rsquo;|&lsquo;|&#8217;|&#8216;/g, "'")
-    .replace(/&rdquo;|&ldquo;|&#8220;|&#8221;/g, '"')
-    .replace(/&mdash;|&#8212;/g, "—")
-    .replace(/&ndash;|&#8211;/g, "–")
-    .replace(/&hellip;|&#8230;/g, "…")
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCharCode(parseInt(hex, 16) || 32))
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCharCode(Number(dec) || 32))
+    .replace(/&rsquo;|&lsquo;/g, "'")
+    .replace(/&rdquo;|&ldquo;/g, '"')
+    .replace(/&mdash;/g, "—")
+    .replace(/&ndash;/g, "–")
+    .replace(/&hellip;/g, "…")
     .replace(/&amp;/g, "&")
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
     .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n) || 32));
+    .replace(/&gt;/g, ">");
 }
 
 function stripHtml(html: string): string {
@@ -43,10 +48,29 @@ function stripHtml(html: string): string {
     .trim();
 }
 
+function clipToWordRange(text: string, minWords = 800, maxWords = 1000): string | null {
+  const paras = text
+    .split(/\n\n+/)
+    .map((p) => p.trim())
+    .filter((p) => p.length >= 50 && !PROMO_PARA_RE.test(p));
+
+  const joined = paras.join("\n\n");
+  const words = joined.split(/\s+/).filter(Boolean);
+  if (words.length < minWords) return null;
+
+  if (words.length <= maxWords) return joined;
+
+  const sliced = words.slice(0, maxWords).join(" ");
+  const lastPunct = Math.max(sliced.lastIndexOf("."), sliced.lastIndexOf("!"), sliced.lastIndexOf("?"));
+  const clean = lastPunct > 400 ? sliced.slice(0, lastPunct + 1).trim() : sliced.trim();
+  const cleanWords = clean.split(/\s+/).filter(Boolean).length;
+  return cleanWords >= minWords ? clean : null;
+}
+
 async function fetchFullArticleText(url: string): Promise<string> {
   if (!url || !/^https?:\/\//i.test(url)) return "";
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 5000);
+  const timer = setTimeout(() => controller.abort(), 5500);
   try {
     const res = await fetch(url, {
       signal: controller.signal,
@@ -57,7 +81,7 @@ async function fetchFullArticleText(url: string): Promise<string> {
     const html = await res.text();
     const paras = Array.from(html.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi))
       .map((m) => stripHtml(m[1]))
-      .filter((p) => p.length >= 60 && !ROUNDUP_RE.test(p));
+      .filter((p) => p.length >= 60 && !PROMO_PARA_RE.test(p));
     return paras.join("\n\n").trim();
   } catch {
     return "";
@@ -85,7 +109,7 @@ function parseFeedItems(xml: string, sourceName: string, category: string): Feed
     const url = stripHtml(linkMatch?.[1] || "");
     const excerpt = stripHtml(descMatch?.[1] || "");
 
-    if (!title || ROUNDUP_RE.test(title) || ROUNDUP_RE.test(excerpt)) continue;
+    if (!title || BANNED_TITLE_RE.test(title) || PROMO_PARA_RE.test(excerpt)) continue;
 
     const wordCount = excerpt.split(/\s+/).filter(Boolean).length;
     const id = essayFingerprint({ title, source: sourceName, url });
@@ -135,22 +159,21 @@ export async function POST(req: Request) {
       )
     );
 
-    const candidates = pickMixedUnseenEssays(results.flat(), seenIds, count * 3);
+    const candidates = pickMixedUnseenEssays(results.flat(), seenIds, count * 4);
 
     const enriched: FeedEssay[] = [];
     for (const item of candidates) {
       if (enriched.length >= count) break;
       const fullText = await fetchFullArticleText(item.url);
-      const text = fullText.length > item.excerpt.length ? fullText : item.excerpt;
-      const words = text.split(/\s+/).filter(Boolean);
-      if (words.length < 400) continue; // skip short summaries/videos
-      const clipped = words.length > 1000 ? words.slice(0, 980).join(" ") : text;
-      const finalCount = clipped.split(/\s+/).filter(Boolean).length;
+      const rawText = fullText.length > item.excerpt.length ? fullText : item.excerpt;
+      const clipped = clipToWordRange(rawText, 800, 1000);
+      if (!clipped) continue;
 
+      const actualWords = clipped.split(/\s+/).filter(Boolean).length;
       enriched.push({
         ...item,
         excerpt: clipped,
-        wordCount: finalCount,
+        wordCount: actualWords,
       });
     }
 
@@ -161,7 +184,7 @@ export async function POST(req: Request) {
     });
   } catch (err) {
     return NextResponse.json(
-      { error: "Failed to load full-text VARC feed", details: String(err) },
+      { error: "Failed to load 800-1000 word VARC feed", details: String(err) },
       { status: 500 }
     );
   }
