@@ -521,6 +521,64 @@ function condenseToCatPassage(rawText: string, minWords = 800, maxWords = 1000):
   return best.text;
 }
 
+async function fetchSitemapText(url: string, timeoutMs = 7000): Promise<string> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(url, { signal: controller.signal, headers: { "User-Agent": "Mozilla/5.0 (compatible; CAT-AI-Lab-Discovery/1.0)", Accept: "application/xml,text/xml,text/plain,*/*" }, cache: "no-store" });
+    return response.ok ? await response.text() : "";
+  } catch { return ""; } finally { clearTimeout(timer); }
+}
+
+function sitemapLocs(xml: string): string[] {
+  return Array.from(xml.matchAll(/<loc[^>]*>([\\s\\S]*?)<\\/loc>/gi)).map((match) => decodeEntities(match[1].trim()).trim()).filter((url) => /^https?:\\/\\//i.test(url));
+}
+
+async function discoverSitemapCandidates(source: { name: string; feeds: string[] }, seenIds: Set<string>): Promise<FeedEssay[]> {
+  let origin = "";
+  try { origin = new URL(source.feeds[0]).origin; } catch { return []; }
+  const robots = await fetchSitemapText(origin + "/robots.txt", 5000);
+  const declaredMaps = Array.from(robots.matchAll(/^\\s*Sitemap:\\s*(https?:\\/\\/\\S+)/gim)).map((match) => match[1]);
+  const sitemapUrls = Array.from(new Set([...declaredMaps, origin + "/sitemap_index.xml", origin + "/sitemap.xml"])).slice(0, 4);
+  const sitemapResponses = await Promise.all(sitemapUrls.map((url) => fetchSitemapText(url)));
+  let articleUrls: string[] = [];
+  for (const xml of sitemapResponses) {
+    if (!xml) continue;
+    const locs = sitemapLocs(xml);
+    if (/<sitemapindex\\b/i.test(xml)) {
+      const start = seenIds.size % Math.max(1, locs.length);
+      const selectedMaps = Array.from({ length: Math.min(4, locs.length) }, (_, index) => locs[(start + index) % locs.length]);
+      const children = await Promise.all(selectedMaps.map((url) => fetchSitemapText(url, 6000)));
+      articleUrls.push(...children.flatMap(sitemapLocs));
+    } else articleUrls.push(...locs);
+  }
+  const excludedPath = /\\/(tag|category|author|authors|search|page|feed|wp-json|wp-content|wp-admin|about|contact|privacy|terms|subscribe|newsletter|events?|podcasts?|videos?|topics?)\\//i;
+  const cleanUrls = Array.from(new Set(articleUrls)).filter((url) => {
+    try { const parsed = new URL(url); return parsed.origin === origin && !excludedPath.test(parsed.pathname) && !/\\.(?:xml|jpg|jpeg|png|gif|webp|pdf|mp4|mp3)$/i.test(parsed.pathname); } catch { return false; }
+  });
+  if (!cleanUrls.length) return [];
+  const start = seenIds.size % cleanUrls.length;
+  const selectedUrls = Array.from({ length: Math.min(8, cleanUrls.length) }, (_, index) => cleanUrls[(start + index) % cleanUrls.length]);
+  const candidates = await Promise.all(selectedUrls.map(async (url): Promise<FeedEssay | null> => {
+    const html = await fetchSitemapText(url, 6500);
+    if (!html) return null;
+    const meta = (property: string) => {
+      const escaped = property.replace(/[.*+?^$()|[\\]\\\\]/g, "\\\\export async function POST(req: Request) {");
+      const first = new RegExp("<meta[^>]+(?:property|name)=[\\\"']" + escaped + "[\\\"'][^>]+content=[\\\"']([^\\\"']+)[\\\"']", "i");
+      const second = new RegExp("<meta[^>]+content=[\\\"']([^\\\"']+)[\\\"'][^>]+(?:property|name)=[\\\"']" + escaped + "[\\\"']", "i");
+      const match = html.match(first) || html.match(second);
+      return match?.[1] ? cleanEssayWords(stripHtml(match[1])) : "";
+    };
+    const titleMatch = html.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i);
+    const title = meta("og:title") || cleanEssayWords(stripHtml(titleMatch?.[1] || ""));
+    if (!title || BANNED_TITLE_RE.test(title)) return null;
+    const excerpt = meta("description") || meta("og:description");
+    const id = essayFingerprint({ title, source: source.name, url });
+    if (seenIds.has(id)) return null;
+    return { id, title, source: source.name, category: inferEssayCategory(title, excerpt), url, excerpt, wordCount: excerpt.split(/\\s+/).filter(Boolean).length, publishedAt: meta("article:published_time") || new Date().toISOString(), fetchedAt: new Date().toISOString() };
+  }));
+  return candidates.filter((item): item is FeedEssay => Boolean(item));
+}
 export async function POST(req: Request) {
   try {
     const body = await req.json().catch(() => ({}));
@@ -545,6 +603,21 @@ export async function POST(req: Request) {
         })) };
       })
     );
+    // RSS is the fast discovery layer. Supplement it with rotating sitemap/archive
+    // discovery so older articles remain reachable after recent RSS entries are seen.
+    const archiveResults = await Promise.all(activeSources.map(async (source) => {
+      const rssItems = feedResults.find((result) => result.source === source.name)?.items || [];
+      const unseenRss = rssItems.filter((item) => !seenIds.has(item.id) && !seenIds.has(essayFingerprint(item)));
+      if (unseenRss.length >= 6) return { source: source.name, items: [] as FeedEssay[] };
+      return { source: source.name, items: await discoverSitemapCandidates(source, seenIds) };
+    }));
+    for (const archive of archiveResults) {
+      const target = feedResults.find((result) => result.source === archive.source);
+      if (!target || !archive.items.length) continue;
+      const known = new Set(target.items.map((item) => item.url.toLowerCase()));
+      target.items.push(...archive.items.filter((item) => !known.has(item.url.toLowerCase())));
+    }
+
     const sourceFeedStats = feedResults.map(({ source, items, feeds }) => ({
       source, candidateCount: items.length, feeds,
     }));
