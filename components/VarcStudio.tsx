@@ -55,6 +55,7 @@ export interface VarcAnalysis {
   tone: string;
 }
 import { verifyCatEssay } from "../lib/catEssayVerifier";
+import { ROTATION_WINDOW_MS, essayFingerprint } from "@/lib/varcSources";
 import React, { useEffect, useRef, useState } from "react";
 
 type VarcEssay = {
@@ -133,6 +134,28 @@ function renderArchiveBreakdown(essay: VarcEssay) {
   );
 }
 
+
+function getSeenEssaySet(): Set<string> {
+  try {
+    const raw = localStorage.getItem("cat_ai_lab_seen_essays_v1");
+    const arr = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(arr) ? arr.map(String) : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function markEssaysAsSeen(items: Array<{ id?: string; title?: string; source?: string; url?: string }>) {
+  try {
+    const set = getSeenEssaySet();
+    for (const item of items) {
+      if (item?.id) set.add(String(item.id));
+      set.add(essayFingerprint(item || {}));
+    }
+    localStorage.setItem("cat_ai_lab_seen_essays_v1", JSON.stringify(Array.from(set)));
+  } catch {}
+}
+
 export default function VarcStudio() {
   const [subTab, setSubTab] = useState<"queue" | "bookmarks" | "archive">("queue");
   const [categoryFilter, setCategoryFilter] = useState<string>("All");
@@ -147,6 +170,40 @@ export default function VarcStudio() {
 
   // Reader State
   const [activeEssay, setActiveEssay] = useState<VarcEssay | null>(null);
+
+  const fetchFresh48hBatch = async (forceNew = false) => {
+    try {
+      const batchKey = "cat_ai_lab_48h_batch_v1";
+      const now = Date.now();
+      if (!forceNew) {
+        const cachedRaw = localStorage.getItem(batchKey);
+        if (cachedRaw) {
+          const cached = JSON.parse(cachedRaw);
+          if (cached?.expiresAt > now && Array.isArray(cached?.essays) && cached.essays.length > 0) {
+            return cached.essays;
+          }
+        }
+      }
+      const seenIds = Array.from(getSeenEssaySet());
+      const res = await fetch("/api/varc-feed", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ seenIds, count: 6 }),
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      const essays = Array.isArray(data?.essays) ? data.essays : [];
+      if (essays.length > 0) {
+        markEssaysAsSeen(essays);
+        localStorage.setItem(batchKey, JSON.stringify({ essays, expiresAt: now + ROTATION_WINDOW_MS }));
+        return essays;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  };
+
   const [aiAnalysisMap, setAiAnalysisMap] = useState<Record<string, VarcAnalysis & { keyLines?: string[] }>>({});
   const [aiAnalysisLoading, setAiAnalysisLoading] = useState<boolean>(false);
   const [aiAnalysisError, setAiAnalysisError] = useState<string>("");
