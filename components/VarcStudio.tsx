@@ -1,5 +1,27 @@
 "use client";
 
+function renderHighlightedParagraph(text: string, isArchive: boolean) {
+  if (!isArchive || !text) return text;
+  const sentences = text.match(/[^.!?]+[.!?]+["']?|[^.!?]+$/g) || [text];
+  const keyPattern = /\b(however|nevertheless|therefore|ultimately|critique|thesis|argument|central|evidence|assumption|counterargument|whereas|paradox|consequently|crucial|reveals|suggests|demands|must|only by)\b/i;
+
+  return sentences.map((sentence, idx) => {
+    const isKey =
+      (idx === 0 && sentences.length > 1) ||
+      keyPattern.test(sentence);
+    if (!isKey) return <span key={idx}>{sentence}</span>;
+    return (
+      <mark
+        key={idx}
+        className="rounded bg-amber-100/90 px-1 py-0.5 text-stone-900 decoration-amber-300"
+      >
+        {sentence}
+      </mark>
+    );
+  });
+}
+
+
 export interface VarcAnalysis {
   shortSummary: string;
   mainContext: string;
@@ -538,7 +560,7 @@ export default function VarcStudio() {
             </h3>
             <div className="space-y-4 font-serif text-[15.5px] leading-7 text-slate-800">
               {currentPassage.text.split(/\n+/).map((para, idx) => (
-                <p key={idx}>{para}</p>
+                <p key={idx}>{renderHighlightedParagraph(para, isArchiveView)}</p>
               ))}
             </div>
           </div>
@@ -641,6 +663,7 @@ export default function VarcStudio() {
   // VIEW B: ACTIVE ESSAY READER + INLINE EASY-ENGLISH BOX
   // =========================================================
   if (activeEssay) {
+    const isArchiveView = subTab === "archive" || readHistory.some((r) => r.id === activeEssay.id);
     const mins = Math.floor(readSeconds / 60);
     const secs = readSeconds % 60;
     const liveWpm =
@@ -672,6 +695,11 @@ export default function VarcStudio() {
             </span>
 
             {!justCompletedSummary && (
+              {isArchiveView ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-semibold text-emerald-700">
+                ✓ Completed Read Archive
+              </span>
+            ) : (
               <button
                 onClick={handleMarkAsRead}
                 disabled={markingRead}
@@ -679,6 +707,7 @@ export default function VarcStudio() {
               >
                 {markingRead ? "Summarizing..." : "Mark as Read & Save Key Points"}
               </button>
+            )}
             )}
           </div>
         </div>
@@ -744,7 +773,7 @@ export default function VarcStudio() {
                 </div>
               </div>
               {cleanReaderParagraphs(activeEssay.excerpt).map((para, idx) => (
-                <p key={idx}>{para}</p>
+                <p key={idx}>{renderHighlightedParagraph(para, isArchiveView)}</p>
               ))}
             </div>
           </div>
@@ -921,7 +950,7 @@ export default function VarcStudio() {
           /* Clean Focused Reader View */
           <div className="grid gap-6 lg:grid-cols-12">
 
-            {(() => {
+            {isArchiveView && (() => {
               const essay = activeEssay as VarcEssay;
               const a = essay?.analysis ?? {
                 shortSummary: `Editorial CAT RC passage from ${essay?.source || "the vault"} focusing on ${essay?.title || "the core argument"}.`,
@@ -1055,7 +1084,7 @@ export default function VarcStudio() {
                     <span className="mr-2.5 select-none font-mono text-xs text-slate-400">
                       P{idx + 1}
                     </span>
-                    {para}
+                    {renderHighlightedParagraph(para, isArchiveView)}
                   </p>
                 ))}
               </div>
