@@ -52,6 +52,8 @@ function decodeEntities(text: string): string {
 function stripHtml(html: string): string {
   return decodeEntities(
     html
+      // Unwrap CDATA before stripping tags; otherwise XML titles inside CDATA vanish.
+      .replace(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/g, "$1")
       .replace(/<script[\s\S]*?<\/script>/gi, " ")
       .replace(/<style[\s\S]*?<\/style>/gi, " ")
       .replace(/<\/p>/gi, "\n\n")
