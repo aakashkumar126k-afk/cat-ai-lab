@@ -236,6 +236,8 @@ export default function VarcStudio() {
     const fresh = await fetchFresh48hBatch(Boolean(arguments[0]));
     if (fresh && fresh.length > 0) {
       setQueue(fresh);
+      setLoadingVault(false);
+      setRefreshingQueue(false);
       return;
     }
     if (forceRefresh) setRefreshingQueue(true);
