@@ -201,32 +201,47 @@ async function fetchFullArticleText(url: string): Promise<string> {
       ? articleText
       : pageText;
 
-    // Some publishers expose the complete article body in JSON-LD.
+    // Prefer publisher-provided Article/NewsArticle JSON-LD when it contains
+    // a full-length body. It is usually cleaner than rendered page markup,
+    // where recommendation cards may sit inside semantic article wrappers.
     let jsonLdText = "";
-    if (countWords(bestText) < 800) {
-      const scripts = Array.from(html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi));
-      for (const script of scripts) {
-        try {
-          const parsed = JSON.parse(script[1]);
-          const stack: unknown[] = Array.isArray(parsed) ? [...parsed] : [parsed];
-          while (stack.length) {
-            const node = stack.pop();
-            if (!node || typeof node !== "object") continue;
-            if (Array.isArray(node)) {
-              stack.push(...node);
-              continue;
-            }
-            const record = node as Record<string, unknown>;
-            if (typeof record.articleBody === "string" && record.articleBody.length > jsonLdText.length) {
-              jsonLdText = stripHtml(record.articleBody);
-            }
-            if (record["@graph"]) stack.push(record["@graph"]);
-            if (record.mainEntity) stack.push(record.mainEntity);
+    const scripts = Array.from(html.matchAll(/<script[^>]+type=["']application\\/ld\\+json["'][^>]*>([\\s\\S]*?)<\\/script>/gi));
+    for (const script of scripts) {
+      try {
+        const parsed = JSON.parse(script[1]);
+        const stack: unknown[] = Array.isArray(parsed) ? [...parsed] : [parsed];
+        while (stack.length) {
+          const node = stack.pop();
+          if (!node || typeof node !== "object") continue;
+          if (Array.isArray(node)) {
+            stack.push(...node);
+            continue;
           }
-        } catch {}
-      }
+          const record = node as Record<string, unknown>;
+          const typeValue = record["@type"];
+          const isArticleNode = !typeValue ||
+            (Array.isArray(typeValue) ? typeValue : [typeValue]).some((type) =>
+              /article|blogposting|reportage/i.test(String(type))
+            );
+          if (isArticleNode && typeof record.articleBody === "string" && record.articleBody.length > jsonLdText.length) {
+            jsonLdText = stripLeadingBoilerplate(stripHtml(record.articleBody));
+          }
+          if (record["@graph"]) stack.push(record["@graph"]);
+          if (record.mainEntity) stack.push(record.mainEntity);
+          if (record.mainEntityOfPage) stack.push(record.mainEntityOfPage);
+        }
+      } catch {}
     }
-    if (countWords(jsonLdText) > countWords(bestText)) bestText = jsonLdText;
+
+    const jsonLdWords = countWords(jsonLdText);
+    const renderedWords = countWords(bestText);
+    // Full-length structured article text takes priority over page markup.
+    // Metadata teasers never replace a richer rendered article extraction.
+    if (jsonLdWords >= 800 && jsonLdWords > renderedWords * 0.72) {
+      bestText = jsonLdText;
+    } else if (renderedWords < 800 && jsonLdWords > renderedWords) {
+      bestText = jsonLdText;
+    }
     return bestText;
   } catch {
     return "";
@@ -463,12 +478,10 @@ function condenseToCatPassage(rawText: string, minWords = 800, maxWords = 1000):
   const closingSignals = /\b(ultimately|in the end|taken together|the broader lesson|the larger point|what matters|the implication|the significance|the challenge|the question, then|in this sense|the result is|the point is|this reveals|this illustrates|this suggests|we can see|it follows that|the argument therefore|the evidence suggests|the story does not end)\b/i;
 
   let best: { text: string; score: number; words: number } | null = null;
-  const prefixLimit = Math.max(1, Math.ceil(paragraphs.length * 0.65));
-
-  // Evaluate contiguous paragraph windows rather than blindly taking the first
-  // 900 words. A passage may begin later if the opening is scene-setting, but
-  // it must retain the source's original order and paragraph boundaries.
-  for (let first = 0; first < prefixLimit; first++) {
+  // Preserve the source's actual opening and thesis context. Starting at
+  // a later paragraph can silently remove the argument's setup, so only
+  // evaluate contiguous windows beginning with the original first paragraph.
+  for (let first = 0; first === 0; first++) {
     let selected: string[] = [];
     let words = 0;
     for (let last = first; last < paragraphs.length; last++) {
@@ -490,7 +503,7 @@ function condenseToCatPassage(rawText: string, minWords = 800, maxWords = 1000):
       if (closingSignals.test(ending)) score += 9;
       if (last === paragraphs.length - 1) score += 16;
       else score -= Math.min(12, (paragraphs.length - last - 1) * 0.8);
-      if (first === 0) score += 4;
+      score += 4; // the selected window always begins at the source's first paragraph
       if (selected.length < 4) score -= 10;
       if (selected.length >= 6) score += 3;
 
