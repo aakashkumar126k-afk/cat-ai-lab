@@ -334,6 +334,10 @@ export default function VarcStudio() {
         return true;
       });
 
+      if (essays.length < 6 && rawEssays.length > essays.length) {
+        setRefreshError((current) => current || `The feed returned ${rawEssays.length} essays, but the browser's final integrity check accepted only ${essays.length}. At least one passage had a word-count, duplicate-source, or metadata mismatch.`);
+      }
+
       if (essays.length > 0) {
         localStorage.setItem(batchKey, JSON.stringify({
           essays,
@@ -405,7 +409,9 @@ export default function VarcStudio() {
       }
 
       if (forceRefresh) {
-        setRefreshError("No new eligible essays from distinct publications are available right now. Your current queue has been kept.");
+        // fetchFresh48hBatch already reports server-side rejection diagnostics.
+        // Do not overwrite that useful explanation with a generic message.
+        setRefreshError((current) => current || "No new eligible essays from distinct publications are available right now. Your current queue has been kept.");
       } else {
         setQueue([]);
         setRefreshError("The live feed did not return enough valid 800–1,000-word essays. Please try Refresh Essays again later.");
