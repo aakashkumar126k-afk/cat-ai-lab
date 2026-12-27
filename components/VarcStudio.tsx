@@ -308,6 +308,17 @@ export default function VarcStudio() {
       const data = await res.json();
       if (data?.error) throw new Error(String(data.error));
       const rawEssays = Array.isArray(data?.essays) ? data.essays : [];
+      if (Number(data?.shortfall) > 0) {
+        const rejected = Array.isArray(data?.diagnostics)
+          ? data.diagnostics.filter((item: { status?: string }) => item.status === "rejected").slice(0, 3)
+          : [];
+        const reasons = rejected
+          .map((item: { source?: string; detail?: string }) => `${item.source || "Source"}: ${item.detail || "not eligible"}`)
+          .join(" | ");
+        setRefreshError(
+          `Only ${rawEssays.length} of 6 eligible essays were found. ${reasons ? `Rejections: ${reasons}` : "More distinct-source articles are needed."}`
+        );
+      }
 
       // Client-side integrity gate: exactly 800–1,000 real whitespace-separated words,
       // and never more than one essay from the same publication.
