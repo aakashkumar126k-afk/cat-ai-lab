@@ -251,43 +251,56 @@ export default function VarcStudio() {
   const [msRemaining, setMsRemaining] = useState<number>(0);
   const [loadingVault, setLoadingVault] = useState<boolean>(true);
   const [refreshingQueue, setRefreshingQueue] = useState<boolean>(false);
+  const [refreshError, setRefreshError] = useState<string>("");
 
   // Reader State
   const [activeEssay, setActiveEssay] = useState<VarcEssay | null>(null);
 
-  const fetchFresh48hBatch = async (forceNew = false) => {
+  const fetchFresh48hBatch = async (forceNew = false): Promise<VarcEssay[]> => {
+    const batchKey = "cat_ai_lab_48h_batch_v1";
+    const now = Date.now();
+
     try {
-      const batchKey = "cat_ai_lab_48h_batch_v1";
-      const now = Date.now();
       if (!forceNew) {
         const cachedRaw = localStorage.getItem(batchKey);
         if (cachedRaw) {
           const cached = JSON.parse(cachedRaw);
           if (cached?.expiresAt > now && Array.isArray(cached?.essays) && cached.essays.length > 0) {
-            return cached.essays;
+            return cached.essays as VarcEssay[];
           }
         }
       }
+
       const seenIds = Array.from(getSeenEssaySet());
       const ctrl = new AbortController();
-      const tid = setTimeout(() => ctrl.abort(), 8000);
-      const res = await fetch("/api/varc-feed", { signal: ctrl.signal,
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ seenIds, count: 6 }),
-      });
-      if (!res.ok) return null;
-      clearTimeout(tid);
+      const tid = setTimeout(() => ctrl.abort(), 20000);
+      let res: Response;
+      try {
+        res = await fetch("/api/varc-feed", {
+          signal: ctrl.signal,
+          method: "POST",
+          cache: "no-store",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ seenIds, count: 6 }),
+        });
+      } finally {
+        clearTimeout(tid);
+      }
+
+      if (!res.ok) return [];
       const data = await res.json();
       const essays = Array.isArray(data?.essays) ? data.essays : [];
       if (essays.length > 0) {
-        markEssaysAsSeen(essays);
-        localStorage.setItem(batchKey, JSON.stringify({ essays, expiresAt: now + ROTATION_WINDOW_MS }));
-        return essays;
+        // Fetching an essay must not mark it as read. The seen ledger is updated
+        // only after the user completes the reading session.
+        localStorage.setItem(batchKey, JSON.stringify({
+          essays,
+          expiresAt: now + ROTATION_WINDOW_MS,
+        }));
       }
-      return null;
+      return essays as VarcEssay[];
     } catch {
-      return null;
+      return [];
     }
   };
 
@@ -317,42 +330,58 @@ export default function VarcStudio() {
   const [rcSecondsLeft, setRcSecondsLeft] = useState<number>(40 * 60);
 
   async function loadVault(forceRefresh = false) {
-    const fresh = await fetchFresh48hBatch(Boolean(arguments[0]));
-    const liveOnly = fresh.filter((e: any) => e?.source && e.source !== "CAT Editorial Reader");
-    const chosen = liveOnly.length >= 4 ? liveOnly : fresh;
-    if (chosen && chosen.length > 0) {
-      setQueue(chosen);
-      setLoadingVault(false);
-      setRefreshingQueue(false);
-      return;
-    }
     if (forceRefresh) setRefreshingQueue(true);
     else setLoadingVault(true);
+    setRefreshError("");
 
     try {
-      const qs = forceRefresh ? `?refresh=1&t=${Date.now()}` : `?t=${Date.now()}`; const res = await fetch(`/api/varc${qs}`, {
+      const fresh = await fetchFresh48hBatch(forceRefresh);
+      const liveOnly = Array.isArray(fresh)
+        ? fresh.filter((essay) => essay?.source && essay.source !== "CAT Editorial Reader")
+        : [];
+
+      if (liveOnly.length > 0) {
+        setQueue(liveOnly);
+        return;
+      }
+
+      // A manual refresh must never replace a valid live queue with the legacy
+      // curated feed. Keep the current queue and explain why it did not change.
+      if (forceRefresh) {
+        setRefreshError("No new eligible unseen essays were returned. Your current queue has been kept.");
+        return;
+      }
+
+      // Legacy endpoint is retained only as an initial-load fallback.
+      const res = await fetch(`/api/varc?t=${Date.now()}`, {
         cache: "no-store",
       });
-      if (res.ok) {
-        const data = await res.json();
-        setQueue(data.queue || []);
-        setBookmarks(data.bookmarks || []);
-        if (Array.isArray(data.readHistory) && data.readHistory.length > 0) {
-          setReadHistory(data.readHistory);
-          try {
-            localStorage.setItem("cat_ai_lab_varc_history_v1", JSON.stringify(data.readHistory));
-          } catch {}
-        } else {
-          try {
-            const cached = localStorage.getItem("cat_ai_lab_varc_history_v1");
-            if (cached) setReadHistory(JSON.parse(cached));
-            else setReadHistory([]);
-          } catch {
-            setReadHistory([]);
-          }
-        }
-        setMsRemaining(data.msRemaining || 0);
+      if (!res.ok) {
+        throw new Error(`VARC feed request failed (HTTP ${res.status}).`);
       }
+
+      const data = await res.json();
+      setQueue(Array.isArray(data.queue) ? data.queue : []);
+      setBookmarks(Array.isArray(data.bookmarks) ? data.bookmarks : []);
+
+      if (Array.isArray(data.readHistory) && data.readHistory.length > 0) {
+        setReadHistory(data.readHistory);
+        try {
+          localStorage.setItem("cat_ai_lab_varc_history_v1", JSON.stringify(data.readHistory));
+        } catch {}
+      } else {
+        try {
+          const cached = localStorage.getItem("cat_ai_lab_varc_history_v1");
+          setReadHistory(cached ? JSON.parse(cached) : []);
+        } catch {
+          setReadHistory([]);
+        }
+      }
+      setMsRemaining(data.msRemaining || 0);
+    } catch (error) {
+      setRefreshError(
+        error instanceof Error ? error.message : "Unable to refresh essays. Please try again."
+      );
     } finally {
       setLoadingVault(false);
       setRefreshingQueue(false);
@@ -516,6 +545,7 @@ export default function VarcStudio() {
             tone: "Analytical",
           };
 
+      markEssaysAsSeen([activeEssay]);
       const safeSeconds = Math.max(15, readSeconds);
       const wpm = Math.round((activeEssay.wordCount / safeSeconds) * 60);
 
@@ -1239,6 +1269,15 @@ const mins = Math.floor(readSeconds / 60);
             </button>
           </div>
         </div>
+
+        {refreshError && (
+          <div
+            role="status"
+            className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+          >
+            {refreshError}
+          </div>
+        )}
 
         {/* Clean Summary Strip (Quant-style metrics) */}
         <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
