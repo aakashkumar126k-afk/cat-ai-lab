@@ -280,6 +280,10 @@ export default function VarcStudio() {
   const [loadingVault, setLoadingVault] = useState<boolean>(true);
   const [refreshingQueue, setRefreshingQueue] = useState<boolean>(false);
   const [refreshError, setRefreshError] = useState<string>("");
+  const [feedSourceStats, setFeedSourceStats] = useState<Array<{
+    source: string; discovered: number; accepted: number; rejected: number; rejectionReasons?: string[];
+  }>>([]);
+  const [persistentLedgerEnabled, setPersistentLedgerEnabled] = useState<boolean | null>(null);
 
   // Reader State
   const [activeEssay, setActiveEssay] = useState<VarcEssay | null>(null);
@@ -352,6 +356,8 @@ export default function VarcStudio() {
       if (!res.ok) throw new Error(`VARC feed request failed (HTTP ${res.status}).`);
       const data = await res.json();
       if (data?.error) throw new Error(String(data.error));
+      setFeedSourceStats(Array.isArray(data?.sourceStats) ? data.sourceStats : []);
+      setPersistentLedgerEnabled(typeof data?.persistentLedgerEnabled === "boolean" ? data.persistentLedgerEnabled : null);
       const rawEssays = Array.isArray(data?.essays) ? data.essays : [];
       // Final client-side guard: stable source+title fingerprints prevent a
       // previously displayed essay returning if a feed changes its URL or ID.
@@ -1442,6 +1448,44 @@ const mins = Math.floor(readSeconds / 60);
           >
             {refreshError}
           </div>
+        )}
+
+        {feedSourceStats.length > 0 && (
+          <details className="mb-4 rounded-xl border border-slate-200 bg-white px-4 py-3">
+            <summary className="cursor-pointer text-sm font-semibold text-slate-800">
+              Source discovery diagnostics ({feedSourceStats.length} publications)
+              <span className="ml-2 text-xs font-normal text-slate-500">
+                {feedSourceStats.reduce((sum, item) => sum + item.discovered, 0)} candidates · {feedSourceStats.reduce((sum, item) => sum + item.accepted, 0)} accepted
+              </span>
+            </summary>
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full min-w-[520px] text-left text-xs">
+                <thead className="text-slate-500">
+                  <tr>
+                    <th className="py-2 pr-3 font-medium">Publication</th>
+                    <th className="py-2 px-2 text-right font-medium">Found</th>
+                    <th className="py-2 px-2 text-right font-medium">Accepted</th>
+                    <th className="py-2 px-2 text-right font-medium">Rejected</th>
+                    <th className="py-2 pl-3 font-medium">Common rejection</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {feedSourceStats.map((item) => (
+                    <tr key={item.source} className="border-t border-slate-100">
+                      <td className="py-2 pr-3 font-medium text-slate-700">{item.source}</td>
+                      <td className="px-2 py-2 text-right tabular-nums">{item.discovered}</td>
+                      <td className="px-2 py-2 text-right font-semibold text-emerald-700 tabular-nums">{item.accepted}</td>
+                      <td className="px-2 py-2 text-right text-amber-700 tabular-nums">{item.rejected}</td>
+                      <td className="py-2 pl-3 text-slate-500">{item.rejectionReasons?.[0] || "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-2 text-[11px] text-slate-500">
+              Persistent duplicate ledger: {persistentLedgerEnabled === null ? "status unavailable" : persistentLedgerEnabled ? "connected" : "not configured"}.
+            </p>
+          </details>
         )}
 
         {/* Clean Summary Strip (Quant-style metrics) */}
