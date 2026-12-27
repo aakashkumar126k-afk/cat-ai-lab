@@ -538,6 +538,63 @@ async function fetchSitemapText(url: string, timeoutMs = 7000): Promise<string> 
   }
 }
 
+const REDIS_VARC_ARTICLE_SET = "cat_ai_lab:varc_served_article_ids_v1";
+const REDIS_VARC_ARTICLE_HASH = "cat_ai_lab:varc_served_articles_v1";
+
+function getVarcRedisConfig(): { url: string; token: string } | null {
+  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || "";
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || "";
+  return url && token ? { url: url.replace(/\/$/, ""), token } : null;
+}
+
+async function redisCommand(command: unknown[]): Promise<unknown> {
+  const redis = getVarcRedisConfig();
+  if (!redis) return null;
+  const response = await fetch(redis.url, {
+    method: "POST",
+    headers: { Authorization: "Bearer " + redis.token, "Content-Type": "application/json" },
+    body: JSON.stringify(command),
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error("VARC article ledger Redis request failed: " + response.status);
+  const payload = await response.json();
+  if (payload?.error) throw new Error(String(payload.error));
+  return payload?.result ?? null;
+}
+
+async function getPersistentlyServedIds(ids: string[]): Promise<Set<string>> {
+  const unique = Array.from(new Set(ids.filter(Boolean)));
+  if (!unique.length || !getVarcRedisConfig()) return new Set();
+  try {
+    const result = await redisCommand(["SMISMEMBER", REDIS_VARC_ARTICLE_SET, ...unique]);
+    if (!Array.isArray(result)) return new Set();
+    return new Set(unique.filter((_, index) => Boolean(result[index])));
+  } catch (error) {
+    console.error("VARC persistent duplicate lookup failed:", String(error));
+    return new Set();
+  }
+}
+
+async function persistServedArticles(items: FeedEssay[]): Promise<void> {
+  if (!items.length || !getVarcRedisConfig()) return;
+  const records = items.map((item) => ({
+    id: essayFingerprint(item),
+    title: item.title,
+    source: item.source,
+    url: item.url,
+    category: item.category,
+    wordCount: item.wordCount,
+    servedAt: new Date().toISOString(),
+  }));
+  try {
+    await redisCommand(["SADD", REDIS_VARC_ARTICLE_SET, ...records.map((record) => record.id)]);
+    const hashArgs = records.flatMap((record) => [record.id, JSON.stringify(record)]);
+    await redisCommand(["HSET", REDIS_VARC_ARTICLE_HASH, ...hashArgs]);
+  } catch (error) {
+    console.error("VARC persistent article save failed:", String(error));
+  }
+}
+
 function sitemapLocs(xml: string): string[] {
   return Array.from(xml.matchAll(/<loc[^>]*>([\s\S]*?)<\/loc>/gi))
     .map((match) => decodeEntities(match[1].trim()).trim())
@@ -669,6 +726,8 @@ export async function POST(req: Request) {
     }));
 
     const flatItems = feedResults.flatMap((result) => result.items);
+    const persistentIds = await getPersistentlyServedIds(flatItems.map((item) => essayFingerprint(item)));
+    for (const id of persistentIds) seenIds.add(id);
     const bySource = new Map<string, FeedEssay[]>();
     for (const it of flatItems) {
       const k = it.source.trim().toLowerCase();
@@ -752,6 +811,7 @@ export async function POST(req: Request) {
         if (enriched.length >= count) break;
       }
     }
+    await persistServedArticles(enriched);
     return NextResponse.json({
       essays: enriched,
       sourcesUsed: enriched.map((s) => s.source),
@@ -760,6 +820,8 @@ export async function POST(req: Request) {
       shortfall: Math.max(0, count - enriched.length),
       diagnostics,
       sourceFeedStats,
+      persistentDuplicateCount: persistentIds.size,
+      persistentLedgerEnabled: Boolean(getVarcRedisConfig()),
       windowHours: 48,
     });
   } catch (err) {
