@@ -161,10 +161,28 @@ async function fetchFullArticleText(url: string): Promise<string> {
     if (!res.ok) return "";
     const html = await res.text();
 
+    const removeNonArticleModules = (markup: string) => {
+      let cleaned = markup;
+      // Remove common recommendation, navigation, footer and promotional modules
+      // before collecting paragraphs. These often live inside an article wrapper.
+      const modulePattern = /<(aside|nav|footer|section|div)\b([^>]*(?:class|id)=["'][^"']*(?:related|recommend|most[-_ ]read|popular|newsletter|subscribe|sidebar|more[-_ ]stories|article[-_ ]cards|you[-_ ]may[-_ ]also|read[-_ ]more|promo|copyright|footer)[^"']*["'][^>]*)>[\s\S]*?<\/\1\s*>/gi;
+      cleaned = cleaned.replace(modulePattern, " ");
+      return cleaned
+        .replace(/<script[\s\S]*?<\/script>/gi, " ")
+        .replace(/<style[\s\S]*?<\/style>/gi, " ")
+        .replace(/<nav\b[\s\S]*?<\/nav>/gi, " ")
+        .replace(/<footer\b[\s\S]*?<\/footer>/gi, " ")
+        .replace(/<aside\b[\s\S]*?<\/aside>/gi, " ");
+    };
+
     const extractParagraphs = (markup: string) =>
-      Array.from(markup.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi))
+      Array.from(removeNonArticleModules(markup).matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi))
         .map((m) => stripHtml(m[1]))
-        .filter((p) => p.length >= 60 && !PROMO_PARA_RE.test(p));
+        .filter((p) =>
+          p.length >= 60 &&
+          !PROMO_PARA_RE.test(p) &&
+          !/^(?:©|copyright|privacy policy|terms of use|subscribe|sign up|related articles|you may also like)\b/i.test(p)
+        );
 
     const articleMatch =
       html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i) ||
@@ -176,9 +194,12 @@ async function fetchFullArticleText(url: string): Promise<string> {
     const articleText = articleParagraphs.join("\n\n").trim();
     const pageText = pageParagraphs.join("\n\n").trim();
 
-    // If a publisher's article/main wrapper is incomplete, fall back to the
-    // complete page paragraph stream instead of accepting a partial 400–700 word extract.
-    let bestText = countWords(pageText) > countWords(articleText) ? pageText : articleText;
+    // Prefer the semantic article container. A longer page-wide extraction is
+    // often longer only because it includes recommendation cards and footers.
+    // Use page text only when no article/main container exists at all.
+    let bestText = articleMatch
+      ? articleText
+      : pageText;
 
     // Some publishers expose the complete article body in JSON-LD.
     let jsonLdText = "";
