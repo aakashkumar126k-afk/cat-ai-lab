@@ -16,7 +16,7 @@ interface FeedEssay {
 }
 
 const BANNED_TITLE_RE =
-  /(most popular|top \d+|best of|roundup|digest|newsletter|stories of \d{4}|q&a|live updates|puzzle|quiz|riddle|crossword|brainteaser|aeon video|watch on aeon)/i;
+  /(most popular|top \d+|best of|roundup|digest|newsletter|stories of \d{4}|q&a|live updates|puzzle|quiz|riddle|crossword|brainteaser|aeon video|watch on aeon|^\s*\d+\s+(?:brain discoveries|ways|reasons|things|lessons|facts|trends|tips|ideas|inventions|breakthroughs))/i;
 
 const PROMO_PARA_RE =
   /(enjoying this article|consider supporting|by subscribing|purchasing a subscription|sign up for|newsletter|all rights reserved|cookie policy|privacy policy|editorially independent publication|simons foundation|read later icon|prioritize .* in your search|search and ai results)/i;
@@ -265,20 +265,32 @@ function parseFeedItems(xml: string, sourceName: string): FeedEssay[] {
   return items;
 }
 
-async function fetchSingleFeed(url: string, sourceName: string): Promise<FeedEssay[]> {
+interface FeedFetchResult {
+  source: string;
+  feedUrl: string;
+  items: FeedEssay[];
+  status: number | "error";
+  error?: string;
+}
+
+async function fetchSingleFeed(url: string, sourceName: string): Promise<FeedFetchResult> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 4500);
+  const timer = setTimeout(() => controller.abort(), 10000);
   try {
     const res = await fetch(url, {
       signal: controller.signal,
       headers: { "User-Agent": "CAT-AI-Lab-VARC-Reader/1.0" },
-      next: { revalidate: 3600 },
+      cache: "no-store",
     });
-    if (!res.ok) return [];
+    if (!res.ok) {
+      return { source: sourceName, feedUrl: url, items: [], status: res.status, error: `HTTP ${res.status}` };
+    }
     const xml = await res.text();
-    return parseFeedItems(xml, sourceName);
-  } catch {
-    return [];
+    const items = parseFeedItems(xml, sourceName);
+    return { source: sourceName, feedUrl: url, items, status: res.status };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return { source: sourceName, feedUrl: url, items: [], status: "error", error: message };
   } finally {
     clearTimeout(timer);
   }
@@ -304,14 +316,35 @@ function condenseToCatPassage(rawText: string, minWords = 800, maxWords = 1000):
   if (sentences.length === 0) return null;
 
   const countWords = (value: string) => value.split(/\s+/).filter(Boolean).length;
-  const sourceText = sentences.join(" ");
-  const sourceWords = countWords(sourceText);
-
-  // Preserve a complete source passage when it already meets the CAT practice range.
-  if (sourceWords >= minWords && sourceWords <= maxWords) return sourceText;
+  const sourceWords = countWords(sentences.join(" "));
   if (sourceWords < minWords) return null;
 
-  // Stratified selection retains the opening, central argument and conclusion.
+  const groupIntoParagraphs = (ordered: string[]) => {
+    const paragraphs: string[] = [];
+    let buffer: string[] = [];
+    let bufferWords = 0;
+    for (const sentence of ordered) {
+      const wc = countWords(sentence);
+      if (buffer.length > 0 && bufferWords + wc > 155) {
+        paragraphs.push(buffer.join(" "));
+        buffer = [];
+        bufferWords = 0;
+      }
+      buffer.push(sentence);
+      bufferWords += wc;
+    }
+    if (buffer.length) paragraphs.push(buffer.join(" "));
+    return paragraphs.join("\n\n").trim();
+  };
+
+  // Keep all source sentences when already in range, but restore readable paragraphs
+  // if a publisher's HTML has flattened the original paragraph boundaries.
+  if (sourceWords <= maxWords) {
+    const complete = groupIntoParagraphs(sentences);
+    return countWords(complete) >= minWords && countWords(complete) <= maxWords ? complete : null;
+  }
+
+  // For longer essays, preserve opening, central argument, and conclusion.
   const targetWords = Math.min(maxWords, Math.max(minWords, 900));
   const cuts = [0, Math.ceil(sentences.length / 3), Math.ceil((sentences.length * 2) / 3), sentences.length];
   const budgets = [0.44, 0.31, 0.25].map((share) => Math.floor(targetWords * share));
@@ -331,7 +364,6 @@ function condenseToCatPassage(rawText: string, minWords = 800, maxWords = 1000):
     }
   }
 
-  // Top up to the minimum using omitted sentences, prioritizing middle and ending.
   let currentWords = countWords(Array.from(chosen.values()).join(" "));
   const fillOrder = [
     ...Array.from({ length: sentences.length }, (_, i) => i).filter((i) => i >= cuts[1] && i < cuts[2]),
@@ -349,26 +381,8 @@ function condenseToCatPassage(rawText: string, minWords = 800, maxWords = 1000):
   }
 
   if (currentWords < minWords) return null;
-
-  const ordered = Array.from(chosen.entries())
-    .sort((a, b) => a[0] - b[0])
-    .map(([, sentence]) => sentence);
-  const paragraphs: string[] = [];
-  let buffer: string[] = [];
-  let bufferWords = 0;
-
-  for (const sentence of ordered) {
-    buffer.push(sentence);
-    bufferWords += countWords(sentence);
-    if (bufferWords >= 145) {
-      paragraphs.push(buffer.join(" "));
-      buffer = [];
-      bufferWords = 0;
-    }
-  }
-  if (buffer.length) paragraphs.push(buffer.join(" "));
-
-  const result = paragraphs.join("\n\n").trim();
+  const ordered = Array.from(chosen.entries()).sort((a, b) => a[0] - b[0]).map(([, sentence]) => sentence);
+  const result = groupIntoParagraphs(ordered);
   const finalWords = countWords(result);
   if (finalWords < minWords || finalWords > maxWords) return null;
   if (!/[.!?][”’"']?$/.test(result)) return null;
@@ -387,17 +401,22 @@ export async function POST(req: Request) {
           src.feeds.map((feedUrl) => fetchSingleFeed(feedUrl, src.name))
         );
         const seenUrls = new Set<string>();
-        return perFeed.flat().filter((item) => {
+        const items = perFeed.flatMap((result) => result.items).filter((item) => {
           const key = item.url.trim().toLowerCase();
           if (!key || seenUrls.has(key)) return false;
           seenUrls.add(key);
           return true;
         });
+        return { source: src.name, items, feeds: perFeed.map(({ feedUrl, status, error, items: feedItems }) => ({
+          feedUrl, status, error, itemCount: feedItems.length,
+        })) };
       })
     );
-    const results = feedResults;
+    const sourceFeedStats = feedResults.map(({ source, items, feeds }) => ({
+      source, candidateCount: items.length, feeds,
+    }));
 
-    const flatItems = results.flat();
+    const flatItems = feedResults.flatMap((result) => result.items);
     const bySource = new Map<string, FeedEssay[]>();
     for (const it of flatItems) {
       const k = it.source.trim().toLowerCase();
@@ -477,6 +496,7 @@ export async function POST(req: Request) {
       returnedCount: enriched.length,
       shortfall: Math.max(0, count - enriched.length),
       diagnostics,
+      sourceFeedStats,
       windowHours: 48,
     });
   } catch (err) {
