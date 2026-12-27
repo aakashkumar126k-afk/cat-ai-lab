@@ -196,46 +196,62 @@ function scoreCatRelevance(title: string, excerpt: string): number {
   const titleText = title.toLowerCase();
   const text = (title + " " + excerpt).toLowerCase();
   const positive = [
-    /\b(philosoph|ethic|morality|consciousness|free will|justice|identity|human nature)\b/g,
-    /\b(psycholog|cognit|memory|perception|behavio[u]?r|emotion|social norm)\b/g,
-    /\b(evolution|biology|genetic|neurosci|physics|quantum|climate|ecology|energy|technology)\b/g,
+    /\b(philosoph|ethic|morality|consciousness|free will|justice|identity|human nature|virtue|aesthetic)\b/g,
+    /\b(psycholog|cognit|memory|perception|behavio[u]?r|emotion|social norm|collective action)\b/g,
+    /\b(evolution|biology|genetic|neurosci|physics|quantum|climate|ecology|energy|technology|mathemat)\b/g,
     /\b(econom|inequalit|capitalism|labou?r|institutions|democra|governance|geopolit|public policy)\b/g,
-    /\b(history|civilisation|civilization|colonial|culture|literature|anthropolog|language|education)\b/g,
-    /\b(argument|however|therefore|although|whereas|in contrast|nevertheless|paradox|evidence|hypothesis|assumption|framework)\b/g,
+    /\b(history|civilisation|civilization|colonial|culture|literature|anthropolog|language|education|art|music)\b/g,
+    /\b(argument|however|therefore|although|whereas|in contrast|nevertheless|paradox|evidence|hypothesis|assumption|framework|interpretation)\b/g,
   ];
   const negative = [
     /\b(match report|live score|transfer news|celebrity gossip|box office|horoscope|recipe|product review)\b/g,
     /\b(obituary|stock picks|share price target|earnings call|coupon|shopping deals)\b/g,
   ];
-  // Penalize narrow study summaries, personal advice, and lifestyle pieces.
   const lowFitTitle = [
     /\b(how to|tips for|ways to|guide to|field guide|self[- ]help|fall in love|relationship advice|dating)\b/i,
-    /\b(new study|study finds|research finds|researchers found|linked to|associated with|predicts? a)\b/i,
+    /\b(new study|study finds|research finds|researchers found|linked to|associated with|predicts? a|predictor of)\b/i,
     /\b(symptoms|treatment|diagnosis|clinical trial|patients?)\b/i,
     /\b(personality test|what your .* says about you|daily horoscope)\b/i,
   ];
   const positives = positive.reduce((sum, re) => sum + (text.match(re) || []).length, 0);
   const negatives = negative.reduce((sum, re) => sum + (text.match(re) || []).length, 0);
   const titlePenalty = lowFitTitle.reduce((sum, re) => sum + (re.test(titleText) ? 1 : 0), 0);
-  return positives - negatives * 4 - titlePenalty * 12;
-}
-function inferEssayCategory(title: string, excerpt: string): FeedEssay["category"] {
-  const text = (title + " " + excerpt).toLowerCase();
-  const rules: Array<[FeedEssay["category"], RegExp]> = [
-    ["Philosophy & Ethics", /\b(philosoph|ethic|morality|moral|consciousness|meaning of life|free will|justice|virtue|existential|aesthetic)\b/i],
-    ["Economics & Policy", /\b(econom|inflation|trade|market|capitalism|inequalit|policy|politic|government|democra|geopolit|labou?r|welfare|taxation|public finance)\b/i],
-    ["Science & Tech", /\b(scien|physics|quantum|biology|genetic|evolution|climate|technology|artificial intelligence|algorithm|neurosci|space|medicine|mathemat|energy)\b/i],
-    ["Sociology & Culture", /\b(societ|culture|cultural|identity|gender|race|family|education|psycholog|behavio[u]?r|social media|community|religion|anthropolog)\b/i],
-    ["Literature & History", /\b(history|historical|literature|novel|poet|writer|author|artwork|museum|civilisation|civilization|medieval|ancient|colonial|archive)\b/i],
-  ];
-  const scores = rules.map(([category, pattern]) => ({
-    category,
-    score: (text.match(new RegExp(pattern.source, "gi")) || []).length,
-  }));
-  scores.sort((a, b) => b.score - a.score);
-  return scores[0]?.score > 0 ? scores[0].category : "Sociology & Culture";
+
+  // Distinguish an explanatory argument about science from a short study-news report.
+  const opening = excerpt.split(/\n{2,}/).slice(0, 5).join(" ").toLowerCase();
+  const studyReportSignals = [
+    /\b(according to a new study|a new study|the study found|researchers found|researchers reported)\b/g,
+    /\b(participants|respondents|survey data|sample of \d+|published in the journal)\b/g,
+    /\b(the researchers|the study suggests|the findings show|the findings suggest)\b/g,
+  ].reduce((sum, re) => sum + (opening.match(re) || []).length, 0);
+  const argumentSignals = [
+    /\b(the central argument|this suggests that|the broader implication|one explanation|the problem with this view|the assumption that|in this sense)\b/g,
+    /\b(however|nevertheless|yet|by contrast|on the other hand|this distinction|the paradox)\b/g,
+  ].reduce((sum, re) => sum + (opening.match(re) || []).length, 0);
+
+  const studyReportPenalty = studyReportSignals >= 3 && argumentSignals < 2 ? 24 : 0;
+  return positives - negatives * 4 - titlePenalty * 15 - studyReportPenalty;
 }
 
+function inferEssayCategory(title: string, excerpt: string): FeedEssay["category"] {
+  const titleText = title.toLowerCase();
+  const bodyText = excerpt.toLowerCase();
+  const rules: Array<[FeedEssay["category"], RegExp]> = [
+    ["Philosophy & Ethics", /\b(philosoph|ethic|morality|moral|consciousness|meaning of life|free will|justice|virtue|existential|aesthetic|epistemolog|metaphysic)\b/gi],
+    ["Economics & Policy", /\b(econom|inflation|trade|market|capitalism|inequalit|policy|politic|government|democra|geopolit|labou?r|welfare|taxation|public finance|fiscal|monetary)\b/gi],
+    ["Science & Tech", /\b(scien|physics|quantum|biology|genetic|evolution|climate|technology|artificial intelligence|algorithm|neurosci|space|medicine|mathemat|energy|ecolog|astronom|comput|robot)\b/gi],
+    ["Sociology & Culture", /\b(societ|culture|cultural|identity|gender|race|family|education|psycholog|behavio[u]?r|social media|community|religion|anthropolog|migration|class|inequalit)\b/gi],
+    ["Literature & History", /\b(history|historical|literature|novel|poet|writer|author|essayist|artwork|museum|civilisation|civilization|medieval|ancient|colonial|archive|music|musician|composer|painting|fiction|poetry|theatre|theater)\b/gi],
+  ];
+
+  const scores = rules.map(([category, pattern]) => {
+    const titleHits = (titleText.match(new RegExp(pattern.source, "gi")) || []).length;
+    const bodyHits = (bodyText.match(new RegExp(pattern.source, "gi")) || []).length;
+    return { category, score: titleHits * 4 + Math.min(bodyHits, 12) };
+  });
+  scores.sort((left, right) => right.score - left.score);
+  return scores[0]?.score > 0 ? scores[0].category : "Sociology & Culture";
+}
 function parseFeedItems(xml: string, sourceName: string): FeedEssay[] {
   const items: FeedEssay[] = [];
   const blocks = xml.match(/<(item|entry)\b[\s\S]*?<\/\1>/gi) || [];
