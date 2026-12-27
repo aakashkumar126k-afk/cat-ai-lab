@@ -79,6 +79,8 @@ function stripLeadingBoilerplate(text: string): string {
   const clean = paragraphs.filter((paragraph) =>
     !PROMO_PARA_RE.test(paragraph) &&
     !imageCaption.test(paragraph) &&
+    !(shortCaptionWithCredit.test(paragraph) && paragraph.split(/\\s+/).length <= 55) &&
+    !(standaloneCaption.test(paragraph) && paragraph.split(/\\s+/).length <= 35) &&
     !authorBio.test(paragraph) &&
     !editorialInsert.test(paragraph)
   );
@@ -393,36 +395,27 @@ function condenseToCatPassage(rawText: string, minWords = 800, maxWords = 1000):
   const sourceWords = countWords(pool.join(" "));
   if (sourceWords < minWords) return null;
 
-  // Select one continuous passage from the article opening. Keep original
-  // paragraph boundaries; only split a paragraph when the word ceiling requires it.
+  // Select only complete source paragraphs. Never manufacture a passage ending
+  // by cutting through a paragraph merely to satisfy the word-count target.
   const selectedParagraphs: string[] = [];
   let selectedWords = 0;
   const targetWords = Math.min(900, maxWords);
 
   for (const paragraph of pool) {
+    const paragraphWords = countWords(paragraph);
+    if (selectedWords + paragraphWords > maxWords) break;
+    selectedParagraphs.push(paragraph);
+    selectedWords += paragraphWords;
     if (selectedWords >= targetWords) break;
-    const remaining = maxWords - selectedWords;
-    if (countWords(paragraph) <= remaining) {
-      selectedParagraphs.push(paragraph);
-      selectedWords += countWords(paragraph);
-      continue;
-    }
-
-    const acceptedSentences: string[] = [];
-    let paragraphWords = 0;
-    for (const sentence of splitSentences(paragraph)) {
-      const sentenceWords = countWords(sentence);
-      if (selectedWords + paragraphWords + sentenceWords > maxWords) break;
-      acceptedSentences.push(sentence);
-      paragraphWords += sentenceWords;
-      if (selectedWords + paragraphWords >= targetWords) break;
-    }
-    if (acceptedSentences.length > 0) {
-      selectedParagraphs.push(acceptedSentences.join(" "));
-      selectedWords += paragraphWords;
-    }
-    break;
   }
+
+  // If the original article fits in the target range, its actual ending is
+  // preserved. For longer articles, require a paragraph that signals a
+  // genuine synthesis/conclusion rather than accepting any grammatical stop.
+  const includesSourceEnding = selectedWords === sourceWords;
+  const endingParagraph = selectedParagraphs[selectedParagraphs.length - 1] || "";
+  const naturalEnding = /\\b(ultimately|in the end|in short|to conclude|taken together|the broader lesson|the larger point|what matters|this is why|this suggests that|the implication|the significance|the challenge|the question, then|thus|therefore|for this reason|in this sense|the result is|the point is)\\b/i.test(endingParagraph);
+  if (!includesSourceEnding && !naturalEnding) return null;
 
   // Some feeds flatten every article paragraph into one block. In that case,
   // split the continuous sentence sequence into readable display paragraphs.
