@@ -245,7 +245,10 @@ function parseFeedItems(xml: string, sourceName: string): FeedEssay[] {
     const url = stripHtml(linkMatch?.[1] || "");
     const excerpt = stripHtml(descMatch?.[1] || "");
 
-    if (!title || BANNED_TITLE_RE.test(title) || PROMO_PARA_RE.test(excerpt)) continue;
+    // Feed descriptions often append publisher navigation or newsletter text.
+    // Do not discard a potentially useful essay because its short RSS excerpt
+    // contains a promotional phrase; the full-article cleaner handles boilerplate.
+    if (!title || BANNED_TITLE_RE.test(title) || /\\/videos?\\//i.test(url)) continue;
 
     const wordCount = excerpt.split(/\s+/).filter(Boolean).length;
     const id = essayFingerprint({ title, source: sourceName, url });
