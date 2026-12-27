@@ -2,7 +2,47 @@
 import { NextResponse } from "next/server";
 
 const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
+const GROQ_MODELS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b"];
 const OPENROUTER_MODELS = ["openrouter/free"];
+
+async function generateOpenAiCompatible(
+  provider: "Groq" | "OpenRouter",
+  endpoint: string,
+  apiKey: string,
+  models: string[],
+  prompt: string
+): Promise<string | null> {
+  for (const model of models) {
+    try {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model,
+          messages: [{ role: "user", content: prompt }],
+          response_format: { type: "json_object" },
+          temperature: 0.2,
+          max_tokens: 1200,
+        }),
+        signal: AbortSignal.timeout(25000),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        console.error(`VARC AI (${provider}/${model}) failed:`, res.status, data?.error?.message || data?.message || "Provider request failed");
+        continue;
+      }
+      const content = data?.choices?.[0]?.message?.content;
+      if (typeof content === "string" && content.trim()) return content;
+      console.error(`VARC AI (${provider}/${model}) returned an empty response`);
+    } catch (err) {
+      console.error(`VARC AI (${provider}/${model}) failed:`, err);
+    }
+  }
+  return null;
+}
 
 async function generateJsonWithFallback(prompt: string): Promise<string> {
   const geminiKey = process.env.GEMINI_API_KEY || "";
@@ -15,44 +55,51 @@ async function generateJsonWithFallback(prompt: string): Promise<string> {
           contents: prompt,
           config: {
             responseMimeType: "application/json",
-            temperature: 0.4,
+            temperature: 0.2,
           },
         });
-        if (res.text) return res.text;
+        if (res.text?.trim()) return res.text;
       } catch (err) {
         console.error(`VARC AI (${model}) failed:`, err);
+        const message = String(err);
+        // A quota/rate-limit response will affect the whole project/model
+        // for the current window; don't waste another Gemini request.
+        if (/429|RESOURCE_EXHAUSTED|quota exceeded|rate.?limit/i.test(message)) break;
       }
     }
+  }
+
+  // Groq is the primary fallback so the reader still works when Gemini's
+  // free-tier quota is exhausted. Keep the key server-side only.
+  const groqKey = process.env.GROQ_API_KEY || "";
+  if (groqKey) {
+    const groqResult = await generateOpenAiCompatible(
+      "Groq",
+      "https://api.groq.com/openai/v1/chat/completions",
+      groqKey,
+      GROQ_MODELS,
+      prompt
+    );
+    if (groqResult) return groqResult;
   }
 
   const openRouterKey = process.env.OPENROUTER_API_KEY || "";
   if (openRouterKey) {
-    for (const model of OPENROUTER_MODELS) {
-      try {
-        const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${openRouterKey}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            model,
-            messages: [{ role: "user", content: prompt }],
-            response_format: { type: "json_object" },
-          }),
-        });
-        if (res.ok) {
-          const data = await res.json();
-          const content = data?.choices?.[0]?.message?.content;
-          if (content) return content;
-        }
-      } catch (err) {
-        console.error(`VARC OpenRouter (${model}) failed:`, err);
-      }
-    }
+    const openRouterResult = await generateOpenAiCompatible(
+      "OpenRouter",
+      "https://openrouter.ai/api/v1/chat/completions",
+      openRouterKey,
+      OPENROUTER_MODELS,
+      prompt
+    );
+    if (openRouterResult) return openRouterResult;
   }
 
-  throw new Error("All AI providers failed to respond.");
+  throw new Error(
+    groqKey
+      ? "AI providers are temporarily unavailable. Please retry in a little while."
+      : "Gemini quota is exhausted and GROQ_API_KEY is not configured in Vercel. Add the existing Groq key to the production environment."
+  );
 }
 
 function cleanJson(raw: string): string {
