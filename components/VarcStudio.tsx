@@ -232,7 +232,7 @@ export default function VarcStudio() {
   async function loadVault(forceRefresh = false) {
     const fresh = await fetchFresh48hBatch(Boolean(arguments[0]));
     if (fresh && fresh.length > 0) {
-      setEssays(fresh);
+      setQueue(fresh);
       return;
     }
     if (forceRefresh) setRefreshingQueue(true);
