@@ -712,8 +712,8 @@ export async function POST(req: Request) {
     const usedSources = new Set<string>();
     const diagnostics: Array<{ source: string; title: string; status: string; detail?: string }> = [];
 
-    for (let offset = 0; offset < candidates.length && enriched.length < count; offset += 6) {
-      const batch = candidates.slice(offset, offset + 6);
+    for (let offset = 0; offset < candidates.length && enriched.length < count; offset += 24) {
+      const batch = candidates.slice(offset, offset + 24);
       const checked = await Promise.all(batch.map(async (item) => {
         const fullText = await fetchFullArticleText(item.url);
         const rawText = fullText.length > item.excerpt.length ? fullText : item.excerpt;
