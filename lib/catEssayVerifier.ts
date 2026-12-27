@@ -123,7 +123,7 @@ export function verifyCatEssay(essay: VerifiableEssay): CatVerificationResult {
 
   // Flag an extraction dominated by fragments rather than readable prose.
   const sentenceCount = (text.match(/[.!?](?:[”’"\']?)(?=\s|$)/g) || []).length;
-  const veryShortParagraphs = paragraphs.filter((p) => p.split(/\\s+/).length < 12).length;
+  const veryShortParagraphs = paragraphs.filter((p) => p.split(/\s+/).length < 12).length;
   if (sentenceCount < 12 || veryShortParagraphs > Math.max(3, paragraphs.length * 0.45)) {
     reasons.push("Passage structure is too fragmented for sustained RC reading");
   }
