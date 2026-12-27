@@ -316,7 +316,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .catlab-module-varc { background: linear-gradient(135deg, #eee8fb, #fff 78%) !important; }
 .catlab-module-quant { background: linear-gradient(135deg, #eaf1fc, #fff 78%) !important; }
 .catlab-module-vault { background: linear-gradient(135deg, #f9f0e3, #fff 78%) !important; }
-.catlab-topbar .catlab-brand::before { content: "A"; font-family: Georgia,serif; font-weight: 800; }
 .catlab-topbar [aria-label="Open all modules"] { width: 42px; height: 42px; font-size: 22px; }
 .catlab-topbar [aria-expanded="true"] { box-shadow: 0 8px 20px rgba(69, 48, 111, .13); }
 @media (max-width: 760px) {
@@ -324,4 +323,34 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .catlab-home-hero { min-height: 0; padding: 24px 20px !important; border-radius: 21px !important; }
   .catlab-home-hero::after { display: none; }
   .catlab-module-card { min-height: 165px; }
+}
+
+/* Navigation and secondary dashboard cards polish */
+.catlab-topbar {
+  border-color: rgba(222, 224, 238, .8) !important;
+  box-shadow: 0 5px 24px rgba(25, 28, 55, .045);
+}
+.catlab-topbar .catlab-brand { letter-spacing: -.025em; }
+.catlab-topbar [aria-label="Open all modules"] {
+  border-color: #ded9ec !important;
+  background: #f7f5fb !important;
+  color: #493477 !important;
+}
+.catlab-topbar [aria-label="Open all modules"]:hover,
+.catlab-topbar [aria-expanded="true"] {
+  border-color: #b9a8dc !important;
+  background: #eee8f8 !important;
+}
+.catlab-topbar .absolute.right-0.top-12 {
+  border-color: #e5e0ef !important;
+  box-shadow: 0 20px 55px rgba(32, 25, 57, .17) !important;
+}
+.catlab-module-card:focus-visible,
+.catlab-topbar button:focus-visible {
+  outline: 3px solid rgba(116, 83, 177, .45);
+  outline-offset: 3px;
+}
+.catlab-module-grid > button:nth-child(n+4) {
+  min-height: 154px;
+  background: linear-gradient(135deg, #fff, #f8f7fc) !important;
 }
