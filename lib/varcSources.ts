@@ -40,6 +40,12 @@ export function essayFingerprint(input: { id?: string; title?: string; source?: 
   return `ess_${(h >>> 0).toString(36)}`;
 }
 
+export function legacyEssayFingerprint(input: { id?: string; title?: string; source?: string; url?: string }): string {
+  const base = `${String(input.url || "").trim().toLowerCase()}|${String(input.source || "").trim().toLowerCase()}|${String(input.title || "").trim().toLowerCase()}`;
+  let h = 2166136261;
+  for (let i = 0; i < base.length; i++) { h ^= base.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return `ess_${(h >>> 0).toString(36)}`;
+}
 export function pickMixedUnseenEssays<T extends { id: string; source: string; title: string; url?: string }>(
   candidates: T[],
   seenIds: Set<string>,
@@ -47,7 +53,7 @@ export function pickMixedUnseenEssays<T extends { id: string; source: string; ti
 ): T[] {
   const unseen = candidates.filter((item) => {
     const fp = essayFingerprint(item);
-    return !seenIds.has(item.id) && !seenIds.has(fp);
+    return !seenIds.has(item.id) && !seenIds.has(fp) && !seenIds.has(legacyEssayFingerprint(item));
   });
 
   // Group by source so we rotate across distinct publications
