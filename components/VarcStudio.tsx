@@ -185,12 +185,15 @@ export default function VarcStudio() {
         }
       }
       const seenIds = Array.from(getSeenEssaySet());
-      const res = await fetch("/api/varc-feed", {
+      const ctrl = new AbortController();
+      const tid = setTimeout(() => ctrl.abort(), 8000);
+      const res = await fetch("/api/varc-feed", { signal: ctrl.signal,
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ seenIds, count: 6 }),
       });
       if (!res.ok) return null;
+      clearTimeout(tid);
       const data = await res.json();
       const essays = Array.isArray(data?.essays) ? data.essays : [];
       if (essays.length > 0) {
