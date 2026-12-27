@@ -558,7 +558,7 @@ export default function VarcStudio() {
             </h3>
             <div className="space-y-4 font-serif text-[15.5px] leading-7 text-slate-800">
               {currentPassage.text.split(/\n+/).map((para, idx) => (
-                <p key={idx}>{renderHighlightedParagraph(para, isArchiveView)}</p>
+                <p key={idx}>{renderHighlightedParagraph(para, isEssayInArchive(activeEssay?.id))}</p>
               ))}
             </div>
           </div>
@@ -661,8 +661,7 @@ export default function VarcStudio() {
   // VIEW B: ACTIVE ESSAY READER + INLINE EASY-ENGLISH BOX
   // =========================================================
   if (activeEssay) {
-    const isArchiveView = subTab === "archive" || readHistory.some((r) => r.id === activeEssay.id);
-    const mins = Math.floor(readSeconds / 60);
+const mins = Math.floor(readSeconds / 60);
     const secs = readSeconds % 60;
     const liveWpm =
       readSeconds > 5 ? Math.round((activeEssay.wordCount / readSeconds) * 60) : 0;
@@ -765,7 +764,7 @@ export default function VarcStudio() {
                 </div>
               </div>
               {cleanReaderParagraphs(activeEssay.excerpt).map((para, idx) => (
-                <p key={idx}>{renderHighlightedParagraph(para, isArchiveView)}</p>
+                <p key={idx}>{renderHighlightedParagraph(para, isEssayInArchive(activeEssay?.id))}</p>
               ))}
             </div>
           </div>
@@ -849,6 +848,13 @@ export default function VarcStudio() {
       return [];
     }
   };
+
+  const isEssayInArchive = (essayId?: string | null) =>
+    Boolean(
+      essayId &&
+        (subTab === "archive" || readHistory.some((r) => r.id === essayId))
+    );
+
 
   const displayedList =
     subTab === "queue"
@@ -942,7 +948,7 @@ export default function VarcStudio() {
           /* Clean Focused Reader View */
           <div className="grid gap-6 lg:grid-cols-12">
 
-            {isArchiveView && (() => {
+            {isEssayInArchive(activeEssay?.id) && (() => {
               const essay = activeEssay as VarcEssay;
               const a = essay?.analysis ?? {
                 shortSummary: `Editorial CAT RC passage from ${essay?.source || "the vault"} focusing on ${essay?.title || "the core argument"}.`,
@@ -1076,7 +1082,7 @@ export default function VarcStudio() {
                     <span className="mr-2.5 select-none font-mono text-xs text-slate-400">
                       P{idx + 1}
                     </span>
-                    {renderHighlightedParagraph(para, isArchiveView)}
+                    {renderHighlightedParagraph(para, isEssayInArchive(activeEssay?.id))}
                   </p>
                 ))}
               </div>
