@@ -216,26 +216,31 @@ function scoreCatRelevance(title: string, excerpt: string): number {
   const positives = positive.reduce((sum, re) => sum + (text.match(re) || []).length, 0);
   const negatives = negative.reduce((sum, re) => sum + (text.match(re) || []).length, 0);
   const titlePenalty = lowFitTitle.reduce((sum, re) => sum + (re.test(titleText) ? 1 : 0), 0);
-
-  // Distinguish an explanatory argument about science from a short study-news report.
   const opening = excerpt.split(/\n{2,}/).slice(0, 5).join(" ").toLowerCase();
-  const studyReportSignals = [
+  const studySignals = [
     /\b(according to a new study|a new study|the study found|researchers found|researchers reported)\b/g,
     /\b(participants|respondents|survey data|sample of \d+|published in the journal)\b/g,
-    /\b(the researchers|the study suggests|the findings show|the findings suggest)\b/g,
+    /\b(the researchers|the study suggests|the findings show|the findings suggest|data from \d+)\b/g,
+    /\b(odds ratio|statistically significant|correlation coefficient|p-value|regression analysis)\b/g,
   ].reduce((sum, re) => sum + (opening.match(re) || []).length, 0);
   const argumentSignals = [
     /\b(the central argument|this suggests that|the broader implication|one explanation|the problem with this view|the assumption that|in this sense)\b/g,
     /\b(however|nevertheless|yet|by contrast|on the other hand|this distinction|the paradox)\b/g,
+    /\b(we must distinguish|it is tempting to|a more useful way|the question is not|this raises the question)\b/g,
   ].reduce((sum, re) => sum + (opening.match(re) || []).length, 0);
-
-  const studyReportPenalty = studyReportSignals >= 3 && argumentSignals < 2 ? 24 : 0;
-  return positives - negatives * 4 - titlePenalty * 15 - studyReportPenalty;
+  const studyPenalty = studySignals >= 3 && argumentSignals < 3 ? 32 : 0;
+  const personalAdvicePenalty = /\b(you can|try these|start by|your relationship|your partner|your daily routine)\b/i.test(opening) ? 12 : 0;
+  return positives - negatives * 4 - titlePenalty * 15 - studyPenalty - personalAdvicePenalty;
 }
 
 function inferEssayCategory(title: string, excerpt: string): FeedEssay["category"] {
   const titleText = title.toLowerCase();
   const bodyText = excerpt.toLowerCase();
+  if (/\b(artist|painter|sculptor|composer|musician|poet|novelist|literary|painting|artwork|aesthetic|creative work|music)\b/i.test(titleText)) return "Literature & History";
+  if (/\b(philosoph|ethic|morality|moral|consciousness|free will|epistemolog|metaphysic|ibn .?arabi|arabi)\b/i.test(titleText)) return "Philosophy & Ethics";
+  if (/\b(econom|inflation|trade|capitalism|inequalit|public policy|government|democra|geopolit|taxation|welfare)\b/i.test(titleText)) return "Economics & Policy";
+  if (/\b(physics|quantum|biology|genetic|evolution|climate|artificial intelligence|algorithm|neurosci|space|mathemat|energy|ecolog|astronom|computer science)\b/i.test(titleText)) return "Science & Tech";
+
   const rules: Array<[FeedEssay["category"], RegExp]> = [
     ["Philosophy & Ethics", /\b(philosoph|ethic|morality|moral|consciousness|meaning of life|free will|justice|virtue|existential|aesthetic|epistemolog|metaphysic)\b/gi],
     ["Economics & Policy", /\b(econom|inflation|trade|market|capitalism|inequalit|policy|politic|government|democra|geopolit|labou?r|welfare|taxation|public finance|fiscal|monetary)\b/gi],
@@ -243,11 +248,10 @@ function inferEssayCategory(title: string, excerpt: string): FeedEssay["category
     ["Sociology & Culture", /\b(societ|culture|cultural|identity|gender|race|family|education|psycholog|behavio[u]?r|social media|community|religion|anthropolog|migration|class|inequalit)\b/gi],
     ["Literature & History", /\b(history|historical|literature|novel|poet|writer|author|essayist|artwork|museum|civilisation|civilization|medieval|ancient|colonial|archive|music|musician|composer|painting|fiction|poetry|theatre|theater)\b/gi],
   ];
-
   const scores = rules.map(([category, pattern]) => {
     const titleHits = (titleText.match(new RegExp(pattern.source, "gi")) || []).length;
     const bodyHits = (bodyText.match(new RegExp(pattern.source, "gi")) || []).length;
-    return { category, score: titleHits * 4 + Math.min(bodyHits, 12) };
+    return { category, score: titleHits * 5 + Math.min(bodyHits, 8) };
   });
   scores.sort((left, right) => right.score - left.score);
   return scores[0]?.score > 0 ? scores[0].category : "Sociology & Culture";
