@@ -920,51 +920,7 @@ const mins = Math.floor(readSeconds / 60);
           /* Clean Focused Reader View */
           <div className="grid gap-6 lg:grid-cols-12">
 
-            {isEssayInArchive((activeEssay as VarcEssay | null)?.id) && (() => {
-              const essay = activeEssay as VarcEssay;
-              const a = essay?.analysis ?? {
-                shortSummary: `Editorial CAT RC passage from ${essay?.source || "the vault"} focusing on ${essay?.title || "the core argument"}.`,
-                mainContext: essay?.category || "General CAT VARC",
-                authorPov: "Analytical perspective; track qualifying verbs, concessions, and scope limits.",
-                centralIdea: essay?.title || "Core thesis under examination.",
-                criticism: "Check for unstated assumptions, sample constraints, or alternative causal mechanisms.",
-                tone: "Analytical & Editorial",
-              };
-              return (
-                <div className="lg:col-span-12 rounded-2xl border border-[#dfd7c8] bg-[#f3efe6] p-5 text-sm text-[#292524] shadow-sm">
-                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#dfd7c8] pb-2.5">
-                    <span className="text-xs font-bold uppercase tracking-widest text-[#78350f]">
-                      CAT Editorial Breakdown
-                    </span>
-                    <span className="rounded-full border border-[#e7e0d3] bg-[#faf8f4] px-3 py-0.5 text-xs font-medium text-[#57534e]">
-                      Tone: {a.tone}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                    <div className="rounded-xl border border-[#e7e0d3] bg-[#faf8f4] p-3.5">
-                      <div className="text-[11px] font-bold uppercase tracking-wider text-[#92400e]">Short Summary</div>
-                      <p className="mt-1 leading-relaxed">{a.shortSummary}</p>
-                    </div>
-                    <div className="rounded-xl border border-[#e7e0d3] bg-[#faf8f4] p-3.5">
-                      <div className="text-[11px] font-bold uppercase tracking-wider text-[#92400e]">Central Idea</div>
-                      <p className="mt-1 leading-relaxed">{a.centralIdea}</p>
-                    </div>
-                    <div className="rounded-xl border border-[#e7e0d3] bg-[#faf8f4] p-3.5">
-                      <div className="text-[11px] font-bold uppercase tracking-wider text-[#92400e]">Author POV</div>
-                      <p className="mt-1 leading-relaxed">{a.authorPov}</p>
-                    </div>
-                    <div className="rounded-xl border border-[#e7e0d3] bg-[#faf8f4] p-3.5">
-                      <div className="text-[11px] font-bold uppercase tracking-wider text-[#92400e]">Main Context</div>
-                      <p className="mt-1 leading-relaxed">{a.mainContext}</p>
-                    </div>
-                  </div>
-                  <div className="mt-3 rounded-xl border border-amber-900/15 bg-amber-50/80 p-3.5">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-amber-900">Criticism & Counterpoints</div>
-                    <p className="mt-1 leading-relaxed text-stone-800">{a.criticism}</p>
-                  </div>
-                </div>
-              );
-            })()}
+            {isEssayInArchive((activeEssay as VarcEssay | null)?.id) && renderArchiveBreakdown(essay)}
             <article className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs sm:p-8 lg:col-span-8">
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
                 <button
