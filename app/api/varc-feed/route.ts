@@ -18,7 +18,7 @@ interface FeedEssay {
 }
 
 const BANNED_TITLE_RE =
-  /(most popular|top \d+|best of|roundup|digest|newsletter|stories of \d{4}|q&a|live updates|puzzle|quiz|riddle|crossword|brainteaser|aeon video|watch on aeon|^\s*\d+\s+)/i;
+  /(most popular|top \d+|best of|roundup|digest|newsletter|stories of \d{4}|q&a|live updates|puzzle|quiz|riddle|crossword|brainteaser|aeon video|watch on aeon|^\s*\d+\s+|^how to\\b|\\bfield guide\\b|\\bself[- ]help\\b|\\brelationship advice\\b|\\btips for\\b)/i;
 
 const PROMO_PARA_RE =
   /(enjoying this article|consider supporting|consider aiding its sustenance|one-time or loyal donation|reader patronage|partial to bitcoin|every wednesday,? i dive into|timeless oasis of sanity|uplift the heart|vivify the mind|salve spirit|support its sustenance|support this publication|become a patron|by subscribing|purchasing a subscription|sign up for|newsletter|all rights reserved|cookie policy|privacy policy|editorially independent publication|simons foundation|read later icon|prioritize .* in your search|search and ai results|the post .* appeared first on .*|read more:.*|related articles|one of .* best inventions|read our other picks|we.ve pulled together \d+|best inventions of \d{4}|you may also like|you might also like|recommended reading|recommended articles|read next|more from aeon|more from psyche|more from this publication|discover more stories|keep reading|©\s*aeon media group|aeon media group ltd)/i;
@@ -559,7 +559,7 @@ export async function POST(req: Request) {
     }
     const roundRobin: FeedEssay[] = [];
     let added = true;
-    while (added && roundRobin.length < count * 20) {
+    while (added && roundRobin.length < count * 30) {
       added = false;
       for (const [, arr] of bySource) {
         const next = arr.shift();
@@ -570,7 +570,7 @@ export async function POST(req: Request) {
       }
     }
     const relevanceRanked = [...roundRobin].sort((left, right) => scoreCatRelevance(right.title, right.excerpt) - scoreCatRelevance(left.title, left.excerpt));
-    const candidates = pickMixedUnseenEssays(relevanceRanked, seenIds, count * 12);
+    const candidates = pickMixedUnseenEssays(relevanceRanked, seenIds, count * 20);
 
     const enriched: FeedEssay[] = [];
     const usedSources = new Set<string>();
