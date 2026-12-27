@@ -46,16 +46,45 @@ Category: ${category}
 Essay:
 ${excerpt}`;
 
-    const openRouterKey = process.env.OPENROUTER_API_KEY || "";
     const geminiKey =
       process.env.GEMINI_API_KEY ||
       process.env.GOOGLE_GENERATIVE_AI_API_KEY ||
       "";
+    const openRouterKey = process.env.OPENROUTER_API_KEY || "";
 
     let rawText = "";
-    let providerError = "";
+    const errors: string[] = [];
 
-    if (openRouterKey) {
+    // 1. Primary: Gemini 3.5 Flash Lite
+    if (geminiKey) {
+      const models = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite"];
+      for (const model of models) {
+        const gRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: {
+                temperature: 0.2,
+                responseMimeType: "application/json",
+              },
+            }),
+          }
+        );
+        const gData = await gRes.json().catch(() => ({}));
+        if (gRes.ok) {
+          rawText = String(gData?.candidates?.[0]?.content?.parts?.[0]?.text || "");
+          if (rawText) break;
+        } else {
+          errors.push(`Gemini(${model}) ${gRes.status}: ${gData?.error?.message || "failed"}`);
+        }
+      }
+    }
+
+    // 2. Fallback: OpenRouter
+    if (!rawText && openRouterKey) {
       const orRes = await fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST",
         headers: {
@@ -75,39 +104,14 @@ ${excerpt}`;
       if (orRes.ok) {
         rawText = String(orData?.choices?.[0]?.message?.content || "");
       } else {
-        providerError = `OpenRouter ${orRes.status}: ${orData?.error?.message || "request failed"}`;
-      }
-    }
-
-    if (!rawText && geminiKey) {
-      const gRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: {
-              temperature: 0.2,
-              responseMimeType: "application/json",
-            },
-          }),
-        }
-      );
-      const gData = await gRes.json().catch(() => ({}));
-      if (gRes.ok) {
-        rawText = String(gData?.candidates?.[0]?.content?.parts?.[0]?.text || "");
-      } else {
-        providerError = [providerError, `Gemini ${gRes.status}: ${gData?.error?.message || "failed"}`]
-          .filter(Boolean)
-          .join(" | ");
+        errors.push(`OpenRouter ${orRes.status}: ${orData?.error?.message || "request failed"}`);
       }
     }
 
     if (!rawText) {
       return NextResponse.json(
         {
-          error: providerError || "No AI API key configured (OPENROUTER_API_KEY or GEMINI_API_KEY)",
+          error: errors.join(" | ") || "No AI API key configured",
           shortSummary: "",
           centralIdea: "",
           authorPov: "",
