@@ -1781,13 +1781,13 @@ export default function Home() {
   ).length;
 
   return (
-    <main className="min-h-screen bg-[#f5f7fb] text-slate-900">
-      <div className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 px-4 py-2.5 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
-          <span className="text-sm font-black tracking-wide text-slate-900">
+    <main className="catlab-shell min-h-screen bg-[#f5f7fb] text-slate-900">
+      <div className="catlab-topbar sticky top-0 z-40 border-b border-slate-200 bg-white/95 px-4 py-2.5 backdrop-blur">
+        <div className="catlab-topbar-inner mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
+          <span className="catlab-brand text-sm font-black tracking-wide text-slate-900">
             CAT <span className="text-blue-600">AI</span> LAB
           </span>
-          <div className="flex flex-wrap rounded-xl bg-slate-100 p-1">
+          <div className="catlab-nav flex flex-wrap rounded-xl bg-slate-100 p-1">
             <button
               type="button"
               onClick={() => setActiveLab("quant")}

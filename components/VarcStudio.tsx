@@ -1405,10 +1405,10 @@ const mins = Math.floor(readSeconds / 60);
   });
 
   return (
-    <div className="min-h-screen bg-[#f4f6fb] text-slate-900">
-      <div className="mx-auto max-w-6xl px-4 py-7 sm:px-6 lg:px-8">
+    <div className="varc-studio-shell min-h-screen bg-[#f4f6fb] text-slate-900">
+      <div className="varc-studio-container mx-auto max-w-6xl px-4 py-7 sm:px-6 lg:px-8">
         {/* Top Workspace Header */}
-        <div className="mb-6 flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs lg:flex-row lg:items-center">
+        <div className="varc-studio-hero mb-6 flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs lg:flex-row lg:items-center">
           <div>
             <div className="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
               <span>CAT VARC</span>
@@ -1491,8 +1491,8 @@ const mins = Math.floor(readSeconds / 60);
         )}
 
         {/* Clean Summary Strip (Quant-style metrics) */}
-        <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
+        <div className="varc-metrics mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="varc-metric rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
             <div className="text-xs font-medium text-slate-500">Unread Queue</div>
             <div className="mt-1 text-2xl font-bold text-slate-900">{queue.length}</div>
             <div className="mt-0.5 text-[11px] text-slate-400">800–1,000 words</div>
@@ -1820,7 +1820,7 @@ const mins = Math.floor(readSeconds / 60);
                   return (
                     <div
                       key={essay.id}
-                      className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs transition hover:border-slate-300"
+                      className="varc-essay-card flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs transition hover:border-slate-300"
                     >
                       <div>
                         <div className="flex items-center justify-between gap-2">
