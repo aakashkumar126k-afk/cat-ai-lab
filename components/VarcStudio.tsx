@@ -816,13 +816,25 @@ export default function VarcStudio() {
   // =========================================================
   // VIEW C: MAIN VARC STUDIO DASHBOARD
   // =========================================================
+
+  const getArchiveRecords = (): ReadEssayRecord[] => {
+    if (Array.isArray(readHistory) && readHistory.length > 0) return readHistory;
+    if (typeof window === "undefined") return [];
+    try {
+      const raw = localStorage.getItem("cat_ai_lab_varc_history_v1");
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  };
+
   const displayedList =
     subTab === "queue"
       ? queue
       : subTab === "bookmarks"
         ? bookmarks
-        : (readHistory.length > 0 ? readHistory : (() => {
-        if (typeof window === "undefined") return [];
+        : getArchiveRecords();
         try {
           const raw = localStorage.getItem("cat_ai_lab_varc_history_v1");
           const parsed = raw ? JSON.parse(raw) : [];
