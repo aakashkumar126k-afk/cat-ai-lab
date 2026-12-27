@@ -123,21 +123,56 @@ function clipToWordRange(text: string, minWords = 800, maxWords = 1000): string 
 }
 
 async function fetchFullArticleText(url: string): Promise<string> {
-  if (!url || !/^https?:\/\//i.test(url)) return "";
+  if (!url || !/^https?:\\/\\//i.test(url)) return "";
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 5500);
+  const timer = setTimeout(() => controller.abort(), 9000);
   try {
     const res = await fetch(url, {
       signal: controller.signal,
-      headers: { "User-Agent": "Mozilla/5.0 (compatible; CAT-AI-Lab-Reader/1.0)" },
-      next: { revalidate: 3600 },
+      headers: {
+        "User-Agent": "Mozilla/5.0 (compatible; CAT-AI-Lab-Reader/1.0)",
+        Accept: "text/html,application/xhtml+xml",
+      },
+      cache: "no-store",
     });
     if (!res.ok) return "";
     const html = await res.text();
-    const paras = Array.from(html.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi))
+
+    // Prefer the article container where present; otherwise inspect all paragraphs.
+    const articleMatch =
+      html.match(/<article\\b[^>]*>([\\s\\S]*?)<\\/article>/i) ||
+      html.match(/<main\\b[^>]*>([\\s\\S]*?)<\\/main>/i);
+    const articleHtml = articleMatch?.[1] || html;
+    const paras = Array.from(articleHtml.matchAll(/<p\\b[^>]*>([\\s\\S]*?)<\\/p>/gi))
       .map((m) => stripHtml(m[1]))
       .filter((p) => p.length >= 60 && !PROMO_PARA_RE.test(p));
-    return paras.join("\n\n").trim();
+
+    // Some publishers expose the article body in JSON-LD rather than paragraph markup.
+    let jsonLdText = "";
+    if (paras.join(" ").split(/\\s+/).filter(Boolean).length < 500) {
+      const scripts = Array.from(html.matchAll(/<script[^>]+type=["']application\\/ld\\+json["'][^>]*>([\\s\\S]*?)<\\/script>/gi));
+      for (const script of scripts) {
+        try {
+          const parsed = JSON.parse(script[1]);
+          const records = Array.isArray(parsed) ? parsed : [parsed];
+          const stack = [...records];
+          while (stack.length) {
+            const node = stack.pop();
+            if (!node || typeof node !== "object") continue;
+            if (Array.isArray(node)) { stack.push(...node); continue; }
+            if (typeof node.articleBody === "string" && node.articleBody.length > jsonLdText.length) {
+              jsonLdText = stripHtml(node.articleBody);
+            }
+            if (node["@graph"]) stack.push(node["@graph"]);
+          }
+        } catch {}
+      }
+    }
+
+    const paragraphText = paras.join("\\n\\n").trim();
+    const paragraphWords = paragraphText.split(/\\s+/).filter(Boolean).length;
+    const jsonWords = jsonLdText.split(/\\s+/).filter(Boolean).length;
+    return jsonWords > paragraphWords ? jsonLdText : paragraphText;
   } catch {
     return "";
   } finally {
@@ -299,11 +334,22 @@ export async function POST(req: Request) {
     const seenIds = new Set<string>(Array.isArray(body?.seenIds) ? body.seenIds.map(String) : []);
     const count = Math.min(8, Math.max(6, Number(body?.count) || 6));
 
-    const results = await Promise.all(
-      VARC_SOURCES_20.filter((s) => !s.paywalled).map((src) =>
-        fetchSingleFeed(src.feeds[0], src.name, src.category)
-      )
+    const activeSources = VARC_SOURCES_20.filter((s) => !s.paywalled);
+    const feedResults = await Promise.all(
+      activeSources.map(async (src) => {
+        const perFeed = await Promise.all(
+          src.feeds.map((feedUrl) => fetchSingleFeed(feedUrl, src.name, src.category))
+        );
+        const seenUrls = new Set<string>();
+        return perFeed.flat().filter((item) => {
+          const key = item.url.trim().toLowerCase();
+          if (!key || seenUrls.has(key)) return false;
+          seenUrls.add(key);
+          return true;
+        });
+      })
     );
+    const results = feedResults;
 
     const flatItems = results.flat();
     const bySource = new Map<string, FeedEssay[]>();
@@ -329,59 +375,64 @@ export async function POST(req: Request) {
 
     const enriched: FeedEssay[] = [];
     const usedSources = new Set<string>();
+    const diagnostics: Array<{ source: string; title: string; status: string; detail?: string }> = [];
 
-    for (const item of candidates) {
-      if (enriched.length >= count) break;
-      const srcKey = item.source.trim().toLowerCase();
-      if (usedSources.has(srcKey)) continue;
-
-      const fullText = await fetchFullArticleText(item.url);
-      const rawText = fullText.length > item.excerpt.length ? fullText : item.excerpt;
-      // Do not fall back to a blunt first-1,000-word clip: reject the article
-      // when we cannot produce a complete, coherent passage.
-      const clipped = condenseToCatPassage(rawText, 800, 1000);
-      if (!clipped) continue;
-
-      const actualWords = clipped.trim().split(/\s+/).filter(Boolean).length;
-      const quality = verifyCatEssay({ id: item.id, title: item.title, source: item.source, category: item.category, excerpt: clipped });
-      if (!quality.passed || actualWords !== quality.wordCount) continue;
-      usedSources.add(srcKey);
-      enriched.push({
-        ...item,
-        excerpt: clipped,
-        content: clipped,
-        wordCount: actualWords,
-      });
-    }
-
-    if (enriched.length < count) {
-      const usedIds = new Set(enriched.map((e) => e.id));
-      for (const item of candidates) {
-        if (enriched.length >= count) break;
-        const srcKey = item.source.trim().toLowerCase();
-        if (usedIds.has(item.id) || usedSources.has(srcKey)) continue;
-
+    // Process in small parallel batches: this gives article pages more time to load
+    // without making the server wait for every candidate serially.
+    for (let offset = 0; offset < candidates.length && enriched.length < count; offset += 6) {
+      const batch = candidates.slice(offset, offset + 6);
+      const checked = await Promise.all(batch.map(async (item) => {
         const fullText = await fetchFullArticleText(item.url);
         const rawText = fullText.length > item.excerpt.length ? fullText : item.excerpt;
-        const clipped = condenseToCatPassage(rawText, 800, 1000);
-        if (!clipped) continue;
+        const sourceWords = rawText.trim().split(/\\s+/).filter(Boolean).length;
+        const passage = condenseToCatPassage(rawText, 800, 1000);
+        if (!passage) {
+          return { item, passage: null as string | null, reason: `Only ${sourceWords} extractable source words or no complete 800–1,000-word passage` };
+        }
 
-        const actualWords = clipped.trim().split(/\s+/).filter(Boolean).length;
-        const quality = verifyCatEssay({ id: item.id, title: item.title, source: item.source, category: item.category, excerpt: clipped });
-        if (!quality.passed || actualWords !== quality.wordCount) continue;
-        usedIds.add(item.id);
+        const actualWords = passage.trim().split(/\\s+/).filter(Boolean).length;
+        const quality = verifyCatEssay({
+          id: item.id,
+          title: item.title,
+          source: item.source,
+          category: item.category,
+          excerpt: passage,
+        });
+        if (!quality.passed || actualWords !== quality.wordCount) {
+          return { item, passage: null as string | null, reason: quality.reasons.join("; ") || "Word-count verification mismatch" };
+        }
+        return { item, passage, reason: "" };
+      }));
+
+      for (const result of checked) {
+        const srcKey = result.item.source.trim().toLowerCase();
+        if (!result.passage) {
+          diagnostics.push({ source: result.item.source, title: result.item.title, status: "rejected", detail: result.reason });
+          continue;
+        }
+        if (usedSources.has(srcKey)) {
+          diagnostics.push({ source: result.item.source, title: result.item.title, status: "rejected", detail: "Another essay from this publication is already in this batch" });
+          continue;
+        }
+        const actualWords = result.passage.trim().split(/\\s+/).filter(Boolean).length;
         usedSources.add(srcKey);
         enriched.push({
-          ...item,
-          excerpt: clipped,
-          content: clipped,
+          ...result.item,
+          excerpt: result.passage,
+          content: result.passage,
           wordCount: actualWords,
         });
+        diagnostics.push({ source: result.item.source, title: result.item.title, status: "accepted", detail: `${actualWords} words` });
+        if (enriched.length >= count) break;
       }
     }
     return NextResponse.json({
       essays: enriched,
       sourcesUsed: enriched.map((s) => s.source),
+      requestedCount: count,
+      returnedCount: enriched.length,
+      shortfall: Math.max(0, count - enriched.length),
+      diagnostics,
       windowHours: 48,
     });
   } catch (err) {
