@@ -19,7 +19,7 @@ const BANNED_TITLE_RE =
   /(most popular|top \d+|best of|roundup|digest|newsletter|stories of \d{4}|q&a|live updates|puzzle|quiz|riddle|crossword|brainteaser|aeon video|watch on aeon|^\s*\d+\s+(?:brain discoveries|ways|reasons|things|lessons|facts|trends|tips|ideas|inventions|breakthroughs))/i;
 
 const PROMO_PARA_RE =
-  /(enjoying this article|consider supporting|by subscribing|purchasing a subscription|sign up for|newsletter|all rights reserved|cookie policy|privacy policy|editorially independent publication|simons foundation|read later icon|prioritize .* in your search|search and ai results)/i;
+  /(enjoying this article|consider supporting|consider aiding its sustenance|one-time or loyal donation|reader patronage|by subscribing|purchasing a subscription|sign up for|newsletter|all rights reserved|cookie policy|privacy policy|editorially independent publication|simons foundation|read later icon|prioritize .* in your search|search and ai results)/i;
 
 function decodeEntities(text: string): string {
   return text
@@ -209,7 +209,8 @@ function scoreCatRelevance(title: string, excerpt: string): number {
   ];
   const lowFitTitle = [
     /\b(how to|tips for|ways to|guide to|field guide|self[- ]help|fall in love|relationship advice|dating)\b/i,
-    /\b(new study|study finds|research finds|researchers found|linked to|associated with|predicts? a|predictor of)\b/i,
+    /\b(new study|study finds|research finds|researchers found|linked to|associated with|predicts? a|predictors? of|survey finds|poll finds)\b/i,
+    /\b(survey|poll|questionnaire|clinical trial|case-control study|cohort study)\b/i,
     /\b(symptoms|treatment|diagnosis|clinical trial|patients?)\b/i,
     /\b(personality test|what your .* says about you|daily horoscope)\b/i,
   ];
@@ -219,7 +220,7 @@ function scoreCatRelevance(title: string, excerpt: string): number {
   const opening = excerpt.split(/\n{2,}/).slice(0, 5).join(" ").toLowerCase();
   const studySignals = [
     /\b(according to a new study|a new study|the study found|researchers found|researchers reported)\b/g,
-    /\b(participants|respondents|survey data|sample of \d+|published in the journal)\b/g,
+    /\b(participants|respondents|survey data|survey of (?:adults|people|participants)|sample of \d+|published in the journal)\b/g,
     /\b(the researchers|the study suggests|the findings show|the findings suggest|data from \d+)\b/g,
     /\b(odds ratio|statistically significant|correlation coefficient|p-value|regression analysis)\b/g,
   ].reduce((sum, re) => sum + (opening.match(re) || []).length, 0);
@@ -228,7 +229,7 @@ function scoreCatRelevance(title: string, excerpt: string): number {
     /\b(however|nevertheless|yet|by contrast|on the other hand|this distinction|the paradox)\b/g,
     /\b(we must distinguish|it is tempting to|a more useful way|the question is not|this raises the question)\b/g,
   ].reduce((sum, re) => sum + (opening.match(re) || []).length, 0);
-  const studyPenalty = studySignals >= 3 && argumentSignals < 3 ? 32 : 0;
+  const studyPenalty = studySignals >= 2 && argumentSignals < 3 ? 42 : 0;
   const personalAdvicePenalty = /\b(you can|try these|start by|your relationship|your partner|your daily routine)\b/i.test(opening) ? 12 : 0;
   return positives - negatives * 4 - titlePenalty * 15 - studyPenalty - personalAdvicePenalty;
 }
