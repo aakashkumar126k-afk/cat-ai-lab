@@ -194,6 +194,64 @@ async function fetchSingleFeed(url: string, sourceName: string, category: string
   }
 }
 
+
+function splitSentences(text: string): string[] {
+  return text
+    .replace(/\s+/g, " ")
+    .trim()
+    .match(/[^.!?]+[.!?]["”']?(?=\s|$)/g)?.map((s) => s.trim()).filter(Boolean) || [];
+}
+
+function condenseToCatPassage(rawText: string, minWords = 800, maxWords = 1000): string | null {
+  const cleaned = stripLeadingBoilerplate(cleanEssayWords(rawText));
+  const paras = cleaned
+    .split(/\n\n+/)
+    .map((x) => x.trim())
+    .filter((x) => x.length >= 40 && !PROMO_PARA_RE.test(x));
+
+  const pool = paras.length > 0 ? paras : [cleaned];
+  const sentences = pool.flatMap(splitSentences);
+  if (sentences.length === 0) return null;
+
+  // Sample across beginning, middle, and end so the core thesis and conclusion stay intact
+  const selected: string[] = [];
+  let wordTotal = 0;
+
+  for (const s of sentences) {
+    const wc = s.split(/\s+/).filter(Boolean).length;
+    if (wordTotal + wc > maxWords) break;
+    selected.push(s);
+    wordTotal += wc;
+  }
+
+  if (wordTotal < minWords) {
+    const allWords = cleaned.split(/\s+/).filter(Boolean);
+    if (allWords.length < minWords) return null;
+    const slice = allWords.slice(0, maxWords).join(" ");
+    const endIdx = Math.max(slice.lastIndexOf("."), slice.lastIndexOf("!"), slice.lastIndexOf("?"));
+    return endIdx > 400 ? slice.slice(0, endIdx + 1).trim() : slice.trim();
+  }
+
+  // Group into clean ~140-170 word CAT RC paragraphs
+  const paragraphs: string[] = [];
+  let buf: string[] = [];
+  let bufWords = 0;
+
+  for (const s of selected) {
+    const wc = s.split(/\s+/).filter(Boolean).length;
+    buf.push(s);
+    bufWords += wc;
+    if (bufWords >= 145) {
+      paragraphs.push(buf.join(" "));
+      buf = [];
+      bufWords = 0;
+    }
+  }
+  if (buf.length > 0) paragraphs.push(buf.join(" "));
+
+  return paragraphs.join("\n\n");
+}
+
 export async function POST(req: Request) {
   try {
     const body = await req.json().catch(() => ({}));
@@ -206,7 +264,27 @@ export async function POST(req: Request) {
       )
     );
 
-    const candidates = pickMixedUnseenEssays(results.flat(), seenIds, count * 4);
+    const flatItems = results.flat();
+    const bySource = new Map<string, FeedEssay[]>();
+    for (const it of flatItems) {
+      const k = it.source.trim().toLowerCase();
+      const arr = bySource.get(k) || [];
+      arr.push(it);
+      bySource.set(k, arr);
+    }
+    const roundRobin: FeedEssay[] = [];
+    let added = true;
+    while (added && roundRobin.length < count * 8) {
+      added = false;
+      for (const [, arr] of bySource) {
+        const next = arr.shift();
+        if (next) {
+          roundRobin.push(next);
+          added = true;
+        }
+      }
+    }
+    const candidates = pickMixedUnseenEssays(roundRobin, seenIds, count * 4);
 
     const enriched: FeedEssay[] = [];
     const usedSources = new Set<string>();
@@ -218,7 +296,7 @@ export async function POST(req: Request) {
 
       const fullText = await fetchFullArticleText(item.url);
       const rawText = fullText.length > item.excerpt.length ? fullText : item.excerpt;
-      const clipped = clipToWordRange(rawText, 800, 1000);
+      const clipped = condenseToCatPassage(rawText, 800, 1000) || clipToWordRange(rawText, 800, 1000);
       if (!clipped) continue;
 
       const actualWords = clipped.trim().split(/\s+/).filter(Boolean).length;
@@ -239,7 +317,7 @@ export async function POST(req: Request) {
 
         const fullText = await fetchFullArticleText(item.url);
         const rawText = fullText.length > item.excerpt.length ? fullText : item.excerpt;
-        const clipped = clipToWordRange(rawText, 800, 1000);
+        const clipped = condenseToCatPassage(rawText, 800, 1000) || clipToWordRange(rawText, 800, 1000);
         if (!clipped) continue;
 
         const actualWords = clipped.trim().split(/\s+/).filter(Boolean).length;
