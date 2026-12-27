@@ -220,7 +220,8 @@ export default function VarcStudio() {
     if (!activeEssay) return;
     const isArch = subTab === "archive" || readHistory.some((r) => r.id === activeEssay.id);
     if (!isArch) return;
-    if (aiAnalysisMap[activeEssay.id]?.centralIdea) return;
+    const cached = aiAnalysisMap[activeEssay.id];
+    if (cached?.centralIdea?.trim() && cached?.shortSummary?.trim()) return;
 
     let cancelled = false;
     setAiAnalysisLoading(true);
@@ -815,6 +816,51 @@ const mins = Math.floor(readSeconds / 60);
                   ? "Analyzing with AI..."
                   : `Tone: ${aiAnalysisMap[activeEssay.id]?.tone || "Loading..."}`}
               </span>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!activeEssay) return;
+                  setAiAnalysisMap((prev) => {
+                    const next = { ...prev };
+                    delete next[activeEssay.id];
+                    try {
+                      localStorage.setItem("cat_ai_lab_varc_ai_analysis_v1", JSON.stringify(next));
+                    } catch {}
+                    return next;
+                  });
+                  setAiAnalysisError("");
+                  setAiAnalysisLoading(true);
+                  fetch("/api/varc-analyze", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      title: activeEssay.title,
+                      source: activeEssay.source,
+                      category: activeEssay.category,
+                      excerpt: activeEssay.excerpt,
+                    }),
+                  })
+                    .then(async (r) => {
+                      const d = await r.json();
+                      if (!r.ok) throw new Error(d.error || "Failed to analyze");
+                      return d;
+                    })
+                    .then((d) => {
+                      setAiAnalysisMap((prev) => {
+                        const next = { ...prev, [activeEssay.id]: d };
+                        try {
+                          localStorage.setItem("cat_ai_lab_varc_ai_analysis_v1", JSON.stringify(next));
+                        } catch {}
+                        return next;
+                      });
+                    })
+                    .catch((e) => setAiAnalysisError(String(e?.message || "AI analysis failed")))
+                    .finally(() => setAiAnalysisLoading(false));
+                }}
+                className="rounded-full border border-amber-300 bg-amber-50 px-3 py-0.5 text-xs font-semibold text-amber-900 hover:bg-amber-100"
+              >
+                Re-analyze with AI
+              </button>
             </div>
 
             {aiAnalysisError && (
