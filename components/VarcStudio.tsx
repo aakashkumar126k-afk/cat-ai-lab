@@ -243,12 +243,13 @@ function toReaderParagraphs(raw: string): string[] {
 export default function VarcStudio() {
   const [subTab, setSubTab] = useState<"queue" | "bookmarks" | "archive">("queue");
   const [categoryFilter, setCategoryFilter] = useState<string>("All");
-  const [lengthFilter, setLengthFilter] = useState<"all" | "short" | "medium" | "long">("all");
+  const [lengthFilter, setLengthFilter] = useState<"all" | "short" | "medium">("all");
   const [fontScale, setFontScale] = useState<"sm" | "md" | "lg">("md");
   const [queue, setQueue] = useState<VarcEssay[]>([]);
   const [bookmarks, setBookmarks] = useState<VarcEssay[]>([]);
   const [readHistory, setReadHistory] = useState<ReadEssayRecord[]>([]);
   const [msRemaining, setMsRemaining] = useState<number>(0);
+  const [cycleRemaining, setCycleRemaining] = useState<number>(CYCLE_48H_MS);
   const [loadingVault, setLoadingVault] = useState<boolean>(true);
   const [refreshingQueue, setRefreshingQueue] = useState<boolean>(false);
   const [refreshError, setRefreshError] = useState<string>("");
@@ -408,6 +409,36 @@ export default function VarcStudio() {
       setRefreshingQueue(false);
     }
   }
+
+  useEffect(() => {
+    let deadline = 0;
+    try {
+      const stored = Number(localStorage.getItem(CYCLE_DEADLINE_KEY) || 0);
+      deadline = stored > Date.now() ? stored : Date.now() + CYCLE_48H_MS;
+      localStorage.setItem(CYCLE_DEADLINE_KEY, String(deadline));
+    } catch {
+      deadline = Date.now() + CYCLE_48H_MS;
+    }
+
+    let refreshingAtExpiry = false;
+    const tick = () => {
+      const remaining = Math.max(0, deadline - Date.now());
+      setCycleRemaining(remaining);
+      if (remaining === 0 && !refreshingAtExpiry) {
+        refreshingAtExpiry = true;
+        deadline = Date.now() + CYCLE_48H_MS;
+        try {
+          localStorage.setItem(CYCLE_DEADLINE_KEY, String(deadline));
+        } catch {}
+        void loadVault(true);
+        refreshingAtExpiry = false;
+      }
+    };
+
+    tick();
+    const interval = window.setInterval(tick, 1000);
+    return () => window.clearInterval(interval);
+  }, []);
 
   useEffect(() => {
     loadVault(false);
@@ -1248,7 +1279,6 @@ const mins = Math.floor(readSeconds / 60);
     if (!matchesCategory) return false;
     if (lengthFilter === "short") return e.wordCount >= 800 && e.wordCount < 900;
     if (lengthFilter === "medium") return e.wordCount >= 900 && e.wordCount <= 1000;
-    if (lengthFilter === "long") return false;
     return true;
   });
 
@@ -1323,7 +1353,7 @@ const mins = Math.floor(readSeconds / 60);
           </div>
           <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
             <div className="text-xs font-medium text-slate-500">Next Auto-Refresh</div>
-            <div className="mt-1 text-lg font-bold text-slate-900">{hoursLeft}h left</div>
+            <div className="mt-1 text-lg font-bold text-slate-900">{formatHms(cycleRemaining)}</div>
             <div className="mt-0.5 text-[11px] text-slate-400">Retired items: {readHistory.length + bookmarks.length}</div>
           </div>
         </div>
@@ -1540,8 +1570,7 @@ const mins = Math.floor(readSeconds / 60);
                       { id: "all", label: "All Lengths" },
                       { id: "short", label: "800–900w" },
                       { id: "medium", label: "900–1,000w" },
-                      { id: "long", label: "Not applicable" },
-                    ] as const
+                                          ] as const
                   ).map((len) => (
                     <button
                       key={len.id}
