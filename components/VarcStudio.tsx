@@ -121,7 +121,7 @@ function cleanReaderParagraphs(raw: string): string[] {
     .map((s) => s.trim())
     .filter(Boolean);
 
-  return (paras.length > 0 ? paras : [decoded.trim()].filter(Boolean)).slice(0, 35);
+  return paras.length > 0 ? paras : [decoded.trim()].filter(Boolean);
 }
 
 
@@ -261,7 +261,9 @@ export default function VarcStudio() {
     const now = Date.now();
 
     try {
-      if (!forceNew) {
+      if (forceNew) {
+        localStorage.removeItem(batchKey);
+      } else {
         const cachedRaw = localStorage.getItem(batchKey);
         if (cachedRaw) {
           const cached = JSON.parse(cachedRaw);
@@ -271,9 +273,23 @@ export default function VarcStudio() {
         }
       }
 
-      const seenIds = Array.from(getSeenEssaySet());
+      // Exclude only essays the user has actually completed, not essays merely fetched.
+      let seenIds: string[] = [];
+      try {
+        const historyRaw = localStorage.getItem("cat_ai_lab_varc_history_v1");
+        const history = historyRaw ? JSON.parse(historyRaw) : [];
+        if (Array.isArray(history)) {
+          seenIds = history.flatMap((item: { id?: string; title?: string; source?: string; url?: string }) => [
+            ...(item?.id ? [String(item.id)] : []),
+            essayFingerprint(item || {}),
+          ]);
+        }
+      } catch {
+        seenIds = [];
+      }
+
       const ctrl = new AbortController();
-      const tid = setTimeout(() => ctrl.abort(), 20000);
+      const tid = setTimeout(() => ctrl.abort(), 25000);
       let res: Response;
       try {
         res = await fetch("/api/varc-feed", {
@@ -287,20 +303,34 @@ export default function VarcStudio() {
         clearTimeout(tid);
       }
 
-      if (!res.ok) return [];
+      if (!res.ok) throw new Error(`VARC feed request failed (HTTP ${res.status}).`);
       const data = await res.json();
-      const essays = Array.isArray(data?.essays) ? data.essays : [];
+      if (data?.error) throw new Error(String(data.error));
+      const rawEssays = Array.isArray(data?.essays) ? data.essays : [];
+
+      // Client-side integrity gate: exactly 800–1,000 real whitespace-separated words,
+      // and never more than one essay from the same publication.
+      const sourceSet = new Set<string>();
+      const essays = rawEssays.filter((essay: VarcEssay) => {
+        const text = String(essay?.excerpt || "");
+        const words = text.trim().split(/\s+/).filter(Boolean).length;
+        const source = String(essay?.source || "").trim().toLowerCase();
+        if (!source || sourceSet.has(source) || words < 800 || words > 1000 || words !== Number(essay.wordCount)) {
+          return false;
+        }
+        sourceSet.add(source);
+        return true;
+      });
+
       if (essays.length > 0) {
-        // Fetching an essay must not mark it as read. The seen ledger is updated
-        // only after the user completes the reading session.
         localStorage.setItem(batchKey, JSON.stringify({
           essays,
           expiresAt: now + ROTATION_WINDOW_MS,
         }));
       }
       return essays as VarcEssay[];
-    } catch {
-      return [];
+    } catch (error) {
+      throw error;
     }
   };
 
@@ -335,53 +365,44 @@ export default function VarcStudio() {
     setRefreshError("");
 
     try {
-      const fresh = await fetchFresh48hBatch(forceRefresh);
-      const liveOnly = Array.isArray(fresh)
-        ? fresh.filter((essay) => essay?.source && essay.source !== "CAT Editorial Reader")
-        : [];
-
-      if (liveOnly.length > 0) {
-        setQueue(liveOnly);
-        return;
-      }
-
-      // A manual refresh must never replace a valid live queue with the legacy
-      // curated feed. Keep the current queue and explain why it did not change.
-      if (forceRefresh) {
-        setRefreshError("No new eligible unseen essays were returned. Your current queue has been kept.");
-        return;
-      }
-
-      // Legacy endpoint is retained only as an initial-load fallback.
-      const res = await fetch(`/api/varc?t=${Date.now()}`, {
-        cache: "no-store",
-      });
-      if (!res.ok) {
-        throw new Error(`VARC feed request failed (HTTP ${res.status}).`);
-      }
-
-      const data = await res.json();
-      setQueue(Array.isArray(data.queue) ? data.queue : []);
-      setBookmarks(Array.isArray(data.bookmarks) ? data.bookmarks : []);
-
-      if (Array.isArray(data.readHistory) && data.readHistory.length > 0) {
-        setReadHistory(data.readHistory);
-        try {
-          localStorage.setItem("cat_ai_lab_varc_history_v1", JSON.stringify(data.readHistory));
-        } catch {}
-      } else {
-        try {
-          const cached = localStorage.getItem("cat_ai_lab_varc_history_v1");
-          setReadHistory(cached ? JSON.parse(cached) : []);
-        } catch {
-          setReadHistory([]);
+      // Load saved metadata from the legacy vault, but never use its queue:
+      // that queue can contain repeated-source editorial filler.
+      const metaRes = await fetch(`/api/varc?t=${Date.now()}`, { cache: "no-store" });
+      if (metaRes.ok) {
+        const meta = await metaRes.json();
+        setBookmarks(Array.isArray(meta.bookmarks) ? meta.bookmarks : []);
+        if (Array.isArray(meta.readHistory)) {
+          setReadHistory(meta.readHistory);
+          try {
+            localStorage.setItem("cat_ai_lab_varc_history_v1", JSON.stringify(meta.readHistory));
+          } catch {}
+        } else {
+          try {
+            const cachedHistory = localStorage.getItem("cat_ai_lab_varc_history_v1");
+            setReadHistory(cachedHistory ? JSON.parse(cachedHistory) : []);
+          } catch {
+            setReadHistory([]);
+          }
         }
       }
-      setMsRemaining(data.msRemaining || 0);
+
+      const fresh = await fetchFresh48hBatch(forceRefresh);
+      if (fresh.length > 0) {
+        setQueue(fresh);
+        return;
+      }
+
+      if (forceRefresh) {
+        setRefreshError("No new eligible essays from distinct publications are available right now. Your current queue has been kept.");
+      } else {
+        setQueue([]);
+        setRefreshError("The live feed did not return enough valid 800–1,000-word essays. Please try Refresh Essays again later.");
+      }
     } catch (error) {
       setRefreshError(
-        error instanceof Error ? error.message : "Unable to refresh essays. Please try again."
+        error instanceof Error ? error.message : "Unable to load essays. Please try again."
       );
+      if (!forceRefresh) setQueue([]);
     } finally {
       setLoadingVault(false);
       setRefreshingQueue(false);
@@ -808,7 +829,7 @@ export default function VarcStudio() {
             </h3>
             <div className="space-y-4 font-serif text-[15.5px] leading-7 text-slate-800">
               {currentPassage.text.split(/\n+/).map((para, idx) => (
-                <p key={idx}>{renderHighlightedParagraph(String(para || "").slice(0, 1200), Boolean((activeEssay as VarcEssay | null)?.id && (subTab === "archive" || readHistory.some((r) => r.id === (activeEssay as VarcEssay | null)?.id))))}</p>
+                <p key={idx}>{renderHighlightedParagraph(String(para || ""), Boolean((activeEssay as VarcEssay | null)?.id && (subTab === "archive" || readHistory.some((r) => r.id === (activeEssay as VarcEssay | null)?.id))))}</p>
               ))}
             </div>
           </div>
@@ -1128,7 +1149,7 @@ const mins = Math.floor(readSeconds / 60);
                 </div>
               </div>
               {cleanReaderParagraphs(String((activeEssay as VarcEssay | null)?.excerpt || "")).map((para, idx) => (
-                <p key={idx}>{renderHighlightedParagraph(String(para || "").slice(0, 1200), Boolean((activeEssay as VarcEssay | null)?.id && (subTab === "archive" || readHistory.some((r) => r.id === (activeEssay as VarcEssay | null)?.id))))}</p>
+                <p key={idx}>{renderHighlightedParagraph(String(para || ""), Boolean((activeEssay as VarcEssay | null)?.id && (subTab === "archive" || readHistory.some((r) => r.id === (activeEssay as VarcEssay | null)?.id))))}</p>
               ))}
             </div>
           </div>
@@ -1225,9 +1246,9 @@ const mins = Math.floor(readSeconds / 60);
     }
     const matchesCategory = categoryFilter === "All" || e.category === categoryFilter;
     if (!matchesCategory) return false;
-    if (lengthFilter === "short") return e.wordCount >= 600 && e.wordCount < 900;
-    if (lengthFilter === "medium") return e.wordCount >= 900 && e.wordCount <= 1200;
-    if (lengthFilter === "long") return e.wordCount > 1200 && e.wordCount <= 1500;
+    if (lengthFilter === "short") return e.wordCount >= 800 && e.wordCount < 900;
+    if (lengthFilter === "medium") return e.wordCount >= 900 && e.wordCount <= 1000;
+    if (lengthFilter === "long") return false;
     return true;
   });
 
@@ -1246,7 +1267,7 @@ const mins = Math.floor(readSeconds / 60);
               Long-Form Passages &amp; RC Practice
             </h1>
             <p className="mt-1 text-sm text-slate-500">
-              600–1,500 word editorial passages with live comprehension tracking, selection explainer, and timed 4-passage RC sets.
+              800–1,000 word editorial passages with live comprehension tracking, selection explainer, and timed 4-passage RC sets.
             </p>
           </div>
 
@@ -1284,7 +1305,7 @@ const mins = Math.floor(readSeconds / 60);
           <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
             <div className="text-xs font-medium text-slate-500">Unread Queue</div>
             <div className="mt-1 text-2xl font-bold text-slate-900">{queue.length}</div>
-            <div className="mt-0.5 text-[11px] text-slate-400">600–1,500 words</div>
+            <div className="mt-0.5 text-[11px] text-slate-400">800–1,000 words</div>
           </div>
           <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
             <div className="text-xs font-medium text-slate-500">Saved Bookmarks</div>
@@ -1403,7 +1424,7 @@ const mins = Math.floor(readSeconds / 60);
                     <span className="mr-2.5 select-none font-mono text-xs text-slate-400">
                       P{idx + 1}
                     </span>
-                    {renderHighlightedParagraph(String(para || "").slice(0, 1200), Boolean((activeEssay as VarcEssay | null)?.id && (subTab === "archive" || readHistory.some((r) => r.id === (activeEssay as VarcEssay | null)?.id))))}
+                    {renderHighlightedParagraph(String(para || ""), Boolean((activeEssay as VarcEssay | null)?.id && (subTab === "archive" || readHistory.some((r) => r.id === (activeEssay as VarcEssay | null)?.id))))}
                   </p>
                 ))}
               </div>
@@ -1517,9 +1538,9 @@ const mins = Math.floor(readSeconds / 60);
                   {(
                     [
                       { id: "all", label: "All Lengths" },
-                      { id: "short", label: "600–900w" },
-                      { id: "medium", label: "900–1,200w" },
-                      { id: "long", label: "1,200–1,500w" },
+                      { id: "short", label: "800–900w" },
+                      { id: "medium", label: "900–1,000w" },
+                      { id: "long", label: "Not applicable" },
                     ] as const
                   ).map((len) => (
                     <button
@@ -1572,7 +1593,7 @@ const mins = Math.floor(readSeconds / 60);
 
             {loadingVault ? (
               <div className="rounded-2xl border border-slate-200/90 bg-white p-10 text-center text-sm text-slate-500">
-                Loading 600–1,500 word CAT reading passages...
+                Loading 800–1,000 word CAT reading passages...
               </div>
             ) : filteredList.length === 0 ? (
               <div className="rounded-2xl border border-slate-200/90 bg-white p-10 text-center">
