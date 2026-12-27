@@ -2,6 +2,8 @@
 import { VARC_SOURCES_20, essayFingerprint, pickMixedUnseenEssays } from "@/lib/varcSources";
 import { verifyCatEssay } from "@/lib/catEssayVerifier";
 
+export const maxDuration = 60;
+
 interface FeedEssay {
   id: string;
   title: string;
@@ -194,12 +196,14 @@ async function fetchFullArticleText(url: string): Promise<string> {
     const articleText = articleParagraphs.join("\n\n").trim();
     const pageText = pageParagraphs.join("\n\n").trim();
 
-    // Prefer the semantic article container. A longer page-wide extraction is
-    // often longer only because it includes recommendation cards and footers.
-    // Use page text only when no article/main container exists at all.
-    let bestText = articleMatch
+    // Prefer the semantic article container when it contains a substantial
+    // passage. Some publishers wrap only a teaser in <article> while the
+    // actual editorial paragraphs live in <main> or elsewhere on the page.
+    // The page-wide fallback has navigation, forms and promo modules removed
+    // and still passes the same strict CAT passage verifier downstream.
+    let bestText = articleMatch && countWords(articleText) >= 800
       ? articleText
-      : pageText;
+      : pageText.length > articleText.length ? pageText : articleText;
 
     // Prefer publisher-provided Article/NewsArticle JSON-LD when it contains
     // a full-length body. It is usually cleaner than rendered page markup,
@@ -565,7 +569,7 @@ export async function POST(req: Request) {
       }
     }
     const relevanceRanked = [...roundRobin].sort((left, right) => scoreCatRelevance(right.title, right.excerpt) - scoreCatRelevance(left.title, left.excerpt));
-    const candidates = pickMixedUnseenEssays(relevanceRanked, seenIds, count * 8);
+    const candidates = pickMixedUnseenEssays(relevanceRanked, seenIds, count * 12);
 
     const enriched: FeedEssay[] = [];
     const usedSources = new Set<string>();
