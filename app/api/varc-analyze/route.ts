@@ -15,6 +15,40 @@ function extractJsonObject(raw: string): Record<string, unknown> {
   }
 }
 
+function buildLocalFallback(
+  title: string,
+  source: string,
+  category: string,
+  excerpt: string
+) {
+  const sentences = excerpt
+    .replace(/\s+/g, " ")
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length >= 45 && s.length <= 260);
+
+  const keyLines = sentences.slice(0, 3);
+  const firstTwo = sentences.slice(0, 2).join(" ");
+  const last = sentences.length > 2 ? sentences[sentences.length - 1] : "";
+
+  return {
+    shortSummary:
+      firstTwo ||
+      `Editorial reading from ${source} titled "${title}" focusing on ${category}.`,
+    centralIdea:
+      sentences[0] ||
+      `Examines the core argument presented in "${title}" within ${category}.`,
+    authorPov: last
+      ? `The author frames the discussion around key evidence and concludes that: "${last}"`
+      : "Analytical and editorial perspective; pay attention to qualifying words and scope limits.",
+    mainContext: `${category} (${source})`,
+    tone: "Analytical & Editorial",
+    criticism:
+      "Check for unstated assumptions, selection bias in examples, or missing counterarguments not covered in the excerpt.",
+    keyLines,
+  };
+}
+
 export async function POST(req: Request) {
   let category = "CAT VARC Reading";
   try {
@@ -57,33 +91,29 @@ ${excerpt}`;
 
     // 1. Primary: Gemini 3.5 Flash Lite
     if (geminiKey) {
-      const models = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite"];
-      for (const model of models) {
-        const gRes = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: {
-                temperature: 0.2,
-                responseMimeType: "application/json",
-              },
-            }),
-          }
-        );
-        const gData = await gRes.json().catch(() => ({}));
-        if (gRes.ok) {
-          rawText = String(gData?.candidates?.[0]?.content?.parts?.[0]?.text || "");
-          if (rawText) break;
-        } else {
-          errors.push(`Gemini(${model}) ${gRes.status}: ${gData?.error?.message || "failed"}`);
+      const gRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${geminiKey}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+              temperature: 0.2,
+              responseMimeType: "application/json",
+            },
+          }),
         }
+      );
+      const gData = await gRes.json().catch(() => ({}));
+      if (gRes.ok) {
+        rawText = String(gData?.candidates?.[0]?.content?.parts?.[0]?.text || "");
+      } else {
+        errors.push(`Gemini ${gRes.status}`);
       }
     }
 
-    // 2. Fallback: OpenRouter
+    // 2. Fallback 1: OpenRouter
     if (!rawText && openRouterKey) {
       const orRes = await fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST",
@@ -104,42 +134,37 @@ ${excerpt}`;
       if (orRes.ok) {
         rawText = String(orData?.choices?.[0]?.message?.content || "");
       } else {
-        errors.push(`OpenRouter ${orRes.status}: ${orData?.error?.message || "request failed"}`);
+        errors.push(`OpenRouter ${orRes.status}`);
       }
     }
 
+    // 3. Fallback 2: Smart Local Extractor (when free quotas hit 429)
     if (!rawText) {
-      return NextResponse.json(
-        {
-          error: errors.join(" | ") || "No AI API key configured",
-          shortSummary: "",
-          centralIdea: "",
-          authorPov: "",
-          mainContext: category,
-          tone: "Analytical",
-          criticism: "",
-          keyLines: [],
-        },
-        { status: 502 }
-      );
+      return NextResponse.json({
+        ...buildLocalFallback(title, source, category, excerpt),
+        _mode: "local-fallback",
+        _note: errors.join(" | ") || "API quota reached; showing quick local breakdown.",
+      });
     }
 
     const parsed = extractJsonObject(rawText);
+    const fallback = buildLocalFallback(title, source, category, excerpt);
     const keyLines = Array.isArray(parsed.keyLines)
       ? parsed.keyLines
           .map((s) => String(s || "").trim())
           .filter((s) => s.length >= 12)
           .slice(0, 5)
-      : [];
+      : fallback.keyLines;
 
     return NextResponse.json({
-      shortSummary: String(parsed.shortSummary || "").trim(),
-      centralIdea: String(parsed.centralIdea || "").trim(),
-      authorPov: String(parsed.authorPov || "").trim(),
-      mainContext: String(parsed.mainContext || "").trim() || category,
-      tone: String(parsed.tone || "").trim() || "Analytical",
-      criticism: String(parsed.criticism || "").trim(),
+      shortSummary: String(parsed.shortSummary || "").trim() || fallback.shortSummary,
+      centralIdea: String(parsed.centralIdea || "").trim() || fallback.centralIdea,
+      authorPov: String(parsed.authorPov || "").trim() || fallback.authorPov,
+      mainContext: String(parsed.mainContext || "").trim() || fallback.mainContext,
+      tone: String(parsed.tone || "").trim() || fallback.tone,
+      criticism: String(parsed.criticism || "").trim() || fallback.criticism,
       keyLines,
+      _mode: "ai",
     });
   } catch (err) {
     return NextResponse.json(
