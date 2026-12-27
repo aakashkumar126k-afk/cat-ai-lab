@@ -550,7 +550,7 @@ async function discoverSitemapCandidates(source: { name: string; feeds: string[]
 
   const robots = await fetchSitemapText(origin + "/robots.txt", 5000);
   const declaredMaps = Array.from(robots.matchAll(/^\s*Sitemap:\s*(https?:\/\/\S+)/gim)).map((match) => match[1]);
-  const sitemapUrls = Array.from(new Set([...declaredMaps, origin + "/sitemap_index.xml", origin + "/sitemap.xml"])).slice(0, 4);
+  const sitemapUrls = Array.from(new Set([...declaredMaps, origin + "/sitemap_index.xml", origin + "/sitemap.xml"])).slice(0, 3);
   const sitemapResponses = await Promise.all(sitemapUrls.map((url) => fetchSitemapText(url)));
   let articleUrls: string[] = [];
 
@@ -559,7 +559,7 @@ async function discoverSitemapCandidates(source: { name: string; feeds: string[]
     const locs = sitemapLocs(xml);
     if (/<sitemapindex\b/i.test(xml)) {
       const startIndex = seenIds.size % Math.max(1, locs.length);
-      const selectedMaps = Array.from({ length: Math.min(4, locs.length) }, (_, index) => locs[(startIndex + index) % locs.length]);
+      const selectedMaps = Array.from({ length: Math.min(2, locs.length) }, (_, index) => locs[(startIndex + index) % locs.length]);
       const children = await Promise.all(selectedMaps.map((url) => fetchSitemapText(url, 6000)));
       articleUrls.push(...children.flatMap(sitemapLocs));
     } else {
@@ -580,7 +580,7 @@ async function discoverSitemapCandidates(source: { name: string; feeds: string[]
   if (!cleanUrls.length) return [];
 
   const startIndex = seenIds.size % cleanUrls.length;
-  const selectedUrls = Array.from({ length: Math.min(8, cleanUrls.length) }, (_, index) => cleanUrls[(startIndex + index) % cleanUrls.length]);
+  const selectedUrls = Array.from({ length: Math.min(5, cleanUrls.length) }, (_, index) => cleanUrls[(startIndex + index) % cleanUrls.length]);
   const candidates = await Promise.all(selectedUrls.map(async (url): Promise<FeedEssay | null> => {
     const html = await fetchSitemapText(url, 6500);
     if (!html) return null;
@@ -660,12 +660,20 @@ export async function POST(req: Request) {
     );
     // RSS is the fast discovery layer. Supplement it with rotating sitemap/archive
     // discovery so older articles remain reachable after recent RSS entries are seen.
-    const archiveResults = await Promise.all(activeSources.map(async (source) => {
+    const archiveSources = activeSources.filter((source) => {
       const rssItems = feedResults.find((result) => result.source === source.name)?.items || [];
       const unseenRss = rssItems.filter((item) => !seenIds.has(item.id) && !seenIds.has(essayFingerprint(item)));
-      if (unseenRss.length >= 6) return { source: source.name, items: [] as FeedEssay[] };
-      return { source: source.name, items: await discoverSitemapCandidates(source, seenIds) };
-    }));
+      return unseenRss.length < 6;
+    });
+    const archiveStart = seenIds.size % Math.max(1, archiveSources.length);
+    const rotatingArchiveSources = Array.from(
+      { length: Math.min(8, archiveSources.length) },
+      (_, index) => archiveSources[(archiveStart + index) % archiveSources.length]
+    );
+    const archiveResults = await Promise.all(rotatingArchiveSources.map(async (source) => ({
+      source: source.name,
+      items: await discoverSitemapCandidates(source, seenIds),
+    })));
     for (const archive of archiveResults) {
       const target = feedResults.find((result) => result.source === archive.source);
       if (!target || !archive.items.length) continue;
