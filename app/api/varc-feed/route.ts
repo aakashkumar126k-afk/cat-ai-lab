@@ -328,7 +328,15 @@ function scoreCatRelevance(title: string, excerpt: string): number {
   const studyPenalty = studySignals >= 2 && argumentSignals < 3 ? 42 : 0;
   const empiricalNewsPenalty = empiricalNewsLead && argumentSignals < 3 ? 38 : 0;
   const personalAdvicePenalty = /\b(you can|try these|start by|your relationship|your partner|your daily routine)\b/i.test(opening) ? 12 : 0;
-  return positives - negatives * 4 - titlePenalty * 15 - studyPenalty - empiricalNewsPenalty - personalAdvicePenalty;
+  const argumentDensity = [
+    /\b(however|nevertheless|yet|although|whereas|by contrast|on the other hand)\b/gi,
+    /\b(the argument|the assumption|the paradox|the implication|this distinction|a competing explanation|the problem with this view)\b/gi,
+    /\b(we should distinguish|it is tempting to|this raises the question|the question is not|in this sense|therefore)\b/gi,
+  ].reduce((sum, pattern) => sum + (excerpt.match(pattern) || []).length, 0);
+  const weakArgumentPenalty = argumentDensity < 3 ? 12 : 0;
+  const eventReportTitlePenalty = /\b(week|today|latest|photos of|came for|plans to|seeks|airport|controversy|announces|what happened|saved for sunday|year in review|honor .{0,30} name)\b/i.test(title) ? 18 : 0;
+  const newsLeadPenalty = /^(?:on (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|\w+ \d{1,2})|this week|in a move|the announcement|the latest)\b/i.test(opening) ? 10 : 0;
+  return positives - negatives * 4 - titlePenalty * 15 - studyPenalty - empiricalNewsPenalty - personalAdvicePenalty - weakArgumentPenalty - eventReportTitlePenalty - newsLeadPenalty;
 }
 
 function inferEssayCategory(title: string, excerpt: string): FeedEssay["category"] {
@@ -812,6 +820,17 @@ export async function POST(req: Request) {
       }
     }
     await persistServedArticles(enriched);
+    const sourceStats = activeSources.map((source) => {
+      const sourceCandidates = flatItems.filter((item) => item.source === source.name);
+      const sourceChecks = diagnostics.filter((item) => item.source === source.name);
+      return {
+        source: source.name,
+        discovered: sourceCandidates.length,
+        accepted: sourceChecks.filter((item) => item.status === "accepted").length,
+        rejected: sourceChecks.filter((item) => item.status === "rejected").length,
+        rejectionReasons: Array.from(new Set(sourceChecks.filter((item) => item.status === "rejected").map((item) => item.detail || "Not eligible"))).slice(0, 2),
+      };
+    }).filter((item) => item.discovered > 0 || item.accepted > 0 || item.rejected > 0);
     return NextResponse.json({
       essays: enriched,
       sourcesUsed: enriched.map((s) => s.source),
@@ -820,6 +839,7 @@ export async function POST(req: Request) {
       shortfall: Math.max(0, count - enriched.length),
       diagnostics,
       sourceFeedStats,
+      sourceStats,
       persistentDuplicateCount: persistentIds.size,
       persistentLedgerEnabled: Boolean(getVarcRedisConfig()),
       windowHours: 48,
