@@ -1,5 +1,6 @@
 ﻿import { NextResponse } from "next/server";
 import { VARC_SOURCES_20, essayFingerprint, pickMixedUnseenEssays } from "@/lib/varcSources";
+import { verifyCatEssay } from "@/lib/catEssayVerifier";
 
 interface FeedEssay {
   id: string;
@@ -336,10 +337,14 @@ export async function POST(req: Request) {
 
       const fullText = await fetchFullArticleText(item.url);
       const rawText = fullText.length > item.excerpt.length ? fullText : item.excerpt;
-      const clipped = condenseToCatPassage(rawText, 800, 1000) || clipToWordRange(rawText, 800, 1000);
+      // Do not fall back to a blunt first-1,000-word clip: reject the article
+      // when we cannot produce a complete, coherent passage.
+      const clipped = condenseToCatPassage(rawText, 800, 1000);
       if (!clipped) continue;
 
       const actualWords = clipped.trim().split(/\s+/).filter(Boolean).length;
+      const quality = verifyCatEssay({ id: item.id, title: item.title, source: item.source, category: item.category, excerpt: clipped });
+      if (!quality.passed || actualWords !== quality.wordCount) continue;
       usedSources.add(srcKey);
       enriched.push({
         ...item,
@@ -358,10 +363,12 @@ export async function POST(req: Request) {
 
         const fullText = await fetchFullArticleText(item.url);
         const rawText = fullText.length > item.excerpt.length ? fullText : item.excerpt;
-        const clipped = condenseToCatPassage(rawText, 800, 1000) || clipToWordRange(rawText, 800, 1000);
+        const clipped = condenseToCatPassage(rawText, 800, 1000);
         if (!clipped) continue;
 
         const actualWords = clipped.trim().split(/\s+/).filter(Boolean).length;
+        const quality = verifyCatEssay({ id: item.id, title: item.title, source: item.source, category: item.category, excerpt: clipped });
+        if (!quality.passed || actualWords !== quality.wordCount) continue;
         usedIds.add(item.id);
         usedSources.add(srcKey);
         enriched.push({
