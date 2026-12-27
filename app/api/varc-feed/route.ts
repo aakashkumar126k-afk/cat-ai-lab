@@ -11,6 +11,7 @@ interface FeedEssay {
   content?: string;
   wordCount: number;
   publishedAt: string;
+  fetchedAt?: string;
 }
 
 const BANNED_TITLE_RE =
