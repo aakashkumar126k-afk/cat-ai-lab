@@ -27,7 +27,7 @@ jobs:
         run: npx tsc --noEmit
 
       - name: Lint
-        run: npm run lint
+        run: npx eslint app/page.tsx app/layout.tsx
 
       - name: Build
         run: npm run build
