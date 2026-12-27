@@ -373,54 +373,69 @@ function splitSentences(text: string): string[] {
 
 function condenseToCatPassage(rawText: string, minWords = 800, maxWords = 1000): string | null {
   const cleaned = stripLeadingBoilerplate(cleanEssayWords(rawText));
-  const paras = cleaned
+  const sourceParagraphs = cleaned
     .split(/\n\n+/)
     .map((x) => x.trim())
     .filter((x) => x.length >= 40 && !PROMO_PARA_RE.test(x));
 
-  const pool = paras.length > 0 ? paras : [cleaned];
-  const sentences = pool.flatMap(splitSentences);
-  if (sentences.length === 0) return null;
-
+  const pool = sourceParagraphs.length > 0 ? sourceParagraphs : [cleaned];
   const countWords = (value: string) => value.split(/\s+/).filter(Boolean).length;
-  const sourceWords = countWords(sentences.join(" "));
+  const sourceWords = countWords(pool.join(" "));
   if (sourceWords < minWords) return null;
 
-  // Keep a single uninterrupted passage from the article's opening.
-  // Never take separate samples from the beginning, middle, and end:
-  // that creates hidden argument jumps and weakens CAT RC comprehension practice.
-  const selected: string[] = [];
+  // Select one continuous passage from the article opening. Keep original
+  // paragraph boundaries; only split a paragraph when the word ceiling requires it.
+  const selectedParagraphs: string[] = [];
   let selectedWords = 0;
   const targetWords = Math.min(900, maxWords);
 
-  for (const sentence of sentences) {
-    const sentenceWords = countWords(sentence);
-    if (selectedWords > 0 && selectedWords + sentenceWords > maxWords) break;
-    selected.push(sentence);
-    selectedWords += sentenceWords;
+  for (const paragraph of pool) {
     if (selectedWords >= targetWords) break;
-  }
-
-  if (selectedWords < minWords || selectedWords > maxWords) return null;
-
-  // Restore readable paragraph breaks without changing sentence order or omitting
-  // any sentence inside the selected continuous section.
-  const paragraphs: string[] = [];
-  let buffer: string[] = [];
-  let bufferWords = 0;
-  for (const sentence of selected) {
-    const sentenceWords = countWords(sentence);
-    if (buffer.length > 0 && bufferWords + sentenceWords > 155) {
-      paragraphs.push(buffer.join(" "));
-      buffer = [];
-      bufferWords = 0;
+    const remaining = maxWords - selectedWords;
+    if (countWords(paragraph) <= remaining) {
+      selectedParagraphs.push(paragraph);
+      selectedWords += countWords(paragraph);
+      continue;
     }
-    buffer.push(sentence);
-    bufferWords += sentenceWords;
-  }
-  if (buffer.length > 0) paragraphs.push(buffer.join(" "));
 
-  const result = paragraphs.join("\n\n").trim();
+    const acceptedSentences: string[] = [];
+    let paragraphWords = 0;
+    for (const sentence of splitSentences(paragraph)) {
+      const sentenceWords = countWords(sentence);
+      if (selectedWords + paragraphWords + sentenceWords > maxWords) break;
+      acceptedSentences.push(sentence);
+      paragraphWords += sentenceWords;
+      if (selectedWords + paragraphWords >= targetWords) break;
+    }
+    if (acceptedSentences.length > 0) {
+      selectedParagraphs.push(acceptedSentences.join(" "));
+      selectedWords += paragraphWords;
+    }
+    break;
+  }
+
+  // Some feeds flatten every article paragraph into one block. In that case,
+  // split the continuous sentence sequence into readable display paragraphs.
+  if (selectedParagraphs.length === 1 && pool.length === 1) {
+    const sentences = splitSentences(selectedParagraphs[0]);
+    const formatted: string[] = [];
+    let buffer: string[] = [];
+    let bufferWords = 0;
+    for (const sentence of sentences) {
+      const wc = countWords(sentence);
+      if (buffer.length > 0 && bufferWords + wc > 155) {
+        formatted.push(buffer.join(" "));
+        buffer = [];
+        bufferWords = 0;
+      }
+      buffer.push(sentence);
+      bufferWords += wc;
+    }
+    if (buffer.length > 0) formatted.push(buffer.join(" "));
+    selectedParagraphs.splice(0, 1, ...formatted);
+  }
+
+  const result = selectedParagraphs.join("\n\n").trim();
   const finalWords = countWords(result);
   if (finalWords < minWords || finalWords > maxWords) return null;
   if (!/[.!?][”’"']?$/.test(result)) return null;
