@@ -1582,7 +1582,7 @@ const mins = Math.floor(readSeconds / 60);
                         </h3>
                         <p className="mt-1 text-xs text-slate-400">{essay.source}</p>
 
-                        <p className="mt-3 text-sm leading-relaxed text-slate-600 line-clamp-4">{toShortCardPreview(essay.excerpt || essay.content || "")}</p>
+                        <p className="mt-3 text-sm leading-relaxed text-slate-600 line-clamp-4">{toShortCardPreview(essay.excerpt || (essay as { content?: string }).content || "")}</p>
 
                         {subTab === "archive" && rec.thesis && (
                           <div className="mt-3 rounded-xl bg-slate-50 p-3 text-xs text-slate-700">
