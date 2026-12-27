@@ -19,7 +19,7 @@ const BANNED_TITLE_RE =
   /(most popular|top \d+|best of|roundup|digest|newsletter|stories of \d{4}|q&a|live updates|puzzle|quiz|riddle|crossword|brainteaser|aeon video|watch on aeon|^\s*\d+\s+(?:brain discoveries|ways|reasons|things|lessons|facts|trends|tips|ideas|inventions|breakthroughs))/i;
 
 const PROMO_PARA_RE =
-  /(enjoying this article|consider supporting|consider aiding its sustenance|one-time or loyal donation|reader patronage|by subscribing|purchasing a subscription|sign up for|newsletter|all rights reserved|cookie policy|privacy policy|editorially independent publication|simons foundation|read later icon|prioritize .* in your search|search and ai results)/i;
+  /(enjoying this article|consider supporting|consider aiding its sustenance|one-time or loyal donation|reader patronage|partial to bitcoin|every wednesday,? i dive into|timeless oasis of sanity|uplift the heart|vivify the mind|salve spirit|support its sustenance|support this publication|become a patron|by subscribing|purchasing a subscription|sign up for|newsletter|all rights reserved|cookie policy|privacy policy|editorially independent publication|simons foundation|read later icon|prioritize .* in your search|search and ai results)/i;
 
 function decodeEntities(text: string): string {
   return text
@@ -68,13 +68,20 @@ function stripHtml(html: string): string {
 
 
 function stripLeadingBoilerplate(text: string): string {
-  return text
-    .replace(/^An editorially independent publication supported by the Simons Foundation.s*/i, "")
-    .replace(/^Create a reading list by clicking the Read Later icon[^.]*.s*/i, "")
-    .replace(/^Click to tell Google to prioritize [^.]+?.s*/i, "")
+  const paragraphs = text
+    .split(/\n\n+/)
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean);
+  while (paragraphs.length > 0 && PROMO_PARA_RE.test(paragraphs[0])) {
+    paragraphs.shift();
+  }
+  return paragraphs
+    .join("\n\n")
+    .replace(/^An editorially independent publication supported by the Simons Foundation\.\s*/i, "")
+    .replace(/^Create a reading list by clicking the Read Later icon[^.]*\.\s*/i, "")
+    .replace(/^Click to tell Google to prioritize [^.]+?\.\s*/i, "")
     .trim();
 }
-
 function cleanEssayWords(input: string): string {
   const typoMap: Array<[RegExp, string]> = [
     [/\bteh\b/gi, "the"],
@@ -229,9 +236,12 @@ function scoreCatRelevance(title: string, excerpt: string): number {
     /\b(however|nevertheless|yet|by contrast|on the other hand|this distinction|the paradox)\b/g,
     /\b(we must distinguish|it is tempting to|a more useful way|the question is not|this raises the question)\b/g,
   ].reduce((sum, re) => sum + (opening.match(re) || []).length, 0);
+  const empiricalNewsLead =
+    /\b(a survey of|surveyed \d+|researchers surveyed|a study of \d+|the study included|participants were asked|respondents were asked|according to the study|the findings were published)\b/i.test(opening);
   const studyPenalty = studySignals >= 2 && argumentSignals < 3 ? 42 : 0;
+  const empiricalNewsPenalty = empiricalNewsLead && argumentSignals < 3 ? 38 : 0;
   const personalAdvicePenalty = /\b(you can|try these|start by|your relationship|your partner|your daily routine)\b/i.test(opening) ? 12 : 0;
-  return positives - negatives * 4 - titlePenalty * 15 - studyPenalty - personalAdvicePenalty;
+  return positives - negatives * 4 - titlePenalty * 15 - studyPenalty - empiricalNewsPenalty - personalAdvicePenalty;
 }
 
 function inferEssayCategory(title: string, excerpt: string): FeedEssay["category"] {
@@ -502,7 +512,11 @@ export async function POST(req: Request) {
         if (!quality.passed || actualWords !== quality.wordCount) {
           return { item, passage: null as string | null, reason: quality.reasons.join("; ") || "Word-count verification mismatch" };
         }
-        return { item, passage, reason: "" };
+        return {
+          item: { ...item, category: inferEssayCategory(item.title, passage) },
+          passage,
+          reason: "",
+        };
       }));
 
       for (const result of checked) {
