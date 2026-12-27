@@ -54,6 +54,7 @@ export interface VarcAnalysis {
   criticism: string;
   tone: string;
 }
+import { verifyCatEssay } from "../lib/catEssayVerifier";
 import React, { useEffect, useRef, useState } from "react";
 
 type VarcEssay = {
