@@ -88,6 +88,11 @@ export function verifyCatEssay(essay: VerifiableEssay): CatVerificationResult {
   // 4. Reject webpage furniture that can survive article extraction.
   const contaminationPatterns = [
     /more to explore/i,
+    /courtesy(?: of)?\s+.{3,100}/i,
+    /(?:photo|image|photograph) credit/i,
+    /^(?:photo|image|photograph|illustration|figure \d+|portrait of|pictured:)\b/im,
+    /(?:right|left) aboard the\b/i,
+    /(?:his|her) books include\b/i,
     /subscribe(?:\s+to)?\s+(?:our|the)\s+newsletter/i,
     /what best describes you/i,
     /first name\s*\*?\s*last name/i,
