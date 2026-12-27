@@ -371,6 +371,7 @@ export default function VarcStudio() {
   const [readSeconds, setReadSeconds] = useState<number>(0);
   const [selectedSnippet, setSelectedSnippet] = useState<string>("");
   const [explainerLoading, setExplainerLoading] = useState<boolean>(false);
+  const [explainerError, setExplainerError] = useState<string>("");
   const [explainerResult, setExplainerResult] = useState<{
     type: string;
     simpleMeaning: string;
@@ -564,15 +565,11 @@ export default function VarcStudio() {
     setJustCompletedSummary(null);
   }
 
-  async function handleTextSelection() {
-    if (!activeEssay) return;
-    const selection = window.getSelection();
-    const text = selection ? selection.toString().trim() : "";
-    if (!text || text.length < 2 || text.length > 450) return;
-    if (text === selectedSnippet) return;
-
+  async function explainSnippet(text: string) {
+    if (!activeEssay || !text || text.length < 2 || text.length > 450) return;
     setSelectedSnippet(text);
     setExplainerLoading(true);
+    setExplainerError("");
     setExplainerResult(null);
 
     try {
@@ -585,13 +582,33 @@ export default function VarcStudio() {
           contextText: activeEssay.excerpt,
         }),
       });
-      if (res.ok) {
-        const data = await res.json();
-        setExplainerResult(data);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data?.error || `Explainer request failed (HTTP ${res.status})`);
       }
+      if (!data?.simpleMeaning) {
+        throw new Error("The AI returned an incomplete explanation. Please try again.");
+      }
+      setExplainerResult({
+        type: data.type === "word" ? "word" : "sentence",
+        simpleMeaning: String(data.simpleMeaning),
+        easySynonymsOrTakeaway: String(data.easySynonymsOrTakeaway || ""),
+      });
+    } catch (error) {
+      setExplainerError(error instanceof Error ? error.message : "Could not explain this selection. Please try again.");
     } finally {
       setExplainerLoading(false);
     }
+  }
+
+  async function handleTextSelection() {
+    if (!activeEssay) return;
+    // Mobile browsers can finalize the selection just after touchend.
+    await new Promise((resolve) => window.setTimeout(resolve, 80));
+    const selection = window.getSelection();
+    const text = selection ? selection.toString().trim() : "";
+    if (!text || text.length < 2 || text.length > 450 || (text === selectedSnippet && !explainerError)) return;
+    await explainSnippet(text);
   }
 
   async function toggleBookmark(essay: VarcEssay) {
@@ -1247,6 +1264,19 @@ const mins = Math.floor(readSeconds / 60);
                     <p className="mt-3 text-xs font-semibold text-indigo-600">
                       Translating into easy English...
                     </p>
+                  )}
+
+                  {explainerError && (
+                    <div className="mt-3 rounded-lg border border-rose-200 bg-rose-50 p-3">
+                      <p className="text-xs leading-5 text-rose-700">{explainerError}</p>
+                      <button
+                        type="button"
+                        onClick={() => void explainSnippet(selectedSnippet)}
+                        className="mt-2 rounded-lg bg-rose-100 px-3 py-1.5 text-xs font-bold text-rose-800 hover:bg-rose-200"
+                      >
+                        Try again
+                      </button>
+                    </div>
                   )}
 
                   {explainerResult && (
