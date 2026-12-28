@@ -2,6 +2,7 @@ import { getVarcRedisNamespace } from "../../../lib/varcRedisNamespace";
 ﻿import { NextResponse } from "next/server";
 import { VARC_SOURCES_20, essayFingerprint, pickMixedUnseenEssays } from "@/lib/varcSources";
 import { verifyCatEssay } from "@/lib/catEssayVerifier";
+import { getRcPassageOpeningIssue } from "../../../lib/rcSourcePassage";
 
 export const maxDuration = 60;
 
@@ -853,6 +854,10 @@ export async function POST(req: Request) {
         const passage = condenseToCatPassage(rawText);
         if (!passage) {
           return { item, passage: null as string | null, reason: rawText ? "Full article extraction did not yield a complete, coherent article body (" + sourceWords + " words)" : "Full article could not be extracted; RSS metadata is not accepted as article text" };
+        }
+        const contextIssue = getRcPassageOpeningIssue(passage);
+        if (contextIssue) {
+          return { item, passage: null as string | null, reason: contextIssue };
         }
         const actualWords = passage.trim().split(/\s+/).filter(Boolean).length;
         const quality = verifyCatEssay({

@@ -29,5 +29,8 @@ jobs:
       - name: Lint root layout
         run: npx eslint app/layout.tsx
 
+      - name: Test RC passage and answer pipeline
+        run: npm run test:rc
+
       - name: Build
         run: npm run build

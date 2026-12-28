@@ -2,19 +2,43 @@ interface SentenceUnit {
   text: string;
   words: number;
   paragraphIndex: number;
-  startsParagraph: boolean;
   endsParagraph: boolean;
   startOffset: number;
   endOffset: number;
 }
 
+const DEPENDENT_OPENING =
+  /^(?:and yet|yet|however|nevertheless|therefore|thus|moreover|furthermore|instead|still|even so|whatever|whichever|whoever|these|those|such|this|it|they|their|them|he|she|his|her|its|another|a further|an important further|the latter|the former|also|rather|similarly|likewise|by contrast|in contrast|as a result|in addition|consequently)\b/i;
+
 function countWords(text: string): number {
   return text.trim().split(/\s+/).filter(Boolean).length;
 }
 
+function normalizeText(text: string): string {
+  return text.normalize("NFKC").replace(/\s+/g, " ").trim();
+}
+
+export function getRcPassageOpeningIssue(text: string): string | null {
+  const normalized = String(text || "").trim();
+  if (!normalized) return "The source passage is empty.";
+
+  const firstSentence = normalized.match(/^.*?[.!?]+(?:["'’”)\]]+)?(?=\s|$)/)?.[0]?.trim() || normalized;
+  if (DEPENDENT_OPENING.test(firstSentence)) {
+    return "The article text begins mid-argument and depends on missing earlier context.";
+  }
+  if (firstSentence.split(/\s+/).filter(Boolean).length < 6) {
+    return "The article opening is too fragmentary to stand alone.";
+  }
+  if (!/[.!?]["'’”)\]]?$/.test(normalized)) {
+    return "The selected source passage ends before a complete sentence.";
+  }
+  return null;
+}
+
 /**
- * Selects a contiguous, sentence-complete source passage for RC generation.
- * The full article remains untouched in the reading queue and archive.
+ * Selects an opening, contiguous, sentence-complete source passage for RC.
+ * It never starts in the middle of an article and never edits the source.
+ * The complete article remains untouched in the reader and archive.
  */
 export function selectRcSourcePassage(
   input: string,
@@ -27,77 +51,72 @@ export function selectRcSourcePassage(
     .map((paragraph) => paragraph.replace(/\s+/g, " ").trim())
     .filter(Boolean);
 
-  if (!paragraphs.length || minWords < 1 || maxWords < minWords) return null;
+  if (paragraphs.length < 2 || minWords < 1 || maxWords < minWords) return null;
 
   const wholeText = paragraphs.join("\n\n");
+  const openingSentence =
+    wholeText.match(/^.*?[.!?]+(?:["'’”)\]]+)?(?=\s|$)/)?.[0]?.trim() || "";
+  if (!openingSentence || DEPENDENT_OPENING.test(openingSentence)) return null;
+  if (openingSentence.split(/\s+/).filter(Boolean).length < 6) return null;
+
   const wholeWordCount = countWords(wholeText);
-  if (wholeWordCount >= minWords && wholeWordCount <= maxWords) return wholeText;
   if (wholeWordCount < minWords) return null;
 
   const units: SentenceUnit[] = [];
+  const segmenter = new Intl.Segmenter("en", { granularity: "sentence" });
   let paragraphOffset = 0;
   paragraphs.forEach((paragraph, paragraphIndex) => {
-    const matches = Array.from(
-      paragraph.matchAll(/[^.!?]+[.!?]+[”’"')\]]*(?=\s|$)/g)
-    );
-    matches.forEach((match, sentenceIndex) => {
-      const raw = match[0];
+    const segments = Array.from(segmenter.segment(paragraph))
+      .filter((part) => part.segment.trim().length > 0);
+
+    segments.forEach((part, sentenceIndex) => {
+      const raw = part.segment;
       const leading = raw.length - raw.trimStart().length;
       const trailingLength = raw.trimEnd().length;
-      const matchOffset = match.index || 0;
       const sentence = raw.trim();
       units.push({
         text: sentence,
         words: countWords(sentence),
         paragraphIndex,
-        startsParagraph: sentenceIndex === 0,
-        endsParagraph: sentenceIndex === matches.length - 1,
-        startOffset: paragraphOffset + matchOffset + leading,
-        endOffset: paragraphOffset + matchOffset + trailingLength,
+        endsParagraph: sentenceIndex === segments.length - 1,
+        startOffset: paragraphOffset + part.index + leading,
+        endOffset: paragraphOffset + part.index + trailingLength,
       });
     });
     paragraphOffset += paragraph.length + 2;
   });
-  if (units.length < 8) return null;
 
-  const continuationOpening =
-    /^(?:however|nevertheless|therefore|thus|moreover|furthermore|instead|for example|for instance|in addition|by contrast|although|because|while|whereas|yet|consequently|accordingly)\b/i;
+  if (!units.length || units[0].startOffset !== 0) return null;
 
+  let accumulatedWords = 0;
   let best: { text: string; score: number } | null = null;
-  for (let start = 0; start < units.length; start += 1) {
-    let words = 0;
-    for (let end = start; end < units.length; end += 1) {
-      words += units[end].words;
-      if (words > maxWords) break;
-      if (words < minWords) continue;
 
-      const first = units[start];
-      const last = units[end];
-      const paragraphCount = new Set(
-        units.slice(start, end + 1).map((unit) => unit.paragraphIndex)
-      ).size;
-      // Slice the original normalized article text by sentence offsets. This
-      // preserves every source character between the chosen boundary sentences,
-      // including quotations and punctuation that sentence splitting may not parse.
-      const text = wholeText.slice(units[start].startOffset, units[end].endOffset).trim();
-      const actualWords = countWords(text);
-      if (actualWords < minWords || actualWords > maxWords) continue;
+  // Always start at the actual beginning of the article. The end is selected
+  // at a complete sentence boundary, preferring a paragraph boundary.
+  for (let end = 0; end < units.length; end += 1) {
+    accumulatedWords += units[end].words;
+    if (accumulatedWords > maxWords) break;
+    if (accumulatedWords < minWords) continue;
 
-      let score = Math.abs(actualWords - 425);
-      if (!first.startsParagraph) score += 5;
-      if (!last.endsParagraph) score += 3;
-      if (continuationOpening.test(first.text)) score += 18;
-      if (paragraphCount < 2) score += 8;
-      if (paragraphCount >= 3) score -= 2;
+    const text = wholeText.slice(0, units[end].endOffset).trim();
+    const actualWords = countWords(text);
+    if (actualWords < minWords || actualWords > maxWords) continue;
+    if (getRcPassageOpeningIssue(text)) continue;
 
-      if (!best || score < best.score) best = { text, score };
-    }
+    const paragraphCount = new Set(
+      units.slice(0, end + 1).map((unit) => unit.paragraphIndex)
+    ).size;
+    if (paragraphCount < 2) continue;
+
+    let score = Math.abs(actualWords - 425);
+    if (!units[end].endsParagraph) score += 2;
+    if (paragraphCount < 3) score += 2;
+    if (!best || score < best.score) best = { text, score };
   }
 
   if (!best) return null;
-  const normalizedSource = wholeText.replace(/\s+/g, " ").trim();
-  const normalizedSelection = best.text.replace(/\s+/g, " ").trim();
-  // Never join non-adjacent pieces or silently skip unpunctuated source text.
-  if (!normalizedSource.includes(normalizedSelection)) return null;
+  const normalizedSource = normalizeText(wholeText);
+  const normalizedSelection = normalizeText(best.text);
+  if (!normalizedSource.startsWith(normalizedSelection)) return null;
   return best.text;
 }

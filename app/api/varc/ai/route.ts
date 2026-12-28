@@ -1,6 +1,7 @@
 ﻿import { GoogleGenAI } from "@google/genai";
 import { NextResponse } from "next/server";
 import { validateRcTestResponse } from "@/lib/rcTestVerifier";
+import { rebalanceRcAnswerOptions } from "@/lib/rcAnswerBalancer";
 import { selectRcSourcePassage } from "@/lib/rcSourcePassage";
 
 const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
@@ -259,8 +260,11 @@ Return ONLY valid JSON with these exact keys:
       );
       const unusablePassage = rcSourcePassages.find((passage: { text: string | null }) => !passage.text);
       if (unusablePassage) {
+        const title = String(unusablePassage.title || "One selected essay");
         return NextResponse.json(
-          { error: "One selected essay does not contain a complete 400-word source section. Refresh the feed and select another essay." },
+          {
+            error: title + " does not begin with enough context for a standalone RC passage, or does not contain 400–450 complete source words. Refresh the feed and replace this essay.",
+          },
           { status: 422 }
         );
       }
@@ -282,64 +286,71 @@ Return ONLY valid JSON with these exact keys:
         .join("\n\n");
 
       const prompt = [
-        "You are a senior CAT VARC paper setter. Create an official CAT-level Reading Comprehension section from the four supplied source passages.\n\n",
-        "For EACH source passage, generate EXACTLY 4 high-standard CAT MCQs covering:\n",
-        "1. Main Idea / Central Purpose\n",
-        "2. Inference / Author's Implication\n",
-        "3. Critical Reasoning (Strengthen / Weaken / Assumption)\n",
-        "4. Tone / Specific Detail Twist (avoid simple word-matching; include close, plausible distractors)\n\n",
-        "The source passages are final and immutable. Do NOT rewrite, summarize, expand, or repeat their text in your JSON response. Generate questions and explanations only, grounded strictly in the corresponding source passage. Preserve the exact source essay IDs and original order.\n\n",
+        "You are an elite CAT VARC paper setter and an independent question-quality examiner. Create a rigorous 4-passage, 16-question CAT RC set from the four immutable source passages below.\n\n",
+        "For EACH passage create exactly four questions, in this exact order and with these exact questionType values:\n",
+        "1. main_idea — central thesis, purpose or overall argumentative structure; do not ask a trivial topic-identification question.\n",
+        "2. inference — a defensible implication that requires connecting ideas, not copying a sentence.\n",
+        "3. critical_reasoning — an assumption, strengthen, weaken or logical evaluation question grounded in the author's actual argument.\n",
+        "4. tone_or_detail — nuanced authorial tone, rhetorical function or a detail whose significance must be interpreted.\n\n",
+        "QUALITY RULES — apply these before returning JSON:\n",
+        "- Each question must have EXACTLY ONE defensible correct option. Check all four options individually; reject or rewrite any question where a second option could also be defended.\n",
+        "- Every correct answer must be directly supported by the passage's reasoning. Do not use outside facts, invented events, unsupported motives or assumptions absent from the text.\n",
+        "- Distractors must be plausible and close to the passage's subject, but each must be wrong for a specific textual or logical reason. Do not use absurd, unrelated or obviously fabricated alternatives.\n",
+        "- Avoid questions whose answer is a near-verbatim sentence lookup. Prefer inference, argument structure, scope, qualification and authorial intent.\n",
+        "- Do not overstate qualified claims. Preserve words such as may, sometimes, tends, suggests and could.\n",
+        "- Do not write ambiguous negatives, double negatives, overlapping options or options that differ only stylistically.\n",
+        "- Keep options similar in length, specificity and grammatical form.\n",
+        "- Provide an evidence field containing one exact, continuous 6–24 word quotation from the passage that supports the correct answer. Do not paraphrase this quotation.\n",
+        "- The explanation must justify the correct reasoning and briefly eliminate the closest distractor. Never refer to option letters (A/B/C/D), because the server will rearrange option positions after validation.\n",
+        "- Before returning, independently re-check the answer key, evidence quotation, question type and uniqueness of the correct option for all 16 questions.\n\n",
+        "The source text is final and immutable. Do not rewrite, summarize, expand, shorten or reproduce the passage in the response. Return questions only. Preserve exact essay IDs and original passage order.\n\n",
         "SOURCE PASSAGES:\n",
         passagesInput,
         "\n\nReturn ONLY valid JSON with this exact structure:\n",
-        '{ "passages": [ { "essayId": "exact ID from corresponding source", "questions": [ { "question": "CAT-level question stem", "options": { "A": "Option A", "B": "Option B", "C": "Option C", "D": "Option D" }, "correctAnswer": "A", "explanation": "Concise explanation of why the correct option works and why the closest trap option fails." } ] } ] }',
+        '{ "passages": [ { "essayId": "exact source ID", "questions": [ { "questionType": "main_idea | inference | critical_reasoning | tone_or_detail", "question": "CAT-level question stem", "options": { "A": "Option A", "B": "Option B", "C": "Option C", "D": "Option D" }, "correctAnswer": "A", "evidence": "Exact continuous quotation of 6–24 words from the passage", "explanation": "Reasoned explanation without referring to option letters" } ] } ] }',
       ].join("");
 
-      const raw = await generateJsonWithFallback(prompt, 3800, true);
+      // Four short source excerpts plus compact question-only output keep the
+      // request below the configured Groq per-minute token budget.
+      const raw = await generateJsonWithFallback(prompt, 3200, true);
       let parsed: unknown;
-      let validationErrors: string[];
       try {
         parsed = attachRcSourcePassages(
           JSON.parse(cleanJson(raw)),
           preparedSources
         );
-        validationErrors = validateRcTestResponse(parsed, expectedEssayIds);
       } catch {
-        parsed = null;
-        validationErrors = ["The provider response was not valid JSON."];
+        return NextResponse.json(
+          { error: "The AI provider returned invalid JSON. Please retry the RC mock." },
+          { status: 502 }
+        );
       }
 
+      const validationErrors = validateRcTestResponse(parsed, expectedEssayIds);
       if (validationErrors.length > 0) {
-        const repairPrompt = `${prompt}
-
-IMPORTANT: Your previous response failed these structural checks:
-- ${validationErrors.join("\n- ")}
-
-Regenerate the COMPLETE JSON response from scratch. Follow the exact schema and all word/question counts. Do not add commentary or markdown fences.`;
-        const retryRaw = await generateJsonWithFallback(repairPrompt, 3800, true);
-        try {
-          parsed = attachRcSourcePassages(
-            JSON.parse(cleanJson(retryRaw)),
-            preparedSources
-          );
-          validationErrors = validateRcTestResponse(parsed, expectedEssayIds);
-        } catch {
-          parsed = null;
-          validationErrors = ["The retry response was not valid JSON."];
-        }
-      }
-
-      if (validationErrors.length > 0) {
-        console.error("VARC RC output failed validation:", validationErrors);
+        console.error("VARC RC output failed independent validation:", validationErrors);
         return NextResponse.json(
           {
-            error: "The AI provider could not produce a complete, valid four-passage RC set. Please retry.",
+            error: "The generated RC set did not pass passage, evidence, question-type or single-answer checks. Please refresh the essays and try again.",
             validationErrors,
           },
           { status: 502 }
         );
       }
-      return NextResponse.json(parsed);
+
+      // The model's correct-answer position is never trusted as the final
+      // displayed position. Shuffle option text and enforce 4 A / 4 B / 4 C / 4 D.
+      const balanced = rebalanceRcAnswerOptions(parsed);
+      const balancedErrors = validateRcTestResponse(balanced, expectedEssayIds, true);
+      if (balancedErrors.length > 0) {
+        console.error("VARC RC balanced output failed validation:", balancedErrors);
+        return NextResponse.json(
+          { error: "The RC answer key could not be balanced safely. Please retry." },
+          { status: 500 }
+        );
+      }
+
+      return NextResponse.json(balanced);
     }
 
     return NextResponse.json({ error: "Invalid mode" }, { status: 400 });
