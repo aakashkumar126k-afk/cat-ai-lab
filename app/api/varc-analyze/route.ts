@@ -56,7 +56,7 @@ export async function POST(req: Request) {
     const title = String(body?.title || "Untitled");
     const source = String(body?.source || "Vault");
     category = String(body?.category || "CAT VARC Reading");
-    const excerpt = String(body?.excerpt || "").slice(0, 9000);
+    const excerpt = String(body?.excerpt || "").slice(0, 60000);
 
     if (!excerpt.trim()) {
       return NextResponse.json({ error: "Empty essay text" }, { status: 400 });

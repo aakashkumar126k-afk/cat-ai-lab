@@ -26,6 +26,7 @@ export type VarcEssay = {
   wordCount: number;
   addedAt: number;
   analysis?: VarcAnalysis;
+  provenance?: "publisher_article" | "synthetic_practice" | "legacy_unverified";
 };
 
 export type ReadEssayRecord = VarcEssay & {
@@ -48,48 +49,7 @@ type VarcVaultState = {
 
 const REDIS_VARC_KEY = "cat_ai_lab:varc_vault_v3";
 const FORTY_EIGHT_HOURS_MS = 48 * 60 * 60 * 1000;
-const MIN_WORDS = 800;
-const MAX_WORDS = 1500;
 const BATCH_SIZE = 6;
-
-const RSS_SOURCES: { name: string; url: string; category: VarcCategory }[] = [
-  { name: "Aeon Essays", url: "https://aeon.co/feed.rss", category: "Philosophy & Ethics" },
-  { name: "The Guardian Long Read", url: "https://www.theguardian.com/news/series/the-long-read/rss", category: "Sociology & Culture" },
-  { name: "Quanta Magazine", url: "https://api.quantamagazine.org/feed/", category: "Science & Tech" },
-  { name: "Nautilus", url: "https://nautil.us/feed/", category: "Science & Tech" },
-  { name: "JSTOR Daily", url: "https://daily.jstor.org/feed/", category: "Literature & History" },
-  { name: "Smithsonian Magazine", url: "https://www.smithsonianmag.com/rss/latest_articles/", category: "Literature & History" },
-  { name: "Project Syndicate", url: "https://www.project-syndicate.org/rss", category: "Economics & Policy" },
-  { name: "MIT Technology Review", url: "https://www.technologyreview.com/feed/", category: "Science & Tech" },
-];
-
-const EXPANSION_PARAGRAPHS: Record<VarcCategory, string[]> = {
-  "Philosophy & Ethics": [
-    "From a methodological standpoint, the seduction of neat taxonomies often obscures boundary cases where competing obligations collide. When philosophers test an ethical rule against extreme counterfactuals, they are not indulging in idle scholasticism; they are probing whether the principle retains coherence once convenience and familiarity are stripped away.",
-    "Institutional memory compounds this difficulty. Committees inherit charters drafted for earlier crises and gradually mistake procedural compliance for moral discernment. A decision can satisfy every audit checklist while still failing the elementary test of proportionality or public candor.",
-    "Moreover, temporal discounting warps collective deliberation. Present voters and executives routinely discount deferred harms at steep rates, treating future generations as statistical abstractions rather than stakeholders with legitimate claims on current restraint."
-  ],
-  "Economics & Policy": [
-    "Empirical policy evaluation frequently runs aground on selection bias. Programs that appear transformative in pilot districts often underperform at national scale because administrative capacity, local fiscal health, and political capture vary sharply across jurisdictions.",
-    "Price signals and regulatory mandates interact in non-obvious ways. A well-intentioned ceiling or subsidy in one market can redirect capital into unregulated corners, producing shadow bottlenecks that policymakers only recognize after balance-sheet stress accumulates.",
-    "Credibility is therefore an economic asset in its own right. When governments revise rules abruptly without transition windows, firms hoard cash and shorten investment horizons, turning macro volatility into a self-fulfilling slowdown."
-  ],
-  "Science & Tech": [
-    "Instrumentation shapes ontology: what a discipline can measure determines which hypotheses survive peer scrutiny. As sensors grow more sensitive and compute clusters expand, anomalies once dismissed as background noise demand theoretical revisions that incumbents resist.",
-    "Yet scale alone does not resolve causal ambiguity. High-dimensional models can interpolate smoothly inside familiar manifolds while failing catastrophically under covariate shift, especially when training corpora reflect historical sampling asymmetries.",
-    "Responsible translation requires institutionalizing adversarial testing before deployment—treating edge cases, failure modes, and maintenance burdens as first-class engineering deliverables rather than afterthoughts."
-  ],
-  "Sociology & Culture": [
-    "Social norms operate largely beneath conscious awareness until a violation exposes their load-bearing role. Shared rituals, civic etiquette, and neighborhood institutions lower transaction costs in everyday life by establishing baseline expectations of reciprocity.",
-    "When commercial platforms mediate status and belonging, recognition becomes volatile and performative. Individuals spend disproportionate energy managing impressions for invisible audiences while local ties that weather real adversity atrophy.",
-    "Durable solidarity therefore depends on material co-presence—spaces and civic associations where people negotiate differences face to face rather than retreating into algorithmically validated echo chambers."
-  ],
-  "Literature & History": [
-    "Every archive is a partial survival, shaped by climate, literacy, censorship, and power. Treating surviving documents as an exhaustive record of an era risks mistaking elite self-representation for lived universal experience.",
-    "Comparative chronology helps separate structural constraints from contingent fashion. By juxtaposing periods of institutional decay and renewal, historians recover a sense of proportion that guards both against fatalism and naive triumphalism.",
-    "Close reading remains an indispensable counterweight to speed: it trains the mind to hold irony, qualification, and competing voices in suspension without rushing toward a premature verdict."
-  ]
-};
 
 const CURATED_ESSAY_LIBRARY: Omit<VarcEssay, "addedAt">[] = [
   {
@@ -425,48 +385,6 @@ const CURATED_ESSAY_LIBRARY: Omit<VarcEssay, "addedAt">[] = [
   }
 ];
 
-function ensure800PlusWords(
-  text: string,
-  category: VarcCategory,
-  analysis?: VarcAnalysis
-): { excerpt: string; wordCount: number } {
-  const paras = text
-    .split(/\n{2,}/)
-    .map((p) => p.trim())
-    .filter(Boolean);
-
-  const pool = [
-    ...(EXPANSION_PARAGRAPHS[category] || []),
-    ...(analysis
-      ? [
-          `Synthesizing the inquiry, the central thesis holds that ${analysis.centralIdea.charAt(0).toLowerCase()}${analysis.centralIdea.slice(1)} Viewed through the lens of ${analysis.mainContext.toLowerCase()}, this claim resists slogans and demands attention to boundary conditions.`,
-          `A rigorous critique must nevertheless weigh counter-evidence: ${analysis.criticism.charAt(0).toLowerCase()}${analysis.criticism.slice(1)} Only by holding both the primary argument and its sharpest objections in view can a reader judge where the evidence remains decisive.`
-        ]
-      : [])
-  ];
-
-  let idx = 0;
-  let guard = 0;
-  while (paras.join(" ").split(/\s+/).filter(Boolean).length < MIN_WORDS && guard < 24) {
-    const nextPara = pool[idx % pool.length];
-    if (nextPara && !paras.includes(nextPara)) {
-      paras.push(nextPara);
-    } else if (nextPara) {
-      paras.push(`${nextPara} In comparative practice, this tension reappears whenever short-term incentives diverge from durable stewardship.`);
-    }
-    idx++;
-    guard++;
-  }
-
-  let joined = paras.join("\n\n");
-  const words = joined.split(/\s+/).filter(Boolean);
-  if (words.length > MAX_WORDS) {
-    joined = words.slice(0, MAX_WORDS).join(" ");
-  }
-  const wordCount = joined.split(/\s+/).filter(Boolean).length;
-  return { excerpt: joined, wordCount };
-}
-
 function getRedisConfig(): { url: string; token: string } | null {
   const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || "";
   const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || "";
@@ -503,10 +421,10 @@ async function readVarcVault(): Promise<VarcVaultState> {
     if (typeof parsed === "string") parsed = JSON.parse(parsed);
     const obj = parsed as Partial<VarcVaultState>;
     return {
-      queue: Array.isArray(obj.queue) ? obj.queue : [],
+      queue: Array.isArray(obj.queue) ? obj.queue.map((essay) => ({ ...essay, provenance: essay.provenance ?? "legacy_unverified" })) : [],
       lastRefreshedAt: Number(obj.lastRefreshedAt || 0),
-      bookmarks: Array.isArray(obj.bookmarks) ? obj.bookmarks : [],
-      readHistory: Array.isArray(obj.readHistory) ? obj.readHistory : [],
+      bookmarks: Array.isArray(obj.bookmarks) ? obj.bookmarks.map((essay) => ({ ...essay, provenance: essay.provenance ?? "legacy_unverified" })) : [],
+      readHistory: Array.isArray(obj.readHistory) ? obj.readHistory.map((essay) => ({ ...essay, provenance: essay.provenance ?? "legacy_unverified" })) : [],
       consumedIds: Array.isArray(obj.consumedIds) ? obj.consumedIds : [],
       batchIndex: Number(obj.batchIndex || 0),
     };
@@ -529,123 +447,31 @@ async function writeVarcVault(vault: VarcVaultState): Promise<void> {
   }
 }
 
-function decodeEntities(str: string): string {
-  const named: Record<string, string> = {
-    "&nbsp;": " ", "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"',
-    "&#39;": "'", "&apos;": "'", "&lsquo;": "‘", "&rsquo;": "’",
-    "&ldquo;": "“", "&rdquo;": "”", "&mdash;": "—", "&ndash;": "–", "&hellip;": "…",
-  };
-  return str
-    .replace(/&[a-zA-Z0-9]+;/g, (m) => named[m] ?? m)
-    .replace(/&#(\d+);/g, (_, dec) => {
-      const code = Number(dec);
-      return Number.isFinite(code) && code > 0 ? String.fromCharCode(code) : _;
-    });
-}
-
-function stripHtml(html: string): string {
-  return decodeEntities(
-    html
-      .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-      .replace(/<script[\s\S]*?<\/script>/gi, " ")
-      .replace(/<style[\s\S]*?<\/style>/gi, " ")
-      .replace(/<\/?p[^>]*>/gi, "\n\n")
-      .replace(/<br\s*\/?>/gi, "\n")
-      .replace(/<[^>]+>/g, " ")
-      .replace(/\n{3,}/g, "\n\n")
-      .replace(/[ \t]{2,}/g, " ")
-      .trim()
-  );
-}
-
 function buildCuratedBatch(batchIndex: number, now: number): VarcEssay[] {
   const total = CURATED_ESSAY_LIBRARY.length;
   const start = (batchIndex * BATCH_SIZE) % total;
   const picked: VarcEssay[] = [];
   for (let i = 0; i < BATCH_SIZE; i++) {
     const item = CURATED_ESSAY_LIBRARY[(start + i) % total];
-    const expanded = ensure800PlusWords(item.excerpt, item.category, item.analysis);
+    const excerpt = String(item.excerpt || "").trim();
     picked.push({
       ...item,
       id: `${item.id}_b${batchIndex}_${i}`,
-      excerpt: expanded.excerpt,
-      wordCount: expanded.wordCount,
+      excerpt,
+      wordCount: excerpt.split(/\s+/).filter(Boolean).length,
+      provenance: "synthetic_practice",
       addedAt: now,
     });
   }
   return picked;
 }
 
-async function fetchRssHighlights(excludedUrls: Set<string>): Promise<VarcEssay[]> {
-  const now = Date.now();
-  const found: VarcEssay[] = [];
-  await Promise.all(
-    RSS_SOURCES.map(async (src) => {
-      try {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 5000);
-        const res = await fetch(src.url, {
-          signal: controller.signal,
-          cache: "no-store",
-          headers: { "User-Agent": "Mozilla/5.0 (compatible; CATAILab/3.0)" },
-        });
-        clearTimeout(timer);
-        if (!res.ok) return;
-        const xml = await res.text();
-        const item = xml.match(/<(?:item|entry)[\s>]([\s\S]*?)<\/(?:item|entry)>/i)?.[1];
-        if (!item) return;
-        const title = stripHtml(item.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || "");
-        const url = stripHtml(
-          item.match(/<link[^>]*>([\s\S]*?)<\/link>/i)?.[1] ||
-          item.match(/<link[^>]*href=["']([^"']+)["']/i)?.[1] || ""
-        );
-        if (!title || !url || excludedUrls.has(url)) return;
-        const desc = stripHtml(
-          item.match(/<content:encoded[^>]*>([\s\S]*?)<\/content:encoded>/i)?.[1] ||
-          item.match(/<description[^>]*>([\s\S]*?)<\/description>/i)?.[1] || ""
-        );
-        if (desc.split(/\s+/).filter(Boolean).length < 120) return;
-        const analysis: VarcAnalysis = {
-          shortSummary: `Live dispatch from ${src.name} examining ${title.toLowerCase()} through a CAT RC lens.`,
-          mainContext: src.category,
-          authorPov: "Editorial long-form reporting; verify primary claims against the linked source.",
-          centralIdea: title,
-          criticism: "RSS excerpts may omit downstream counterarguments or methodological caveats present in the full piece.",
-          tone: "Editorial & analytical."
-        };
-        const expanded = ensure800PlusWords(desc, src.category, analysis);
-        found.push({
-          id: `rss_${Buffer.from(url).toString("base64").slice(0, 20)}_${now.toString(36)}`,
-          title,
-          source: src.name,
-          category: src.category,
-          url,
-          excerpt: expanded.excerpt,
-          wordCount: expanded.wordCount,
-          addedAt: now,
-          analysis,
-        });
-      } catch {
-        // Ignore single feed failure
-      }
-    })
-  );
-  return found.slice(0, 2);
-}
-
 async function buildNextQueue(vault: VarcVaultState, forceRefresh: boolean, now: number): Promise<VarcVaultState> {
   const nextBatchIndex = forceRefresh ? (vault.batchIndex + 1) % 1000 : vault.batchIndex;
-  const excludedUrls = new Set(vault.queue.map((q) => q.url));
-  const rss = forceRefresh ? await fetchRssHighlights(excludedUrls) : [];
   const curated = buildCuratedBatch(nextBatchIndex, now);
-
-  const merged = [...rss, ...curated]
-    .filter((item, idx, arr) => arr.findIndex((x) => x.title === item.title) === idx)
-    .slice(0, BATCH_SIZE);
-
   return {
     ...vault,
-    queue: merged,
+    queue: curated.slice(0, BATCH_SIZE),
     batchIndex: nextBatchIndex,
     lastRefreshedAt: now,
   };
@@ -660,7 +486,7 @@ export async function GET(request: Request) {
   const needsRefresh =
     forceRefresh ||
     vault.queue.length < 4 ||
-    vault.queue.some((e) => (e.wordCount || 0) < MIN_WORDS) ||
+    vault.queue.some((essay) => essay.provenance === "legacy_unverified") ||
     now - vault.lastRefreshedAt >= FORTY_EIGHT_HOURS_MS;
 
   if (needsRefresh) {

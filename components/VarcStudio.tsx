@@ -73,6 +73,7 @@ type VarcEssay = {
   articleImages?: Array<{ url: string; alt?: string; caption?: string }>;
   excerpt: string;
   wordCount: number;
+  provenance?: "publisher_article" | "synthetic_practice" | "legacy_unverified";
   analysis?: VarcAnalysis;
   addedAt: number;
   publishedAt?: string;
@@ -180,32 +181,6 @@ function markEssaysAsSeen(items: Array<{ id?: string; title?: string; source?: s
 }
 
 
-function formatEssayParagraphs(raw: string): string[] {
-  const cleaned = String(raw || "")
-    .replace(/^An editorially independent publication supported by the Simons Foundation\.\s*/i, "")
-    .replace(/^Create a reading list by clicking the Read Later icon[^.]*\.\s*/i, "")
-    .replace(/^Click to tell Google to prioritize [^.]+?\.\s*/i, "")
-    .trim();
-
-  const existing = cleaned.split(/\n\n+/).map((p) => p.trim()).filter(Boolean);
-  if (existing.length >= 3) return existing;
-
-  const words = cleaned.split(/\s+/).filter(Boolean);
-  const paras: string[] = [];
-  let buf: string[] = [];
-
-  for (const w of words) {
-    buf.push(w);
-    if (buf.length >= 130 && /[.!?]["”']?$/.test(w)) {
-      paras.push(buf.join(" "));
-      buf = [];
-    }
-  }
-  if (buf.length > 0) paras.push(buf.join(" "));
-  return paras;
-}
-
-
 const CYCLE_48H_MS = 48 * 60 * 60 * 1000;
 const SEEN_LEDGER_KEY = "cat_ai_lab_seen_essays_v1";
 const CYCLE_DEADLINE_KEY = "cat_ai_lab_48h_deadline_v1";
@@ -293,7 +268,6 @@ function toReaderParagraphs(raw: string): string[] {
 export default function VarcStudio() {
   const [subTab, setSubTab] = useState<"queue" | "bookmarks" | "archive">("queue");
   const [categoryFilter, setCategoryFilter] = useState<string>("All");
-  const [lengthFilter, setLengthFilter] = useState<"all" | "short" | "medium">("all");
   const [fontScale, setFontScale] = useState<"sm" | "md" | "lg">("md");
   const [queue, setQueue] = useState<VarcEssay[]>([]);
   const [bookmarks, setBookmarks] = useState<VarcEssay[]>([]);
@@ -409,14 +383,14 @@ export default function VarcStudio() {
         setRefreshError(`Refresh complete: ${rawEssays.length} eligible essays found from distinct publications.`);
       }
 
-      // Client-side integrity gate: exactly 800–1,000 real whitespace-separated words,
+      // Client-side integrity gate: complete source-linked publisher articles,
       // and never more than one essay from the same publication.
       const sourceSet = new Set<string>();
       const essays = freshOnly.filter((essay: VarcEssay) => {
         const text = String(essay?.excerpt || "");
         const words = text.trim().split(/\s+/).filter(Boolean).length;
         const source = String(essay?.source || "").trim().toLowerCase();
-        if (!source || sourceSet.has(source) || words < 800 || words > 1000 || words !== Number(essay.wordCount)) {
+        if (essay.provenance !== "publisher_article" || !source || sourceSet.has(source) || words < 1 || words !== Number(essay.wordCount)) {
           return false;
         }
         sourceSet.add(source);
@@ -506,7 +480,7 @@ export default function VarcStudio() {
         setRefreshError((current) => current || "No new eligible essays from distinct publications are available right now. Your current queue has been kept.");
       } else {
         setQueue([]);
-        setRefreshError("The live feed did not return enough valid 800–1,000-word essays. Please try Refresh Essays again later.");
+        setRefreshError("The live feed did not return enough complete, verified publisher articles. Please try Refresh Essays again later.");
       }
     } catch (error) {
       setRefreshError(
@@ -1456,8 +1430,6 @@ const mins = Math.floor(readSeconds / 60);
     }
     const matchesCategory = categoryFilter === "All" || e.category === categoryFilter;
     if (!matchesCategory) return false;
-    if (lengthFilter === "short") return e.wordCount >= 800 && e.wordCount < 900;
-    if (lengthFilter === "medium") return e.wordCount >= 900 && e.wordCount <= 1000;
     return true;
   });
 
@@ -1476,7 +1448,7 @@ const mins = Math.floor(readSeconds / 60);
               Long-Form Passages &amp; RC Practice
             </h1>
             <p className="mt-1 text-sm text-slate-500">
-              800–1,000 word editorial passages with live comprehension tracking, selection explainer, and timed 4-passage RC sets.
+              Complete, source-linked editorial articles with live comprehension tracking, selection explainer, and timed 4-passage RC sets.
             </p>
           </div>
 
@@ -1552,7 +1524,7 @@ const mins = Math.floor(readSeconds / 60);
           <div className="varc-metric rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
             <div className="text-xs font-medium text-slate-500">Unread Queue</div>
             <div className="mt-1 text-2xl font-bold text-slate-900">{queue.length}</div>
-            <div className="mt-0.5 text-[11px] text-slate-400">800–1,000 words</div>
+            <div className="mt-0.5 text-[11px] text-slate-400">Full article</div>
           </div>
           <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
             <div className="text-xs font-medium text-slate-500">Saved Bookmarks</div>
@@ -1790,29 +1762,7 @@ const mins = Math.floor(readSeconds / 60);
                   ))}
                 </div>
 
-                {/* Word Length Filter Pills */}
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {(
-                    [
-                      { id: "all", label: "All Lengths" },
-                      { id: "short", label: "800–900w" },
-                      { id: "medium", label: "900–1,000w" },
-                                          ] as const
-                  ).map((len) => (
-                    <button
-                      key={len.id}
-                      type="button"
-                      onClick={() => setLengthFilter(len.id)}
-                      className={
-                        lengthFilter === len.id
-                          ? "rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white"
-                          : "rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-                      }
-                    >
-                      {len.label}
-                    </button>
-                  ))}
-                </div>
+                <div className="text-xs text-slate-500">Full article text is retained; no fixed word-count band is imposed.</div>
               </div>
 
               {/* Category Filter Strip */}
@@ -1832,12 +1782,11 @@ const mins = Math.floor(readSeconds / 60);
                   </button>
                 ))}
 
-                {(categoryFilter !== "All" || lengthFilter !== "all") && (
+                {(categoryFilter !== "All") && (
                   <button
                     type="button"
                     onClick={() => {
                       setCategoryFilter("All");
-                      setLengthFilter("all");
                     }}
                     className="ml-auto text-xs font-semibold text-indigo-600 hover:underline"
                   >
@@ -1849,18 +1798,17 @@ const mins = Math.floor(readSeconds / 60);
 
             {loadingVault ? (
               <div className="rounded-2xl border border-slate-200/90 bg-white p-10 text-center text-sm text-slate-500">
-                Loading 800–1,000 word CAT reading passages...
+                Loading complete CAT reading articles...
               </div>
             ) : filteredList.length === 0 ? (
               <div className="rounded-2xl border border-slate-200/90 bg-white p-10 text-center">
                 <p className="text-sm font-medium text-slate-700">
-                  No essays match the active category or length filter.
+                  No essays match the active category filter.
                 </p>
                 <button
                   type="button"
                   onClick={() => {
                     setCategoryFilter("All");
-                    setLengthFilter("all");
                   }}
                   className="mt-3 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white"
                 >

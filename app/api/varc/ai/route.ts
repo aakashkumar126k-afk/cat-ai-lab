@@ -1,5 +1,6 @@
 ﻿import { GoogleGenAI } from "@google/genai";
 import { NextResponse } from "next/server";
+import { validateRcTestResponse } from "@/lib/rcTestVerifier";
 
 const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
 const GROQ_MODELS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b"];
@@ -10,7 +11,8 @@ async function generateOpenAiCompatible(
   endpoint: string,
   apiKey: string,
   models: string[],
-  prompt: string
+  prompt: string,
+  maxOutputTokens = 1800
 ): Promise<string | null> {
   for (const model of models) {
     try {
@@ -25,7 +27,7 @@ async function generateOpenAiCompatible(
           messages: [{ role: "user", content: prompt }],
           response_format: { type: "json_object" },
           temperature: 0.2,
-          max_tokens: 1200,
+          max_tokens: maxOutputTokens,
         }),
         signal: AbortSignal.timeout(25000),
       });
@@ -44,7 +46,7 @@ async function generateOpenAiCompatible(
   return null;
 }
 
-async function generateJsonWithFallback(prompt: string): Promise<string> {
+async function generateJsonWithFallback(prompt: string, maxOutputTokens = 1800): Promise<string> {
   const geminiKey = process.env.GEMINI_API_KEY || "";
   if (geminiKey) {
     const ai = new GoogleGenAI({ apiKey: geminiKey });
@@ -56,6 +58,7 @@ async function generateJsonWithFallback(prompt: string): Promise<string> {
           config: {
             responseMimeType: "application/json",
             temperature: 0.2,
+            maxOutputTokens,
           },
         });
         if (res.text?.trim()) return res.text;
@@ -78,7 +81,8 @@ async function generateJsonWithFallback(prompt: string): Promise<string> {
       "https://api.groq.com/openai/v1/chat/completions",
       groqKey,
       GROQ_MODELS,
-      prompt
+      prompt,
+      maxOutputTokens
     );
     if (groqResult) return groqResult;
   }
@@ -90,15 +94,17 @@ async function generateJsonWithFallback(prompt: string): Promise<string> {
       "https://openrouter.ai/api/v1/chat/completions",
       openRouterKey,
       OPENROUTER_MODELS,
-      prompt
+      prompt,
+      maxOutputTokens
     );
     if (openRouterResult) return openRouterResult;
   }
 
+  const hasConfiguredProvider = Boolean(geminiKey || groqKey || openRouterKey);
   throw new Error(
-    groqKey
-      ? "AI providers are temporarily unavailable. Please retry in a little while."
-      : "Gemini quota is exhausted and GROQ_API_KEY is not configured in Vercel. Add the existing Groq key to the production environment."
+    hasConfiguredProvider
+      ? "All configured AI providers are temporarily unavailable. Please retry in a little while."
+      : "No AI provider key is configured in this server environment. Configure GEMINI_API_KEY or GROQ_API_KEY."
   );
 }
 
@@ -151,7 +157,7 @@ Return ONLY valid JSON with these exact keys:
 
     if (mode === "summarize") {
       const title = String(body.title || "");
-      const excerpt = String(body.excerpt || "").slice(0, 4500);
+      const excerpt = String(body.excerpt || "").slice(0, 60000);
 
       const prompt = `Summarize this CAT-level essay concisely for quick post-reading revision.
 
@@ -179,8 +185,24 @@ Return ONLY valid JSON with these exact keys:
 
     if (mode === "generate_rc_test") {
       const essays = Array.isArray(body.essays) ? body.essays.slice(0, 4) : [];
-      if (essays.length === 0) {
-        return NextResponse.json({ error: "No unread essays provided" }, { status: 400 });
+      if (essays.length !== 4) {
+        return NextResponse.json(
+          { error: "Select exactly four unread essays to generate a CAT RC set." },
+          { status: 400 }
+        );
+      }
+      const expectedEssayIds = essays.map((essay: { id?: unknown }) => String(essay?.id || "").trim());
+      if (expectedEssayIds.some((id: string) => !id) || new Set(expectedEssayIds).size !== 4) {
+        return NextResponse.json(
+          { error: "Each selected essay must have a unique source ID." },
+          { status: 400 }
+        );
+      }
+      if (essays.some((essay: { excerpt?: unknown }) => !String(essay?.excerpt || "").trim())) {
+        return NextResponse.json(
+          { error: "One or more selected essays have no readable source text." },
+          { status: 400 }
+        );
       }
 
       const passagesInput = essays
@@ -188,7 +210,7 @@ Return ONLY valid JSON with these exact keys:
           (e: { id: string; title: string; category: string; excerpt: string }, i: number) =>
             `--- PASSAGE ${i + 1} (ID: ${e.id}, Category: ${e.category}, Title: ${e.title}) ---\n${String(
               e.excerpt || ""
-            ).slice(0, 3200)}`
+            )}`
         )
         .join("\n\n");
 
@@ -228,8 +250,44 @@ Return ONLY valid JSON with this exact structure:
   ]
 }`;
 
-      const raw = await generateJsonWithFallback(prompt);
-      const parsed = JSON.parse(cleanJson(raw));
+      const raw = await generateJsonWithFallback(prompt, 7600);
+      let parsed: unknown;
+      let validationErrors: string[];
+      try {
+        parsed = JSON.parse(cleanJson(raw));
+        validationErrors = validateRcTestResponse(parsed, expectedEssayIds);
+      } catch {
+        parsed = null;
+        validationErrors = ["The provider response was not valid JSON."];
+      }
+
+      if (validationErrors.length > 0) {
+        const repairPrompt = `${prompt}
+
+IMPORTANT: Your previous response failed these structural checks:
+- ${validationErrors.join("\n- ")}
+
+Regenerate the COMPLETE JSON response from scratch. Follow the exact schema and all word/question counts. Do not add commentary or markdown fences.`;
+        const retryRaw = await generateJsonWithFallback(repairPrompt, 7600);
+        try {
+          parsed = JSON.parse(cleanJson(retryRaw));
+          validationErrors = validateRcTestResponse(parsed, expectedEssayIds);
+        } catch {
+          parsed = null;
+          validationErrors = ["The retry response was not valid JSON."];
+        }
+      }
+
+      if (validationErrors.length > 0) {
+        console.error("VARC RC output failed validation:", validationErrors);
+        return NextResponse.json(
+          {
+            error: "The AI provider could not produce a complete, valid four-passage RC set. Please retry.",
+            validationErrors,
+          },
+          { status: 502 }
+        );
+      }
       return NextResponse.json(parsed);
     }
 

@@ -17,6 +17,7 @@ interface FeedEssay {
   wordCount: number;
   publishedAt?: string;
   fetchedAt?: string;
+  provenance?: "publisher_article";
 }
 
 const BANNED_TITLE_RE =
@@ -123,30 +124,6 @@ function cleanEssayWords(input: string): string {
     .replace(/[ \t]+/g, " ")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
-}
-
-function clipToWordRange(text: string, minWords = 800, maxWords = 1000): string | null {
-  const cleanedAll = stripLeadingBoilerplate(cleanEssayWords(text));
-  const paras = cleanedAll
-    .split(/\n\n+/)
-    .map((p) => p.trim())
-    .filter((p) => p.length >= 40 && !PROMO_PARA_RE.test(p));
-
-  const joined = paras.join("\n\n");
-  const words = joined.split(/\s+/).filter(Boolean);
-  if (words.length < minWords) return null;
-
-  const targetSlice = words.slice(0, maxWords).join(" ");
-  const matches = Array.from(targetSlice.matchAll(/[.!?]["”']?(?=\s|$)/g));
-  const lastSentence = matches.length > 0 ? matches[matches.length - 1] : null;
-
-  let finalText = targetSlice;
-  if (lastSentence && typeof lastSentence.index === "number" && lastSentence.index > 350) {
-    finalText = targetSlice.slice(0, lastSentence.index + lastSentence[0].length).trim();
-  }
-
-  const finalWords = finalText.split(/\s+/).filter(Boolean).length;
-  return finalWords >= minWords && finalWords <= maxWords ? finalText : null;
 }
 
 async function fetchFullArticleText(url: string): Promise<string> {
@@ -451,27 +428,22 @@ function splitSentences(text: string): string[] {
     .match(/[^.!?]+[.!?]["”']?(?=\s|$)/g)?.map((s) => s.trim()).filter(Boolean) || [];
 }
 
-function condenseToCatPassage(rawText: string, minWords = 800, maxWords = 1000): string | null {
+function condenseToCatPassage(rawText: string): string | null {
   const cleaned = stripLeadingBoilerplate(cleanEssayWords(rawText));
-  const countWords = (value: string) => value.split(/\s+/).filter(Boolean).length;
   let paragraphs = cleaned
     .split(/\n\n+/)
     .map((paragraph) => paragraph.trim())
     .filter((paragraph) => paragraph.length >= 40 && !PROMO_PARA_RE.test(paragraph));
 
-  if (paragraphs.length === 0) return null;
-
-  // Some publishers flatten the whole article into one paragraph. Reflow that
-  // text into sentence-safe reading paragraphs before evaluating passage spans.
   if (paragraphs.length === 1) {
     const sentences = splitSentences(paragraphs[0]);
-    if (sentences.length >= 12) {
+    if (sentences.length >= 8) {
       const reflowed: string[] = [];
       let buffer: string[] = [];
       let bufferWords = 0;
       for (const sentence of sentences) {
-        const sentenceWords = countWords(sentence);
-        if (buffer.length > 0 && bufferWords + sentenceWords > 125) {
+        const sentenceWords = sentence.split(/\s+/).filter(Boolean).length;
+        if (buffer.length && bufferWords + sentenceWords > 125) {
           reflowed.push(buffer.join(" "));
           buffer = [];
           bufferWords = 0;
@@ -479,62 +451,14 @@ function condenseToCatPassage(rawText: string, minWords = 800, maxWords = 1000):
         buffer.push(sentence);
         bufferWords += sentenceWords;
       }
-      if (buffer.length > 0) reflowed.push(buffer.join(" "));
+      if (buffer.length) reflowed.push(buffer.join(" "));
       paragraphs = reflowed;
     }
   }
 
-  const sourceWords = countWords(paragraphs.join(" "));
-  if (sourceWords < minWords) return null;
-
-  // A complete article already inside the target range should remain intact.
-  if (sourceWords <= maxWords) {
-    const complete = paragraphs.join("\n\n").trim();
-    return /[.!?][”’"']?$/.test(complete) ? complete : null;
-  }
-
-  const startPenalty = /^(?:however|nevertheless|therefore|thus|moreover|furthermore|instead|for example|for instance|in addition|by contrast|this|these|those|such|they|it|he|she|we|but|and|or)\b/i;
-  const dependentOpening = /^(?:as|although|because|while|when|if|unless|which|who|whose|where|since)\b/i;
-  const weakEnding = /\b(?:for example|for instance|such as|including|among them|one example|to take one case|as noted above|as discussed earlier)\s*[,;:]?$/i;
-  const closingSignals = /\b(ultimately|in the end|taken together|the broader lesson|the larger point|what matters|the implication|the significance|the challenge|the question, then|in this sense|the result is|the point is|this reveals|this illustrates|this suggests|we can see|it follows that|the argument therefore|the evidence suggests|the story does not end)\b/i;
-
-  let best: { text: string; score: number; words: number } | null = null;
-  // Preserve the source's actual opening and thesis context. Starting at
-  // a later paragraph can silently remove the argument's setup, so only
-  // evaluate contiguous windows beginning with the original first paragraph.
-  for (let first = 0; first === 0; first++) {
-    let selected: string[] = [];
-    let words = 0;
-    for (let last = first; last < paragraphs.length; last++) {
-      const paragraph = paragraphs[last];
-      const paragraphWords = countWords(paragraph);
-      if (words + paragraphWords > maxWords) break;
-      selected.push(paragraph);
-      words += paragraphWords;
-
-      if (words < minWords) continue;
-      const opening = selected[0];
-      const ending = selected[selected.length - 1];
-      if (!/[.!?][”’"']?$/.test(ending)) continue;
-
-      let score = 100 - Math.abs(words - 900) * 0.08;
-      if (startPenalty.test(opening)) score -= 18;
-      if (dependentOpening.test(opening)) score -= 12;
-      if (weakEnding.test(ending)) score -= 18;
-      if (closingSignals.test(ending)) score += 9;
-      if (last === paragraphs.length - 1) score += 16;
-      else score -= Math.min(12, (paragraphs.length - last - 1) * 0.8);
-      score += 4; // the selected window always begins at the source's first paragraph
-      if (selected.length < 4) score -= 10;
-      if (selected.length >= 6) score += 3;
-
-      const candidate = selected.join("\n\n").trim();
-      if (!best || score > best.score) best = { text: candidate, score, words };
-    }
-  }
-
-  if (!best || best.words < minWords || best.words > maxWords) return null;
-  return best.text;
+  const complete = paragraphs.join("\n\n").trim();
+  if (!complete || paragraphs.length < 3 || !/[.!?][”’"']?$/.test(complete)) return null;
+  return complete;
 }
 
 async function fetchSitemapText(url: string, timeoutMs = 7000): Promise<string> {
@@ -625,7 +549,7 @@ async function discoverSitemapCandidates(source: { name: string; feeds: string[]
   const declaredMaps = Array.from(robots.matchAll(/^\s*Sitemap:\s*(https?:\/\/\S+)/gim)).map((match) => match[1]);
   const sitemapUrls = Array.from(new Set([...declaredMaps, origin + "/sitemap_index.xml", origin + "/sitemap.xml"])).slice(0, 3);
   const sitemapResponses = await Promise.all(sitemapUrls.map((url) => fetchSitemapText(url)));
-  let articleUrls: string[] = [];
+  const articleUrls: string[] = [];
 
   for (const xml of sitemapResponses) {
     if (!xml) continue;
@@ -886,7 +810,7 @@ export async function POST(req: Request) {
           fetchFullArticleText(item.url),
           fetchArticleMedia(item.url),
         ]);
-        const rawText = fullText.length > item.excerpt.length ? fullText : item.excerpt;
+        const rawText = fullText;
         if (isStudyNewsBrief(item.title, rawText)) {
           return { item, passage: null as string | null, reason: "Study-news report format is not suitable for CAT RC argument practice" };
         }
@@ -895,17 +819,19 @@ export async function POST(req: Request) {
           return { item, passage: null as string | null, reason: "Low CAT-RC relevance after full-article review (score " + relevanceScore + ")" };
         }
         const sourceWords = rawText.trim().split(/\s+/).filter(Boolean).length;
-        const passage = condenseToCatPassage(rawText, 800, 1000);
+        const passage = condenseToCatPassage(rawText);
         if (!passage) {
-          return { item, passage: null as string | null, reason: "Only " + sourceWords + " extractable source words or no complete 800–1,000-word passage" };
+          return { item, passage: null as string | null, reason: fullText ? "Full article extraction did not yield a complete, coherent article body (" + sourceWords + " words)" : "Full article could not be extracted; RSS metadata is not accepted as article text" };
         }
         const actualWords = passage.trim().split(/\s+/).filter(Boolean).length;
         const quality = verifyCatEssay({
           id: item.id,
           title: item.title,
           source: item.source,
+          url: item.url,
           category: item.category,
           excerpt: passage,
+          provenance: "publisher_article",
         });
         if (!quality.passed || actualWords !== quality.wordCount) {
           return { item, passage: null as string | null, reason: quality.reasons.join("; ") || "Word-count verification mismatch" };
@@ -934,6 +860,7 @@ export async function POST(req: Request) {
           excerpt: result.passage,
           content: result.passage,
           wordCount: actualWords,
+          provenance: "publisher_article",
         });
         diagnostics.push({ source: result.item.source, title: result.item.title, status: "accepted", detail: actualWords + " words" });
         if (enriched.length >= count) break;
@@ -966,7 +893,7 @@ export async function POST(req: Request) {
     });
   } catch (err) {
     return NextResponse.json(
-      { error: "Failed to load 800-1000 word VARC feed", details: String(err) },
+      { error: "Failed to load the VARC editorial feed", details: String(err) },
       { status: 500 }
     );
   }
