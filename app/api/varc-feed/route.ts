@@ -693,6 +693,44 @@ async function discoverSitemapCandidates(source: { name: string; feeds: string[]
   return candidates.filter((item): item is FeedEssay => Boolean(item));
 }
 
+
+/**
+ * Resolve the article's own hero image from its canonical page.
+ * Prefer publisher Open Graph metadata over RSS media thumbnails, which
+ * frequently point to logos, author portraits, or tiny feed crops.
+ */
+async function fetchArticleHeroImage(articleUrl: string): Promise<string | undefined> {
+  const html = await fetchSitemapText(articleUrl, 6500);
+  if (!html) return undefined;
+  const tags = Array.from(html.matchAll(/<meta\\b[^>]*>/gi)).map((match) => match[0]);
+  const readMeta = (key: string) => {
+    for (const tag of tags) {
+      const name = tag.match(/\\b(?:property|name)\\s*=\\s*["']([^"']+)["']/i)?.[1]?.toLowerCase();
+      const content = tag.match(/\\bcontent\\s*=\\s*["']([^"']+)["']/i)?.[1];
+      if (name === key && content) return decodeEntities(content.trim());
+    }
+    return "";
+  };
+  const width = Number(readMeta("og:image:width") || readMeta("twitter:image:width") || 0);
+  const candidates = [
+    readMeta("og:image"),
+    readMeta("twitter:image"),
+    readMeta("og:image:url"),
+  ].filter(Boolean);
+  for (const candidate of candidates) {
+    try {
+      const image = new URL(candidate, articleUrl);
+      if (image.protocol !== "https:") continue;
+      if (/\\b(?:logo|avatar|favicon|sprite|icon|author|profile)\\b/i.test(image.pathname)) continue;
+      if (width > 0 && width < 600) continue;
+      return image.toString();
+    } catch {
+      // Ignore malformed publisher metadata and try the next candidate.
+    }
+  }
+  return undefined;
+}
+
 export async function POST(req: Request) {
   try {
     const body = await req.json().catch(() => ({}));
@@ -775,7 +813,10 @@ export async function POST(req: Request) {
     for (let offset = 0; offset < candidates.length && enriched.length < count; offset += 24) {
       const batch = candidates.slice(offset, offset + 24);
       const checked = await Promise.all(batch.map(async (item) => {
-        const fullText = await fetchFullArticleText(item.url);
+        const [fullText, articleImage] = await Promise.all([
+          fetchFullArticleText(item.url),
+          fetchArticleHeroImage(item.url),
+        ]);
         const rawText = fullText.length > item.excerpt.length ? fullText : item.excerpt;
         if (isStudyNewsBrief(item.title, rawText)) {
           return { item, passage: null as string | null, reason: "Study-news report format is not suitable for CAT RC argument practice" };
@@ -801,7 +842,7 @@ export async function POST(req: Request) {
           return { item, passage: null as string | null, reason: quality.reasons.join("; ") || "Word-count verification mismatch" };
         }
         return {
-          item: { ...item, category: inferEssayCategory(item.title, passage) },
+          item: { ...item, imageUrl: articleImage, category: inferEssayCategory(item.title, passage) },
           passage,
           reason: "",
         };
