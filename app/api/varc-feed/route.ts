@@ -446,11 +446,11 @@ function splitSentences(text: string): string[] {
 function condenseToCatPassage(rawText: string, _minWords = 1, _maxWords = Number.MAX_SAFE_INTEGER): string | null {
   const cleaned = stripLeadingBoilerplate(cleanEssayWords(rawText));
   const paragraphs = cleaned
-    .split(/\\n\\n+/)
+    .split(/\n\n+/)
     .map((paragraph) => paragraph.trim())
     .filter((paragraph) => paragraph.length >= 40 && !PROMO_PARA_RE.test(paragraph));
-  const complete = paragraphs.join("\\n\\n").trim();
-  const words = complete.split(/\\s+/).filter(Boolean);
+  const complete = paragraphs.join("\n\n").trim();
+  const words = complete.split(/\s+/).filter(Boolean);
   const sentenceCount = splitSentences(complete).length;
 
   // Keep the whole extracted article. If extraction is too thin or structurally
