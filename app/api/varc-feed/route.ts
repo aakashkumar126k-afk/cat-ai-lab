@@ -170,21 +170,58 @@ async function fetchFullArticleText(url: string): Promise<string> {
     const articleMatch =
       html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i) ||
       html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i);
+
+    // Some publishers, notably the Stanford Encyclopedia of Philosophy,
+    // place the actual entry in named content divs rather than <article>/<main>.
+    // Extract these balanced containers instead of falling back to every
+    // paragraph on the page (which can include navigation, references and UI).
+    const extractDivContainer = (
+      markup: string,
+      attribute: "id" | "class",
+      value: string
+    ): string => {
+      const attrPattern = attribute === "id"
+        ? new RegExp("<div\\b(?=[^>]*\\bid=[\\\"']" + value + "[\\\"'])[^>]*>", "i")
+        : new RegExp("<div\\b(?=[^>]*\\bclass=[\\\"'][^\\\"']*\\b" + value + "\\b[^\\\"']*[\\\"'])[^>]*>", "i");
+      const match = attrPattern.exec(markup);
+      if (!match) return "";
+      const tags = /<\/?div\b[^>]*>/gi;
+      tags.lastIndex = match.index;
+      let depth = 0;
+      let token: RegExpExecArray | null;
+      while ((token = tags.exec(markup))) {
+        if (/^<\//.test(token[0])) depth -= 1;
+        else if (!/\/\s*>$/.test(token[0])) depth += 1;
+        if (depth === 0) return markup.slice(match.index + match[0].length, token.index);
+      }
+      return "";
+    };
+
     const articleParagraphs = articleMatch ? extractParagraphs(articleMatch[1]) : [];
+    // Prefer the exact publisher article body where a site exposes one;
+    // these selectors avoid including the page footer and publication metadata.
+    const namedArticleMarkup =
+      extractDivContainer(html, "class", "entry_content") ||
+      extractDivContainer(html, "class", "entry-content") ||
+      extractDivContainer(html, "class", "post_content") ||
+      extractDivContainer(html, "class", "post-content") ||
+      extractDivContainer(html, "id", "article-content") ||
+      extractDivContainer(html, "id", "main-text") ||
+      extractDivContainer(html, "id", "article");
+    const namedArticleParagraphs = namedArticleMarkup ? extractParagraphs(namedArticleMarkup) : [];
     const pageParagraphs = extractParagraphs(html);
 
     const countWords = (value: string) => value.split(/\s+/).filter(Boolean).length;
     const articleText = articleParagraphs.join("\n\n").trim();
+    const namedArticleText = namedArticleParagraphs.join("\n\n").trim();
     const pageText = pageParagraphs.join("\n\n").trim();
 
-    // Prefer the semantic article container when it contains a substantial
-    // passage. Some publishers wrap only a teaser in <article> while the
-    // actual editorial paragraphs live in <main> or elsewhere on the page.
-    // The page-wide fallback has navigation, forms and promo modules removed
-    // and still passes the same strict CAT passage verifier downstream.
-    let bestText = articleMatch && countWords(articleText) >= 800
-      ? articleText
-      : pageText.length > articleText.length ? pageText : articleText;
+    // Prefer publisher-defined content containers regardless of an arbitrary
+    // word threshold. Use page-wide extraction only when no article body exists.
+    const semanticTexts = [articleText, namedArticleText]
+      .filter((candidate) => countWords(candidate) > 0)
+      .sort((left, right) => countWords(right) - countWords(left));
+    let bestText = semanticTexts[0] || pageText;
 
     // Prefer publisher-provided Article/NewsArticle JSON-LD when it contains
     // a full-length body. It is usually cleaner than rendered page markup,
@@ -222,9 +259,7 @@ async function fetchFullArticleText(url: string): Promise<string> {
     const renderedWords = countWords(bestText);
     // Full-length structured article text takes priority over page markup.
     // Metadata teasers never replace a richer rendered article extraction.
-    if (jsonLdWords >= 800 && jsonLdWords > renderedWords * 0.72) {
-      bestText = jsonLdText;
-    } else if (renderedWords < 800 && jsonLdWords > renderedWords) {
+    if (jsonLdWords > 0 && jsonLdWords > renderedWords * 0.72) {
       bestText = jsonLdText;
     }
     return bestText;
@@ -436,23 +471,19 @@ function condenseToCatPassage(rawText: string): string | null {
     .map((paragraph) => paragraph.trim())
     .filter((paragraph) => paragraph.length >= 40 && !PROMO_PARA_RE.test(paragraph));
 
-  if (paragraphs.length === 1) {
-    const sentences = splitSentences(paragraphs[0]);
-    if (sentences.length >= 8) {
+  if (paragraphs.length < 3) {
+    const sourceText = paragraphs.join(" ").replace(/\s+/g, " ").trim();
+    const sentences = splitSentences(sourceText);
+    const reconstructed = sentences.join(" ").replace(/\s+/g, " ").trim();
+
+    // Reflow long publisher paragraphs only at sentence boundaries, and only
+    // when every word and sentence is represented. No wording is added/removed.
+    if (sentences.length >= 8 && reconstructed === sourceText) {
+      const chunkSize = Math.ceil(sentences.length / 3);
       const reflowed: string[] = [];
-      let buffer: string[] = [];
-      let bufferWords = 0;
-      for (const sentence of sentences) {
-        const sentenceWords = sentence.split(/\s+/).filter(Boolean).length;
-        if (buffer.length && bufferWords + sentenceWords > 125) {
-          reflowed.push(buffer.join(" "));
-          buffer = [];
-          bufferWords = 0;
-        }
-        buffer.push(sentence);
-        bufferWords += sentenceWords;
+      for (let index = 0; index < sentences.length; index += chunkSize) {
+        reflowed.push(sentences.slice(index, index + chunkSize).join(" "));
       }
-      if (buffer.length) reflowed.push(buffer.join(" "));
       paragraphs = reflowed;
     }
   }
@@ -799,7 +830,9 @@ export async function POST(req: Request) {
       }
     }
     const relevanceRanked = [...roundRobin].sort((left, right) => scoreCatRelevance(right.title, right.excerpt) - scoreCatRelevance(left.title, left.excerpt));
-    const candidates = pickMixedUnseenEssays(relevanceRanked, seenIds, count * 20);
+    // Search the full discovered pool when necessary; the previous 20-per-slot
+    // cap could stop before usable articles later in the ranked source rotation.
+    const candidates = pickMixedUnseenEssays(relevanceRanked, seenIds, count * 40);
 
     const enriched: FeedEssay[] = [];
     const usedSources = new Set<string>();
@@ -808,22 +841,18 @@ export async function POST(req: Request) {
     for (let offset = 0; offset < candidates.length && enriched.length < count; offset += 24) {
       const batch = candidates.slice(offset, offset + 24);
       const checked = await Promise.all(batch.map(async (item) => {
-        const [fullText, articleMedia] = await Promise.all([
-          fetchFullArticleText(item.url),
-          fetchArticleMedia(item.url),
-        ]);
-        const rawText = fullText;
+        const rawText = await fetchFullArticleText(item.url);
         if (isStudyNewsBrief(item.title, rawText)) {
           return { item, passage: null as string | null, reason: "Study-news report format is not suitable for CAT RC argument practice" };
         }
         const relevanceScore = scoreCatRelevance(item.title, rawText);
-        if (relevanceScore < 0) {
+        if (relevanceScore < -20) {
           return { item, passage: null as string | null, reason: "Low CAT-RC relevance after full-article review (score " + relevanceScore + ")" };
         }
         const sourceWords = rawText.trim().split(/\s+/).filter(Boolean).length;
         const passage = condenseToCatPassage(rawText);
         if (!passage) {
-          return { item, passage: null as string | null, reason: fullText ? "Full article extraction did not yield a complete, coherent article body (" + sourceWords + " words)" : "Full article could not be extracted; RSS metadata is not accepted as article text" };
+          return { item, passage: null as string | null, reason: rawText ? "Full article extraction did not yield a complete, coherent article body (" + sourceWords + " words)" : "Full article could not be extracted; RSS metadata is not accepted as article text" };
         }
         const actualWords = passage.trim().split(/\s+/).filter(Boolean).length;
         const quality = verifyCatEssay({
@@ -838,6 +867,8 @@ export async function POST(req: Request) {
         if (!quality.passed || actualWords !== quality.wordCount) {
           return { item, passage: null as string | null, reason: quality.reasons.join("; ") || "Word-count verification mismatch" };
         }
+        // Media enrichment is needed only after the article passes text checks.
+        const articleMedia = await fetchArticleMedia(item.url);
         return {
           item: { ...item, imageUrl: articleMedia.hero, articleImages: articleMedia.images, category: inferEssayCategory(item.title, passage) },
           passage,
