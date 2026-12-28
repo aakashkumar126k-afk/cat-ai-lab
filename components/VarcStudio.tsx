@@ -388,14 +388,14 @@ export default function VarcStudio() {
         setRefreshError(`Refresh complete: ${rawEssays.length} eligible essays found from distinct publications.`);
       }
 
-      // Client-side integrity gate: exactly 800–1,000 real whitespace-separated words,
+      // Client-side integrity gate: preserve full source text without an upper word limit,
       // and never more than one essay from the same publication.
       const sourceSet = new Set<string>();
       const essays = freshOnly.filter((essay: VarcEssay) => {
         const text = String(essay?.excerpt || "");
         const words = text.trim().split(/\s+/).filter(Boolean).length;
         const source = String(essay?.source || "").trim().toLowerCase();
-        if (!source || sourceSet.has(source) || words < 800 || words > 1000 || words !== Number(essay.wordCount)) {
+        if (!source || sourceSet.has(source) || words < 250 || words !== Number(essay.wordCount)) {
           return false;
         }
         sourceSet.add(source);
@@ -1459,7 +1459,7 @@ const mins = Math.floor(readSeconds / 60);
               Long-Form Passages &amp; RC Practice
             </h1>
             <p className="mt-1 text-sm text-slate-500">
-              800–1,000 word editorial passages with live comprehension tracking, selection explainer, and timed 4-passage RC sets.
+              Complete-source editorial passages with live comprehension tracking, selection explainer, and timed 4-passage RC sets.
             </p>
           </div>
 
@@ -1535,7 +1535,7 @@ const mins = Math.floor(readSeconds / 60);
           <div className="varc-metric rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
             <div className="text-xs font-medium text-slate-500">Unread Queue</div>
             <div className="mt-1 text-2xl font-bold text-slate-900">{queue.length}</div>
-            <div className="mt-0.5 text-[11px] text-slate-400">800–1,000 words</div>
+            <div className="mt-0.5 text-[11px] text-slate-400">full source text</div>
           </div>
           <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
             <div className="text-xs font-medium text-slate-500">Saved Bookmarks</div>
