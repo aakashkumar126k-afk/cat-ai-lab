@@ -111,6 +111,19 @@ const CATEGORY_COLORS: Record<string, string> = {
   "Literature & History": "bg-emerald-100 text-emerald-800 border-emerald-200",
 };
 
+function readerImageIdentity(rawUrl: string): string {
+  try {
+    const parsed = new URL(rawUrl);
+    const path = decodeURIComponent(parsed.pathname).toLowerCase();
+    return path
+      .replace(/\\.(?:jpe?g|png|webp|avif|gif)$/i, "")
+      .replace(/[-_](?:\\d{2,4}x\\d{2,4}|\\d{2,4}w|scaled|large|medium|small)$/i, "")
+      .replace(/\\/(?:\\d{2,4}x\\d{2,4})\\//g, "/");
+  } catch {
+    return rawUrl.split(/[?#]/)[0].toLowerCase();
+  }
+}
+
 function cleanReaderParagraphs(raw: string): string[] {
   const decoded = (raw || "")
     .replace(/&amp;/g, "&")
@@ -1282,26 +1295,36 @@ const mins = Math.floor(readSeconds / 60);
                 ) : null}
               </div>
 
-            {(activeEssay.imageUrl || (activeEssay.articleImages && activeEssay.articleImages.length > 0)) && (
-              <section className="varc-reader-media mt-6" aria-label="Images from the original article">
-                {activeEssay.imageUrl && (
-                  <figure className="varc-reader-hero">
-                    <img src={activeEssay.imageUrl} alt={activeEssay.title} loading="lazy" referrerPolicy="no-referrer" />
-                    <figcaption>Featured image · {activeEssay.source}</figcaption>
-                  </figure>
-                )}
-                {activeEssay.articleImages && activeEssay.articleImages.filter((image) => image.url !== activeEssay.imageUrl).length > 0 && (
-                  <div className="varc-reader-gallery">
-                    {activeEssay.articleImages.filter((image) => image.url !== activeEssay.imageUrl).slice(0, 4).map((image, index) => (
-                      <figure className="varc-reader-figure" key={image.url}>
-                        <img src={image.url} alt={image.alt || `Article illustration ${index + 1}`} loading="lazy" referrerPolicy="no-referrer" />
-                        {image.caption ? <figcaption>{image.caption}</figcaption> : image.alt ? <figcaption>{image.alt}</figcaption> : null}
-                      </figure>
-                    ))}
-                  </div>
-                )}
-              </section>
-            )}
+            {(() => {
+              const heroIdentity = activeEssay.imageUrl ? readerImageIdentity(activeEssay.imageUrl) : "";
+              const seen = new Set<string>(heroIdentity ? [heroIdentity] : []);
+              const galleryImages = (activeEssay.articleImages || []).filter((image) => {
+                const identity = readerImageIdentity(image.url);
+                if (!identity || seen.has(identity)) return false;
+                seen.add(identity);
+                return true;
+              }).slice(0, 4);
+              return (activeEssay.imageUrl || galleryImages.length > 0) ? (
+                <section className="varc-reader-media mt-6" aria-label="Images from the original article">
+                  {activeEssay.imageUrl && (
+                    <figure className="varc-reader-hero">
+                      <img src={activeEssay.imageUrl} alt={activeEssay.title} loading="lazy" referrerPolicy="no-referrer" />
+                      <figcaption>Featured image · {activeEssay.source}</figcaption>
+                    </figure>
+                  )}
+                  {galleryImages.length > 0 && (
+                    <div className="varc-reader-gallery">
+                      {galleryImages.map((image, index) => (
+                        <figure className="varc-reader-figure" key={image.url}>
+                          <img src={image.url} alt={image.alt || `Article illustration ${index + 1}`} loading="lazy" referrerPolicy="no-referrer" />
+                          {image.caption ? <figcaption>{image.caption}</figcaption> : image.alt ? <figcaption>{image.alt}</figcaption> : null}
+                        </figure>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              ) : null;
+            })()}
 
             <div className={`mt-6 space-y-5 font-serif ${fontScale === "sm" ? "text-[15px] leading-7" : fontScale === "lg" ? "text-[19px] leading-9" : "text-[17px] leading-8"} text-slate-800 selection:bg-amber-200 selection:text-slate-900`}>
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 text-xs text-slate-500">
