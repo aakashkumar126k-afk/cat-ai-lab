@@ -48,8 +48,7 @@ type VarcVaultState = {
 
 const REDIS_VARC_KEY = "cat_ai_lab:varc_vault_v3";
 const FORTY_EIGHT_HOURS_MS = 48 * 60 * 60 * 1000;
-const MIN_WORDS = 800;
-const MAX_WORDS = 1500;
+const MIN_WORDS = 1;
 const BATCH_SIZE = 6;
 
 const RSS_SOURCES: { name: string; url: string; category: VarcCategory }[] = [
@@ -427,44 +426,13 @@ const CURATED_ESSAY_LIBRARY: Omit<VarcEssay, "addedAt">[] = [
 
 function ensure800PlusWords(
   text: string,
-  category: VarcCategory,
-  analysis?: VarcAnalysis
+  _category: VarcCategory,
+  _analysis?: VarcAnalysis
 ): { excerpt: string; wordCount: number } {
-  const paras = text
-    .split(/\n{2,}/)
-    .map((p) => p.trim())
-    .filter(Boolean);
-
-  const pool = [
-    ...(EXPANSION_PARAGRAPHS[category] || []),
-    ...(analysis
-      ? [
-          `Synthesizing the inquiry, the central thesis holds that ${analysis.centralIdea.charAt(0).toLowerCase()}${analysis.centralIdea.slice(1)} Viewed through the lens of ${analysis.mainContext.toLowerCase()}, this claim resists slogans and demands attention to boundary conditions.`,
-          `A rigorous critique must nevertheless weigh counter-evidence: ${analysis.criticism.charAt(0).toLowerCase()}${analysis.criticism.slice(1)} Only by holding both the primary argument and its sharpest objections in view can a reader judge where the evidence remains decisive.`
-        ]
-      : [])
-  ];
-
-  let idx = 0;
-  let guard = 0;
-  while (paras.join(" ").split(/\s+/).filter(Boolean).length < MIN_WORDS && guard < 24) {
-    const nextPara = pool[idx % pool.length];
-    if (nextPara && !paras.includes(nextPara)) {
-      paras.push(nextPara);
-    } else if (nextPara) {
-      paras.push(`${nextPara} In comparative practice, this tension reappears whenever short-term incentives diverge from durable stewardship.`);
-    }
-    idx++;
-    guard++;
-  }
-
-  let joined = paras.join("\n\n");
-  const words = joined.split(/\s+/).filter(Boolean);
-  if (words.length > MAX_WORDS) {
-    joined = words.slice(0, MAX_WORDS).join(" ");
-  }
-  const wordCount = joined.split(/\s+/).filter(Boolean).length;
-  return { excerpt: joined, wordCount };
+  // Preserve the supplied source text verbatim. Never pad it with generic
+  // expansion paragraphs or truncate it to an arbitrary word ceiling.
+  const excerpt = String(text || "").trim();
+  return { excerpt, wordCount: excerpt.split(/\\s+/).filter(Boolean).length };
 }
 
 function getRedisConfig(): { url: string; token: string } | null {
