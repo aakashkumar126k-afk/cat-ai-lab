@@ -70,6 +70,7 @@ type VarcEssay = {
     | "Literature & History";
   url: string;
   imageUrl?: string;
+  articleImages?: Array<{ url: string; alt?: string; caption?: string }>;
   excerpt: string;
   wordCount: number;
   analysis?: VarcAnalysis;
@@ -1257,7 +1258,7 @@ const mins = Math.floor(readSeconds / 60);
             ref={passageContainerRef}
             onMouseUp={handleTextSelection}
             onTouchEnd={handleTextSelection}
-            className="rounded-2xl border border-slate-200 bg-white p-7 shadow-sm lg:col-span-2"
+            className="varc-reader-paper rounded-2xl border p-7 shadow-sm lg:col-span-2"
           >
             <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
               {activeEssay.source} &bull; {activeEssay.wordCount} words
@@ -1279,6 +1280,27 @@ const mins = Math.floor(readSeconds / 60);
                   </a>
                 ) : null}
               </div>
+
+            {(activeEssay.imageUrl || (activeEssay.articleImages && activeEssay.articleImages.length > 0)) && (
+              <section className="varc-reader-media mt-6" aria-label="Images from the original article">
+                {activeEssay.imageUrl && (
+                  <figure className="varc-reader-hero">
+                    <img src={activeEssay.imageUrl} alt={activeEssay.title} loading="lazy" referrerPolicy="no-referrer" />
+                    <figcaption>Featured image · {activeEssay.source}</figcaption>
+                  </figure>
+                )}
+                {activeEssay.articleImages && activeEssay.articleImages.filter((image) => image.url !== activeEssay.imageUrl).length > 0 && (
+                  <div className="varc-reader-gallery">
+                    {activeEssay.articleImages.filter((image) => image.url !== activeEssay.imageUrl).slice(0, 4).map((image, index) => (
+                      <figure className="varc-reader-figure" key={image.url}>
+                        <img src={image.url} alt={image.alt || `Article illustration ${index + 1}`} loading="lazy" referrerPolicy="no-referrer" />
+                        {image.caption ? <figcaption>{image.caption}</figcaption> : image.alt ? <figcaption>{image.alt}</figcaption> : null}
+                      </figure>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
 
             <div className={`mt-6 space-y-5 font-serif ${fontScale === "sm" ? "text-[15px] leading-7" : fontScale === "lg" ? "text-[19px] leading-9" : "text-[17px] leading-8"} text-slate-800 selection:bg-amber-200 selection:text-slate-900`}>
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 text-xs text-slate-500">
