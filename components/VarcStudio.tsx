@@ -114,13 +114,19 @@ const CATEGORY_COLORS: Record<string, string> = {
 function readerImageIdentity(rawUrl: string): string {
   try {
     const parsed = new URL(rawUrl);
-    const path = decodeURIComponent(parsed.pathname).toLowerCase();
-    return path
-      .replace(/\\.(?:jpe?g|png|webp|avif|gif)$/i, "")
-      .replace(/[-_](?:\\d{2,4}x\\d{2,4}|\\d{2,4}w|scaled|large|medium|small)$/i, "")
-      .replace(/\\/(?:\\d{2,4}x\\d{2,4})\\//g, "/");
+    let path = decodeURIComponent(parsed.pathname).toLowerCase();
+    const dot = path.lastIndexOf('.');
+    if (dot >= 0) path = path.slice(0, dot);
+    const slash = path.lastIndexOf('/');
+    const base = path.slice(slash + 1);
+    const dash = Math.max(base.lastIndexOf('-'), base.lastIndexOf('_'));
+    if (dash > 0) {
+      const suffix = base.slice(dash + 1);
+      if (/^\\d{2,4}x\\d{2,4}$/.test(suffix) || /^\\d{2,4}w$/.test(suffix)) path = path.slice(0, slash + 1) + base.slice(0, dash);
+    }
+    return path;
   } catch {
-    return rawUrl.split(/[?#]/)[0].toLowerCase();
+    return rawUrl.toLowerCase().split('?')[0].split('#')[0];
   }
 }
 
