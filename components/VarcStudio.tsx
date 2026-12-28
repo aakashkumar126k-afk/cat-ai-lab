@@ -1002,7 +1002,7 @@ export default function VarcStudio() {
                     }
                   } else if (selected) {
                     cardClass =
-                      "border-indigo-600 bg-indigo-50 text-indigo-950 font-semibold";
+                      "border-indigo-600 bg-indigo-50 text-[#222a36] font-semibold";
                   }
 
                   return (
@@ -1319,12 +1319,12 @@ const mins = Math.floor(readSeconds / 60);
 
           {/* Sticky Right Companion: Plain-English Explainer Box */}
           <div className="lg:col-span-1">
-            <div className="sticky top-6 rounded-2xl border border-indigo-200 bg-indigo-50/60 p-5 shadow-sm">
+            <div className="varc-reader-side sticky top-6 rounded-2xl border p-5 shadow-sm">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-extrabold text-indigo-950">
                   Easy-English Explainer
                 </h3>
-                <span className="rounded-md bg-indigo-100 px-2 py-0.5 text-[11px] font-bold text-indigo-700">
+                <span className="rounded-md bg-[#e8dfcf] px-2 py-0.5 text-[11px] font-bold text-[#6d563a]">
                   Highlight Text
                 </span>
               </div>
