@@ -242,20 +242,25 @@ Return ONLY valid JSON with this exact structure:
         if (!sourceEssay || !Array.isArray(passage.questions) || passage.questions.length !== 4) {
           throw new Error(`Invalid question set for passage ${index + 1}`);
         }
-        const questions = passage.questions.map((question: any) => {
+        const keys = ["A", "B", "C", "D"];
+        const answerPositions = [...keys].sort(() => Math.random() - 0.5);
+        const questions = passage.questions.map((question: any, questionIndex: number) => {
           const original = question?.options || {};
-          const keys = ["A", "B", "C", "D"];
           if (!keys.every((key) => typeof original[key] === "string" && original[key].trim()) || !keys.includes(question.correctAnswer)) {
             throw new Error("AI returned an invalid four-option question");
           }
           const correctValue = original[question.correctAnswer];
-          const shuffled = keys.map((key) => original[key]);
-          for (let i = shuffled.length - 1; i > 0; i--) {
+          const distractors = keys.filter((key) => key !== question.correctAnswer).map((key) => original[key]);
+          for (let i = distractors.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
-            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            [distractors[i], distractors[j]] = [distractors[j], distractors[i]];
           }
-          const options = Object.fromEntries(keys.map((key, i) => [key, shuffled[i]]));
-          const correctAnswer = keys[shuffled.findIndex((value) => value === correctValue)];
+          const correctAnswer = answerPositions[questionIndex];
+          let distractorIndex = 0;
+          const options = Object.fromEntries(keys.map((key) => [
+            key,
+            key === correctAnswer ? correctValue : distractors[distractorIndex++],
+          ]));
           return { ...question, options, correctAnswer };
         });
         return { ...passage, essayId: sourceEssay.id, title: sourceEssay.title, category: sourceEssay.category, text: sourceEssay.excerpt, questions };
