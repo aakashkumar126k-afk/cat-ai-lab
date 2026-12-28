@@ -702,26 +702,49 @@ async function discoverSitemapCandidates(source: { name: string; feeds: string[]
 async function fetchArticleHeroImage(articleUrl: string): Promise<string | undefined> {
   const html = await fetchSitemapText(articleUrl, 6500);
   if (!html) return undefined;
-  const tags = Array.from(html.matchAll(/<meta\\b[^>]*>/gi)).map((match) => match[0]);
+  const tags = Array.from(html.matchAll(/<meta\b[^>]*>/gi)).map((match) => match[0]);
   const readMeta = (key: string) => {
     for (const tag of tags) {
-      const name = tag.match(/\\b(?:property|name)\\s*=\\s*["']([^"']+)["']/i)?.[1]?.toLowerCase();
-      const content = tag.match(/\\bcontent\\s*=\\s*["']([^"']+)["']/i)?.[1];
+      const name = tag.match(/\b(?:property|name)\s*=\s*["']([^"']+)["']/i)?.[1]?.toLowerCase();
+      const content = tag.match(/\bcontent\s*=\s*["']([^"']+)["']/i)?.[1];
       if (name === key && content) return decodeEntities(content.trim());
     }
     return "";
   };
+  const structuredImages: string[] = [];
+  for (const match of html.matchAll(/<script\\b[^>]*type=["']application\\/ld\\+json["'][^>]*>([\\s\\S]*?)<\\/script>/gi)) {
+    try {
+      const parsed = JSON.parse(match[1].replace(/^\\s*<!--|-->\\s*$/g, ""));
+      const collect = (value: unknown) => {
+        if (!value || typeof value !== "object") return;
+        if (Array.isArray(value)) { value.forEach(collect); return; }
+        const record = value as Record<string, unknown>;
+        const image = record.image;
+        if (typeof image === "string") structuredImages.push(image);
+        else if (Array.isArray(image)) image.forEach((entry) => {
+          if (typeof entry === "string") structuredImages.push(entry);
+          else if (entry && typeof entry === "object" && typeof (entry as Record<string, unknown>).url === "string") structuredImages.push(String((entry as Record<string, unknown>).url));
+        });
+        else if (image && typeof image === "object" && typeof (image as Record<string, unknown>).url === "string") structuredImages.push(String((image as Record<string, unknown>).url));
+        if (record["@graph"]) collect(record["@graph"]);
+      };
+      collect(parsed);
+    } catch {
+      // Ignore invalid JSON-LD blocks.
+    }
+  }
   const width = Number(readMeta("og:image:width") || readMeta("twitter:image:width") || 0);
   const candidates = [
     readMeta("og:image"),
     readMeta("twitter:image"),
     readMeta("og:image:url"),
+    ...structuredImages,
   ].filter(Boolean);
   for (const candidate of candidates) {
     try {
       const image = new URL(candidate, articleUrl);
       if (image.protocol !== "https:") continue;
-      if (/\\b(?:logo|avatar|favicon|sprite|icon|author|profile)\\b/i.test(image.pathname)) continue;
+      if (/\b(?:logo|avatar|favicon|sprite|icon|author|profile)\b/i.test(image.pathname)) continue;
       if (width > 0 && width < 600) continue;
       return image.toString();
     } catch {
