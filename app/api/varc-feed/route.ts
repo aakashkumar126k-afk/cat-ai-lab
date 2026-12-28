@@ -1,3 +1,4 @@
+import { getVarcRedisNamespace } from "../../../lib/varcRedisNamespace";
 ﻿import { NextResponse } from "next/server";
 import { VARC_SOURCES_20, essayFingerprint, pickMixedUnseenEssays } from "@/lib/varcSources";
 import { verifyCatEssay } from "@/lib/catEssayVerifier";
@@ -478,8 +479,9 @@ async function fetchSitemapText(url: string, timeoutMs = 7000): Promise<string> 
   }
 }
 
-const REDIS_VARC_ARTICLE_SET = "cat_ai_lab:varc_served_article_ids_v1";
-const REDIS_VARC_ARTICLE_HASH = "cat_ai_lab:varc_served_articles_v1";
+const VARC_LEDGER_NAMESPACE = getVarcRedisNamespace(process.env.VERCEL_ENV);
+const REDIS_VARC_ARTICLE_SET = `cat_ai_lab:varc_served_article_ids_v1${VARC_LEDGER_NAMESPACE}`;
+const REDIS_VARC_ARTICLE_HASH = `cat_ai_lab:varc_served_articles_v1${VARC_LEDGER_NAMESPACE}`;
 
 function getVarcRedisConfig(): { url: string; token: string } | null {
   const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || "";

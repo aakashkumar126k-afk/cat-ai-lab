@@ -1,3 +1,4 @@
+import { getVarcRedisNamespace } from "../../../lib/varcRedisNamespace";
 import { NextResponse } from "next/server";
 
 export type VarcCategory =
@@ -47,7 +48,7 @@ type VarcVaultState = {
   batchIndex: number;
 };
 
-const REDIS_VARC_KEY = "cat_ai_lab:varc_vault_v3";
+const REDIS_VARC_KEY = `cat_ai_lab:varc_vault_v3${getVarcRedisNamespace(process.env.VERCEL_ENV)}`;
 const FORTY_EIGHT_HOURS_MS = 48 * 60 * 60 * 1000;
 const BATCH_SIZE = 6;
 
