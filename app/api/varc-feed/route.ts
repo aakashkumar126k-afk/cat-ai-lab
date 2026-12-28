@@ -10,6 +10,7 @@ interface FeedEssay {
   source: string;
   category: string;
   url: string;
+  imageUrl?: string;
   excerpt: string;
   content?: string;
   wordCount: number;
@@ -380,6 +381,11 @@ function parseFeedItems(xml: string, sourceName: string): FeedEssay[] {
     const title = cleanEssayWords(stripHtml(titleMatch?.[1] || ""));
     const url = stripHtml(linkMatch?.[1] || "");
     const excerpt = stripHtml(descMatch?.[1] || "");
+    const imageCandidate =
+      block.match(/<media:content[^>]+url=["']([^"']+)["']/i)?.[1] ||
+      block.match(/<enclosure[^>]+url=["']([^"']+)["']/i)?.[1] ||
+      block.match(/<img[^>]+src=["']([^"']+)["']/i)?.[1] || "";
+    const imageUrl = /^https:\\/\\//i.test(imageCandidate) ? decodeEntities(imageCandidate) : undefined;
 
     // Feed descriptions often append publisher navigation or newsletter text.
     // Do not discard a potentially useful essay because its short RSS excerpt
@@ -395,6 +401,7 @@ function parseFeedItems(xml: string, sourceName: string): FeedEssay[] {
       source: sourceName,
       category: inferEssayCategory(title, excerpt),
       url,
+      imageUrl,
       excerpt,
       wordCount,
       publishedAt: dateMatch?.[2] ? stripHtml(dateMatch[2]) : undefined,
@@ -664,6 +671,8 @@ async function discoverSitemapCandidates(source: { name: string; feeds: string[]
     const title = meta("og:title") || cleanEssayWords(stripHtml(titleMatch?.[1] || ""));
     if (!title || BANNED_TITLE_RE.test(title)) return null;
     const excerpt = meta("description") || meta("og:description");
+    const imageCandidate = meta("og:image") || meta("twitter:image");
+    const imageUrl = /^https:\\/\\//i.test(imageCandidate) ? imageCandidate : undefined;
     const id = essayFingerprint({ title, source: source.name, url });
     if (seenIds.has(id)) return null;
 
@@ -673,6 +682,7 @@ async function discoverSitemapCandidates(source: { name: string; feeds: string[]
       source: source.name,
       category: inferEssayCategory(title, excerpt),
       url,
+      imageUrl,
       excerpt,
       wordCount: excerpt.split(/\s+/).filter(Boolean).length,
       publishedAt: meta("article:published_time") || undefined,
