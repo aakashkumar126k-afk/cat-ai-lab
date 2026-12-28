@@ -210,7 +210,6 @@ Return ONLY valid JSON with this exact structure:
       "essayId": "exact ID from input",
       "title": "passage title",
       "category": "passage category",
-      "text": "the complete original passage text copied exactly from the matching input; do not rewrite, shorten, pad, or omit its conclusion",
       "questions": [
         {
           "question": "CAT-level question stem",
@@ -238,7 +237,7 @@ Return ONLY valid JSON with this exact structure:
       // Validate the generated structure and randomize answer positions so a
       // model's tendency to over-select option A cannot bias the test key.
       const normalized = generated.map((passage: any, index: number) => {
-        const sourceEssay = essays.find((essay: any) => essay.id === passage.essayId) || essays[index];
+        const sourceEssay = essays.find((essay: any) => essay.id === passage.essayId);
         if (!sourceEssay || !Array.isArray(passage.questions) || passage.questions.length !== 4) {
           throw new Error(`Invalid question set for passage ${index + 1}`);
         }
