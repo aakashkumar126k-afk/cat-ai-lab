@@ -738,8 +738,8 @@ async function fetchArticleMedia(articleUrl: string): Promise<{ hero?: string; i
     }
   }
   const articleMarkup =
-    html.match(/<article\\b[^>]*>([\\s\\S]*?)<\\/article>/i)?.[1] ||
-    html.match(/<main\\b[^>]*>([\\s\\S]*?)<\\/main>/i)?.[1] || "";
+    html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i)?.[1] ||
+    html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1] || "";
   const images: Array<{ url: string; alt?: string; caption?: string }> = [];
   const seenImageUrls = new Set<string>();
   const addImage = (rawUrl: string, alt = "", caption = "", width = 0) => {
@@ -747,33 +747,33 @@ async function fetchArticleMedia(articleUrl: string): Promise<{ hero?: string; i
       const parsed = new URL(decodeEntities(rawUrl), articleUrl);
       if (parsed.protocol !== "https:" || seenImageUrls.has(parsed.toString())) return;
       if (width > 0 && width < 500) return;
-      if (/\\b(?:logo|avatar|favicon|sprite|icon|author|profile|tracking|pixel)\\b/i.test(parsed.pathname)) return;
-      if (/\\b(?:logo|avatar|profile photo|author photo|site icon)\\b/i.test(alt)) return;
+      if (/\b(?:logo|avatar|favicon|sprite|icon|author|profile|tracking|pixel)\b/i.test(parsed.pathname)) return;
+      if (/\b(?:logo|avatar|profile photo|author photo|site icon)\b/i.test(alt)) return;
       seenImageUrls.add(parsed.toString());
       images.push({ url: parsed.toString(), alt: alt.trim(), caption: caption.trim() });
     } catch {
       // Ignore invalid or non-web image URLs.
     }
   };
-  for (const figure of articleMarkup.matchAll(/<figure\\b[^>]*>([\\s\\S]*?)<\\/figure>/gi)) {
+  for (const figure of articleMarkup.matchAll(/<figure\b[^>]*>([\s\S]*?)<\/figure>/gi)) {
     const markup = figure[1];
-    const img = markup.match(/<img\\b[^>]*>/i)?.[0];
+    const img = markup.match(/<img\b[^>]*>/i)?.[0];
     if (!img) continue;
-    const attr = (name: string) => img.match(new RegExp('\\\\b' + name + '\\\\s*=\\\\s*["\\\\']([^"\\\\']+)["\\\\']', 'i'))?.[1] || "";
+    const attr = (name: string) => img.match(new RegExp('\\b' + name + '\\s*=\\s*["\\']([^"\\']+)["\\']', 'i'))?.[1] || "";
     const rawSrc = attr("src") || attr("data-src") || attr("data-original") || attr("data-lazy-src");
     const srcset = attr("srcset") || attr("data-srcset");
-    const bestSrc = rawSrc || srcset.split(",").map((part) => part.trim().split(/\\s+/)[0]).filter(Boolean).pop() || "";
-    const caption = stripHtml(markup.match(/<figcaption\\b[^>]*>([\\s\\S]*?)<\\/figcaption>/i)?.[1] || "");
+    const bestSrc = rawSrc || srcset.split(",").map((part) => part.trim().split(/\s+/)[0]).filter(Boolean).pop() || "";
+    const caption = stripHtml(markup.match(/<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>/i)?.[1] || "");
     addImage(bestSrc, attr("alt"), caption, Number(attr("width")) || 0);
     if (images.length >= 5) break;
   }
   if (images.length < 3) {
-    for (const match of articleMarkup.matchAll(/<img\\b[^>]*>/gi)) {
+    for (const match of articleMarkup.matchAll(/<img\b[^>]*>/gi)) {
       const img = match[0];
-      const attr = (name: string) => img.match(new RegExp('\\\\b' + name + '\\\\s*=\\\\s*["\\\\']([^"\\\\']+)["\\\\']', 'i'))?.[1] || "";
+      const attr = (name: string) => img.match(new RegExp('\\b' + name + '\\s*=\\s*["\\']([^"\\']+)["\\']', 'i'))?.[1] || "";
       const rawSrc = attr("src") || attr("data-src") || attr("data-original") || attr("data-lazy-src");
       const srcset = attr("srcset") || attr("data-srcset");
-      const bestSrc = rawSrc || srcset.split(",").map((part) => part.trim().split(/\\s+/)[0]).filter(Boolean).pop() || "";
+      const bestSrc = rawSrc || srcset.split(",").map((part) => part.trim().split(/\s+/)[0]).filter(Boolean).pop() || "";
       addImage(bestSrc, attr("alt"), "", Number(attr("width")) || 0);
       if (images.length >= 5) break;
     }
