@@ -712,9 +712,9 @@ async function fetchArticleHeroImage(articleUrl: string): Promise<string | undef
     return "";
   };
   const structuredImages: string[] = [];
-  for (const match of html.matchAll(/<script\\b[^>]*type=["']application\\/ld\\+json["'][^>]*>([\\s\\S]*?)<\\/script>/gi)) {
+  for (const match of html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
     try {
-      const parsed = JSON.parse(match[1].replace(/^\\s*<!--|-->\\s*$/g, ""));
+      const parsed = JSON.parse(match[1].replace(/^\s*<!--|-->\s*$/g, ""));
       const collect = (value: unknown) => {
         if (!value || typeof value !== "object") return;
         if (Array.isArray(value)) { value.forEach(collect); return; }
