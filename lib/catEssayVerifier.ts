@@ -66,14 +66,11 @@ export function verifyCatEssay(essay: VerifiableEssay): CatVerificationResult {
     reasons.push("Listicle/roundup/digest title (not single-argument CAT RC)");
   }
 
-  // 2. Word count check (Target: 800-1000 words)
-  const words = text.split(/\s+/).filter(Boolean);
+  // 2. Reject thin extracts, but do not impose an arbitrary upper limit.
+  // Complete source context takes priority over a fixed passage length.
+  const words = text.split(/\\s+/).filter(Boolean);
   const wordCount = words.length;
-  if (wordCount < 800) {
-    reasons.push(`Too short (${wordCount} words; target is 800-1000)`);
-  } else if (wordCount > 1000) {
-    reasons.push(`Too long (${wordCount} words; target is 800-1000)`);
-  }
+  if (wordCount < 250) reasons.push(`Insufficient source text (${wordCount} words)`);
 
   // 3. Paragraph & blurb check
   const paragraphs = text
@@ -152,7 +149,7 @@ export function verifyCatEssay(essay: VerifiableEssay): CatVerificationResult {
   // Score calculation
   let score = 100;
   score -= reasons.length * 25;
-  if (wordCount >= 800 && wordCount <= 1000) score += 10;
+  if (wordCount >= 600) score += 5;
   if (signalHits >= 5) score += 10;
   score = Math.max(0, Math.min(100, score));
 
