@@ -84,6 +84,7 @@ ${excerpt}`;
       process.env.GEMINI_API_KEY ||
       process.env.GOOGLE_GENERATIVE_AI_API_KEY ||
       "";
+    const groqKey = process.env.GROQ_API_KEY || "";
     const openRouterKey = process.env.OPENROUTER_API_KEY || "";
 
     let rawText = "";
@@ -113,7 +114,41 @@ ${excerpt}`;
       }
     }
 
-    // 2. Fallback 1: OpenRouter
+    // 2. Fallback: Groq, using the configured free-tier provider key.
+    if (!rawText && groqKey) {
+      for (const model of ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]) {
+        try {
+          const groqRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${groqKey}`,
+            },
+            body: JSON.stringify({
+              model,
+              temperature: 0.2,
+              messages: [
+                { role: "system", content: "Return strict JSON only. Preserve the author's meaning and quote key lines exactly from the supplied essay." },
+                { role: "user", content: prompt },
+              ],
+            }),
+          });
+          const groqData = await groqRes.json().catch(() => ({}));
+          if (groqRes.ok) {
+            rawText = String(groqData?.choices?.[0]?.message?.content || "");
+            if (rawText) break;
+          } else {
+            errors.push(`Groq ${model} ${groqRes.status}`);
+            if (groqRes.status === 429) break;
+          }
+        } catch {
+          errors.push(`Groq ${model} request failed`);
+        }
+      }
+    }
+
+    // 3. Fallback: OpenRouter
+
     if (!rawText && openRouterKey) {
       const orRes = await fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST",
@@ -138,7 +173,7 @@ ${excerpt}`;
       }
     }
 
-    // 3. Fallback 2: Smart Local Extractor (when free quotas hit 429)
+    // 4. Fallback: Smart Local Extractor (when free quotas hit 429)
     if (!rawText) {
       return NextResponse.json({
         ...buildLocalFallback(title, source, category, excerpt),
