@@ -1080,7 +1080,8 @@ const mins = Math.floor(readSeconds / 60);
       readSeconds > 5 ? Math.round((activeEssay.wordCount / readSeconds) * 60) : 0;
 
     return (
-      <div className="mx-auto max-w-6xl px-4 py-6">
+      <div className="varc-reader-view min-h-screen w-full px-4 py-6 sm:px-6 lg:px-8">
+        <div className="varc-reader-container mx-auto max-w-7xl">
         {/* Top Reader Bar */}
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 shadow-sm">
           <button
@@ -1389,6 +1390,7 @@ const mins = Math.floor(readSeconds / 60);
               )}
             </div>
           </div>
+        </div>
         </div>
       </div>
     );
