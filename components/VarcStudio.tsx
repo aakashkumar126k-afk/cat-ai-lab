@@ -445,6 +445,7 @@ export default function VarcStudio() {
   const [rcAnswers, setRcAnswers] = useState<Record<number, "A" | "B" | "C" | "D">>({});
   const [rcSubmitted, setRcSubmitted] = useState<boolean>(false);
   const [rcSecondsLeft, setRcSecondsLeft] = useState<number>(40 * 60);
+  const [rcCopyStatus, setRcCopyStatus] = useState("");
 
   async function loadVault(forceRefresh = false) {
     if (forceRefresh) setRefreshingQueue(true);
@@ -886,6 +887,45 @@ export default function VarcStudio() {
           </div>
 
           <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  const copyText = rcTestPassages
+                    .map((passage, index) => {
+                      const questions = (passage.questions || [])
+                        .map(
+                          (q, qIndex) =>
+                            `Q${qIndex + 1}. ${q.question}\n` +
+                            `(A) ${q.options.A}\n` +
+                            `(B) ${q.options.B}\n` +
+                            `(C) ${q.options.C}\n` +
+                            `(D) ${q.options.D}`
+                        )
+                        .join("\n\n");
+
+                      return (
+                        `PASSAGE ${index + 1}: ${passage.title}\n` +
+                        `CATEGORY: ${passage.category}\n\n` +
+                        `${passage.text}\n\n` +
+                        `QUESTIONS:\n\n${questions}`
+                      );
+                    })
+                    .join("\n\n========================================\n\n");
+
+                  await navigator.clipboard.writeText(
+                    `CAT AI LAB - VARC RC TEST\n\n${copyText}`
+                  );
+                  setRcCopyStatus("Copied Successfully!");
+                } catch {
+                  setRcCopyStatus("Copy failed. Please try again.");
+                }
+                window.setTimeout(() => setRcCopyStatus(""), 2500);
+              }}
+              className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-100"
+            >
+              {rcCopyStatus || "Copy All RCs + Questions"}
+            </button>
             {!rcSubmitted ? (
               <div className="rounded-xl bg-slate-900 px-4 py-2 font-mono text-sm font-bold text-white">
                 {String(mins).padStart(2, "0")}:{String(secs).padStart(2, "0")}
