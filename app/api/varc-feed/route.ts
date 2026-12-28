@@ -706,9 +706,9 @@ export async function POST(req: Request) {
           return { item, passage: null as string | null, reason: "Low CAT-RC relevance after full-article review (score " + relevanceScore + ")" };
         }
         const sourceWords = rawText.trim().split(/\s+/).filter(Boolean).length;
-        const passage = condenseToCatPassage(rawText, 800, 1000);
+        const passage = condenseToCatPassage(rawText);
         if (!passage) {
-          return { item, passage: null as string | null, reason: "Only " + sourceWords + " extractable source words or no complete 800–1,000-word passage" };
+          return { item, passage: null as string | null, reason: "Only " + sourceWords + " extractable source words or the extracted article was structurally incomplete" };
         }
         const actualWords = passage.trim().split(/\s+/).filter(Boolean).length;
         const quality = verifyCatEssay({
@@ -777,7 +777,7 @@ export async function POST(req: Request) {
     });
   } catch (err) {
     return NextResponse.json(
-      { error: "Failed to load 800-1000 word VARC feed", details: String(err) },
+      { error: "Failed to load complete-source VARC feed", details: String(err) },
       { status: 500 }
     );
   }
