@@ -712,10 +712,10 @@ async function fetchArticleHeroImage(articleUrl: string): Promise<string | undef
     return "";
   };
   const structuredImages: string[] = [];
-  const scriptBlocks = Array.from(html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi));
+  const scriptBlocks = Array.from(html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi));
   for (const block of scriptBlocks) {
     const openingTag = block[0].slice(0, block[0].indexOf(">") + 1);
-    if (!/application\\/ld\\+json/i.test(openingTag)) continue;
+    if (!/application\/ld\+json/i.test(openingTag)) continue;
     try {
       const parsed = JSON.parse(block[1].replace(/^<!--|-->$/g, "").trim());
       const collect = (value: unknown) => {
