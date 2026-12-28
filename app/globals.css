@@ -255,3 +255,212 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+
+/* Home dashboard — premium editorial palette */
+.catlab-home {
+  background:
+    radial-gradient(ellipse at 92% 0%, rgba(111, 86, 180, .10), transparent 32rem),
+    linear-gradient(180deg, #f6f7fb 0%, #f0f2f8 100%);
+}
+.catlab-home-inner { padding-top: 30px; padding-bottom: 54px; }
+.catlab-home-hero {
+  min-height: 246px;
+  border-color: rgba(255,255,255,.82) !important;
+  background:
+    radial-gradient(ellipse at 82% 15%, rgba(130, 105, 190, .20), transparent 22rem),
+    linear-gradient(112deg, #f0ecfa 0%, #fbfaff 54%, #ececf7 100%) !important;
+  box-shadow: 0 18px 48px rgba(30, 27, 75, .075), inset 0 1px 0 rgba(255,255,255,.9) !important;
+}
+.catlab-home-hero::after {
+  content: "";
+  position: absolute;
+  right: 6%;
+  top: 18%;
+  width: 210px;
+  height: 150px;
+  border: 1px solid rgba(92, 72, 140, .12);
+  border-radius: 50%;
+  transform: rotate(-22deg);
+  pointer-events: none;
+}
+.catlab-home-hero h1 { max-width: 690px; line-height: 1.13; letter-spacing: -.045em; }
+.catlab-home-hero button:first-child {
+  background: linear-gradient(135deg, #51318f, #34205f) !important;
+  box-shadow: 0 10px 22px rgba(65, 43, 111, .22);
+}
+.catlab-home-hero button:first-child:hover { box-shadow: 0 13px 26px rgba(65, 43, 111, .28); }
+.catlab-module-grid { align-items: stretch; }
+.catlab-module-card {
+  position: relative;
+  isolation: isolate;
+  min-height: 190px;
+  border-radius: 21px !important;
+  border-color: rgba(148, 145, 170, .22) !important;
+  box-shadow: 0 7px 22px rgba(31, 35, 61, .045), inset 0 1px 0 rgba(255,255,255,.92) !important;
+}
+.catlab-module-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(145deg, rgba(255,255,255,.36), transparent 58%);
+  pointer-events: none;
+}
+.catlab-module-card:hover {
+  border-color: rgba(112, 85, 164, .42) !important;
+  box-shadow: 0 17px 34px rgba(42, 35, 76, .10) !important;
+}
+.catlab-module-card h3 { letter-spacing: -.025em; }
+.catlab-module-varc { background: linear-gradient(135deg, #eee8fb, #fff 78%) !important; }
+.catlab-module-quant { background: linear-gradient(135deg, #eaf1fc, #fff 78%) !important; }
+.catlab-module-vault { background: linear-gradient(135deg, #f9f0e3, #fff 78%) !important; }
+.catlab-topbar [aria-label="Open all modules"] { width: 42px; height: 42px; font-size: 22px; }
+.catlab-topbar [aria-expanded="true"] { box-shadow: 0 8px 20px rgba(69, 48, 111, .13); }
+@media (max-width: 760px) {
+  .catlab-home-inner { padding: 18px 14px 36px; }
+  .catlab-home-hero { min-height: 0; padding: 24px 20px !important; border-radius: 21px !important; }
+  .catlab-home-hero::after { display: none; }
+  .catlab-module-card { min-height: 165px; }
+}
+
+/* Navigation and secondary dashboard cards polish */
+.catlab-topbar {
+  border-color: rgba(222, 224, 238, .8) !important;
+  box-shadow: 0 5px 24px rgba(25, 28, 55, .045);
+}
+.catlab-topbar .catlab-brand { letter-spacing: -.025em; }
+.catlab-topbar [aria-label="Open all modules"] {
+  border-color: #ded9ec !important;
+  background: #f7f5fb !important;
+  color: #493477 !important;
+}
+.catlab-topbar [aria-label="Open all modules"]:hover,
+.catlab-topbar [aria-expanded="true"] {
+  border-color: #b9a8dc !important;
+  background: #eee8f8 !important;
+}
+.catlab-topbar .absolute.right-0.top-12 {
+  border-color: #e5e0ef !important;
+  box-shadow: 0 20px 55px rgba(32, 25, 57, .17) !important;
+}
+.catlab-module-card:focus-visible,
+.catlab-topbar button:focus-visible {
+  outline: 3px solid rgba(116, 83, 177, .45);
+  outline-offset: 3px;
+}
+.catlab-module-grid > button:nth-child(n+4) {
+  min-height: 154px;
+  background: linear-gradient(135deg, #fff, #f8f7fc) !important;
+}
+
+
+/* Approved dark navy / violet visual direction for the landing dashboard */
+.catlab-topbar {
+  color: #f7f4ff !important;
+  background: rgba(13, 17, 38, .97) !important;
+  border-color: rgba(155, 139, 205, .18) !important;
+  box-shadow: 0 8px 28px rgba(5, 8, 24, .24) !important;
+}
+.catlab-topbar .catlab-brand { color: #f8f6ff !important; }
+.catlab-topbar .catlab-brand span { color: #b9a2ff !important; }
+.catlab-topbar > div > div > button:first-child {
+  color: #eee9ff !important;
+  background: rgba(255,255,255,.07) !important;
+  border-color: rgba(184,166,230,.25) !important;
+}
+.catlab-topbar > div > div > button:first-child:hover {
+  background: rgba(255,255,255,.13) !important;
+}
+.catlab-topbar [aria-label="Open all modules"] {
+  color: #e8ddff !important;
+  background: rgba(255,255,255,.08) !important;
+  border-color: rgba(184,166,230,.24) !important;
+}
+.catlab-topbar [aria-label="Open all modules"]:hover,
+.catlab-topbar [aria-expanded="true"] {
+  color: #fff !important;
+  background: rgba(137,105,203,.28) !important;
+  border-color: rgba(190,166,255,.5) !important;
+}
+.catlab-topbar .absolute.right-0.top-12 {
+  color: #eeeaff !important;
+  background: #171b38 !important;
+  border-color: rgba(178,160,225,.22) !important;
+}
+.catlab-topbar .absolute.right-0.top-12 p { color: #a99bc9 !important; }
+.catlab-topbar .absolute.right-0.top-12 button { color: #e9e4f7 !important; }
+.catlab-topbar .absolute.right-0.top-12 button:hover {
+  color: #fff !important;
+  background: rgba(150,126,207,.18) !important;
+}
+.catlab-topbar .absolute.right-0.top-12 button span { background: rgba(255,255,255,.08) !important; color: #d9cbff !important; }
+.catlab-topbar .absolute.right-0.top-12 button.bg-violet-100 {
+  color: #fff !important;
+  background: rgba(130,99,198,.32) !important;
+}
+.catlab-home {
+  color: #f5f2ff !important;
+  background:
+    radial-gradient(ellipse at 82% 0%, rgba(107,79,171,.24), transparent 34rem),
+    radial-gradient(ellipse at 5% 55%, rgba(55,73,133,.17), transparent 34rem),
+    linear-gradient(180deg, #0c1126 0%, #11162f 54%, #0d132a 100%) !important;
+}
+.catlab-home-hero {
+  border-color: rgba(185,163,235,.22) !important;
+  background:
+    radial-gradient(ellipse at 80% 20%, rgba(137,105,210,.25), transparent 23rem),
+    linear-gradient(112deg, #242044 0%, #1b203e 52%, #202344 100%) !important;
+  box-shadow: 0 24px 60px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.07) !important;
+}
+.catlab-home-hero::after { border-color: rgba(202,183,255,.16) !important; }
+.catlab-home-hero p:first-child { color: #c5adff !important; }
+.catlab-home-hero h1 { color: #fff !important; }
+.catlab-home-hero p:not(:first-child) { color: #c2c2d9 !important; }
+.catlab-home-hero button:not(:first-child) {
+  color: #eee9ff !important;
+  background: rgba(255,255,255,.07) !important;
+  border-color: rgba(196,178,241,.3) !important;
+}
+.catlab-home-hero button:not(:first-child):hover { background: rgba(255,255,255,.13) !important; }
+.catlab-home-inner h2 { color: #f7f4ff !important; }
+.catlab-home-inner .text-slate-400 { color: #9b9bb8 !important; }
+.catlab-home-inner > div > span {
+  color: #d5c7ff !important;
+  background: rgba(119,91,180,.16) !important;
+  border-color: rgba(178,153,232,.2) !important;
+}
+.catlab-module-card,
+.catlab-module-varc,
+.catlab-module-quant,
+.catlab-module-vault,
+.catlab-module-grid > button:nth-child(n+4) {
+  color: #f5f2ff !important;
+  background: linear-gradient(145deg, #202542 0%, #191f39 100%) !important;
+  border-color: rgba(169,153,219,.22) !important;
+  box-shadow: 0 12px 30px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.055) !important;
+}
+.catlab-module-card::before { background: linear-gradient(145deg, rgba(255,255,255,.055), transparent 58%) !important; }
+.catlab-module-card:hover {
+  background: linear-gradient(145deg, #29264a 0%, #1d2442 100%) !important;
+  border-color: rgba(187,158,255,.48) !important;
+  box-shadow: 0 20px 38px rgba(0,0,0,.28) !important;
+}
+.catlab-module-card h3 { color: #faf8ff !important; }
+.catlab-module-card p { color: #b9bad2 !important; }
+.catlab-module-card > div > span:first-child { background: rgba(154,126,220,.18) !important; color: #d9caff !important; }
+.catlab-module-card > div > span:last-child { color: #c6b1ff !important; }
+.catlab-module-card > span.absolute { opacity: .25; }
+.catlab-home-inner > div:last-child {
+  color: #c2c1d8 !important;
+  background: rgba(255,255,255,.045) !important;
+  border-color: rgba(172,157,218,.18) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.04) !important;
+}
+.catlab-home-inner > div:last-child strong { color: #f5f0ff !important; }
+.catlab-home-inner > div:last-child button { color: #cbb6ff !important; }
+@media (max-width: 760px) {
+  .catlab-topbar-inner { align-items: center !important; }
+  .catlab-topbar .catlab-brand { width: auto !important; }
+}
