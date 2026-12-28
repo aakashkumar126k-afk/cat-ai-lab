@@ -1,0 +1,157 @@
+/* VARC Studio — premium literary journal treatment */
+.varc-studio-shell {
+  color: #25231f !important;
+  background:
+    radial-gradient(ellipse at 8% 0%, rgba(166, 125, 91, .10), transparent 34rem),
+    linear-gradient(180deg, #f5f1e9 0%, #eee9df 100%) !important;
+}
+.varc-studio-container { max-width: 1380px !important; padding-top: 30px !important; }
+.varc-studio-hero {
+  min-height: 245px;
+  padding: 38px 42px !important;
+  border: 1px solid rgba(231, 220, 202, .2) !important;
+  border-radius: 5px !important;
+  background:
+    radial-gradient(ellipse at 85% 20%, rgba(177, 145, 108, .20), transparent 25rem),
+    linear-gradient(115deg, #171e2a 0%, #222a36 58%, #34352f 100%) !important;
+  box-shadow: 0 24px 55px rgba(35, 31, 25, .17) !important;
+}
+.varc-studio-hero::after {
+  content: "THE READING ROOM  /  EST. FOR THE CURIOUS";
+  right: 34px; bottom: 26px;
+  color: rgba(237, 222, 194, .48);
+  font: 700 9px/1.4 var(--font-geist-sans), sans-serif;
+  letter-spacing: .2em;
+}
+.varc-studio-hero > div:first-child > div:first-child {
+  color: #d8bd91 !important;
+  background: rgba(218, 188, 143, .10) !important;
+  border: 1px solid rgba(218, 188, 143, .25);
+  border-radius: 2px !important;
+  letter-spacing: .16em !important;
+}
+.varc-studio-hero h1 {
+  max-width: 780px;
+  color: #fbf7ef !important;
+  font-family: Georgia, "Times New Roman", serif !important;
+  font-size: clamp(34px, 4vw, 49px) !important;
+  font-weight: 500 !important;
+  letter-spacing: -.045em !important;
+  line-height: 1.04 !important;
+}
+.varc-studio-hero p { color: #c4c3bd !important; max-width: 690px; font-size: 14px !important; }
+.varc-studio-hero button { border-radius: 3px !important; min-height: 44px; }
+.varc-studio-hero button:last-child {
+  color: #211f1b !important;
+  background: #d8bd91 !important;
+  box-shadow: 0 8px 20px rgba(0,0,0,.18) !important;
+}
+.varc-studio-hero button:first-child {
+  color: #eee8dd !important;
+  background: rgba(255,255,255,.06) !important;
+  border: 1px solid rgba(231,220,202,.28) !important;
+}
+.varc-metrics { gap: 12px !important; }
+.varc-metrics > div {
+  min-height: 112px;
+  padding: 20px 21px !important;
+  border: 1px solid #ded5c7 !important;
+  border-radius: 4px !important;
+  background: rgba(250,247,240,.88) !important;
+  box-shadow: 0 5px 18px rgba(45,39,30,.035) !important;
+}
+.varc-metrics > div > div:first-child {
+  color: #827867 !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+.varc-metrics > div > div:nth-child(2) {
+  color: #252b32 !important;
+  font-family: Georgia, "Times New Roman", serif !important;
+  font-size: 31px !important;
+  font-weight: 500 !important;
+}
+.varc-metrics > div > div:last-child { color: #918879 !important; }
+.varc-studio-shell .varc-essay-card {
+  min-height: 290px;
+  padding: 25px 26px !important;
+  border: 1px solid #ded5c7 !important;
+  border-radius: 4px !important;
+  background: #faf7f0 !important;
+  box-shadow: 0 7px 22px rgba(45,39,30,.045) !important;
+}
+.varc-studio-shell .varc-essay-card:hover {
+  transform: translateY(-3px);
+  border-color: #b9a17c !important;
+  box-shadow: 0 18px 34px rgba(45,39,30,.10) !important;
+}
+.varc-essay-card h3 {
+  color: #222a31 !important;
+  font-family: Georgia, "Times New Roman", serif !important;
+  font-size: 23px !important;
+  font-weight: 500 !important;
+  line-height: 1.25 !important;
+  letter-spacing: -.025em !important;
+}
+.varc-essay-card > div:first-child > div:nth-child(2) {
+  margin-top: 10px;
+  color: #8c7960 !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  letter-spacing: .11em;
+  text-transform: uppercase;
+}
+.varc-essay-card > div:first-child > div:nth-child(2) a {
+  color: #8b4d38 !important;
+}
+.varc-essay-card > div:first-child > p {
+  color: #625d54 !important;
+  font-family: Georgia, "Times New Roman", serif !important;
+  font-size: 15px !important;
+  line-height: 1.75 !important;
+}
+.varc-essay-card > div:last-child {
+  border-color: #e5ddd1 !important;
+}
+.varc-essay-card > div:last-child button:first-child {
+  border-radius: 3px !important;
+  color: #f8f4ec !important;
+  background: #252d36 !important;
+  padding: 10px 16px !important;
+}
+.varc-essay-card > div:last-child button:last-child {
+  border-radius: 3px !important;
+}
+.varc-studio-shell .rounded-2xl.border,
+.varc-studio-shell details {
+  border-color: #ded5c7 !important;
+  border-radius: 4px !important;
+  background-color: #faf7f0 !important;
+}
+.varc-studio-shell .rounded-2xl.border button,
+.varc-studio-shell details summary { border-radius: 3px !important; }
+.varc-studio-shell article {
+  border: 1px solid #ded5c7 !important;
+  border-radius: 4px !important;
+  background: #faf7f0 !important;
+}
+.varc-studio-shell article h2 {
+  color: #222a31 !important;
+  font-family: Georgia, "Times New Roman", serif !important;
+  font-weight: 500 !important;
+}
+.varc-studio-shell article p {
+  color: #45423c;
+  font-family: Georgia, "Times New Roman", serif;
+  line-height: 1.95 !important;
+}
+.varc-studio-shell .font-serif { font-family: Georgia, "Times New Roman", serif !important; }
+@media (max-width: 760px) {
+  .varc-studio-container { padding: 18px 13px 34px !important; }
+  .varc-studio-hero { min-height: 0; padding: 27px 22px !important; }
+  .varc-studio-hero h1 { font-size: 34px !important; }
+  .varc-studio-hero::after { display: none; }
+  .varc-essay-card h3 { font-size: 21px !important; }
+}
