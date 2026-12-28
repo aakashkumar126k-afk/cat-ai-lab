@@ -69,6 +69,7 @@ type VarcEssay = {
     | "Sociology & Culture"
     | "Literature & History";
   url: string;
+  imageUrl?: string;
   excerpt: string;
   wordCount: number;
   analysis?: VarcAnalysis;
@@ -1822,7 +1823,23 @@ const mins = Math.floor(readSeconds / 60);
                       key={essay.id}
                       className="varc-essay-card flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs transition hover:border-slate-300"
                     >
+                      {essay.imageUrl && /^https:\/\//i.test(essay.imageUrl) && (
+                        <div className="varc-essay-image-wrap">
+                          <img
+                            src={essay.imageUrl}
+                            alt={`Article image from ${essay.source}: ${essay.title}`}
+                            className="varc-essay-image"
+                            loading="lazy"
+                            referrerPolicy="no-referrer"
+                          />
+                        </div>
+                      )}
                       <div>
+                        <div className="varc-publication-line">
+                          <span className="varc-publication-name">{essay.source}</span>
+                          <span className="varc-publication-rule" aria-hidden="true" />
+                          <span className="varc-publication-label">Original publication</span>
+                        </div>
                         <div className="flex items-center justify-between gap-2">
                           <span
                             className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
@@ -1840,7 +1857,6 @@ const mins = Math.floor(readSeconds / 60);
                           {essay.title}
                         </h3>
                         <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400">
-                          <span>{essay.source}</span>
                           {essay.publishedAt && Number.isFinite(Date.parse(essay.publishedAt)) && (
                             <>
                               <span aria-hidden="true">•</span>
