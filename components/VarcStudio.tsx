@@ -293,7 +293,7 @@ export default function VarcStudio() {
   const [activeEssay, setActiveEssay] = useState<VarcEssay | null>(null);
 
   const fetchFresh48hBatch = async (forceNew = false): Promise<VarcEssay[]> => {
-    const batchKey = "cat_ai_lab_48h_batch_v4";
+    const batchKey = "cat_ai_lab_48h_batch_v5";
     const now = Date.now();
 
     try {
