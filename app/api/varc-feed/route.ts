@@ -760,7 +760,7 @@ async function fetchArticleMedia(articleUrl: string): Promise<{ hero?: string; i
     const markup = figure[1];
     const img = markup.match(/<img\b[^>]*>/i)?.[0];
     if (!img) continue;
-    const attr = (name: string) => img.match(new RegExp('\\b' + name + '\\s*=\\s*["\\']([^"\\']+)["\\']', 'i'))?.[1] || "";
+    const attr = (name: string) => { const found = Array.from(img.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)).find((entry) => entry[1].toLowerCase() === name); return found?.[2] || found?.[3] || ""; };
     const rawSrc = attr("src") || attr("data-src") || attr("data-original") || attr("data-lazy-src");
     const srcset = attr("srcset") || attr("data-srcset");
     const bestSrc = rawSrc || srcset.split(",").map((part) => part.trim().split(/\s+/)[0]).filter(Boolean).pop() || "";
@@ -771,7 +771,7 @@ async function fetchArticleMedia(articleUrl: string): Promise<{ hero?: string; i
   if (images.length < 3) {
     for (const match of articleMarkup.matchAll(/<img\b[^>]*>/gi)) {
       const img = match[0];
-      const attr = (name: string) => img.match(new RegExp('\\b' + name + '\\s*=\\s*["\\']([^"\\']+)["\\']', 'i'))?.[1] || "";
+    const attr = (name: string) => { const found = Array.from(img.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)).find((entry) => entry[1].toLowerCase() === name); return found?.[2] || found?.[3] || ""; };
       const rawSrc = attr("src") || attr("data-src") || attr("data-original") || attr("data-lazy-src");
       const srcset = attr("srcset") || attr("data-srcset");
       const bestSrc = rawSrc || srcset.split(",").map((part) => part.trim().split(/\s+/)[0]).filter(Boolean).pop() || "";
