@@ -1,6 +1,7 @@
 ﻿import { GoogleGenAI } from "@google/genai";
 import { NextResponse } from "next/server";
 import { validateRcTestResponse } from "@/lib/rcTestVerifier";
+import { selectRcSourcePassage } from "@/lib/rcSourcePassage";
 
 const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
 const GROQ_MODELS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b"];
@@ -46,8 +47,24 @@ async function generateOpenAiCompatible(
   return null;
 }
 
-async function generateJsonWithFallback(prompt: string, maxOutputTokens = 1800): Promise<string> {
+async function generateJsonWithFallback(prompt: string, maxOutputTokens = 1800, preferGroq = false): Promise<string> {
   const geminiKey = process.env.GEMINI_API_KEY || "";
+  const groqKey = process.env.GROQ_API_KEY || "";
+
+  // RC mock generation uses Groq first: the current Preview Gemini free-tier
+  // quota is exhausted, while other lighter AI tasks retain Gemini-first order.
+  if (preferGroq && groqKey) {
+    const groqResult = await generateOpenAiCompatible(
+      "Groq",
+      "https://api.groq.com/openai/v1/chat/completions",
+      groqKey,
+      GROQ_MODELS,
+      prompt,
+      maxOutputTokens
+    );
+    if (groqResult) return groqResult;
+  }
+
   if (geminiKey) {
     const ai = new GoogleGenAI({ apiKey: geminiKey });
     for (const model of GEMINI_MODELS) {
@@ -74,8 +91,7 @@ async function generateJsonWithFallback(prompt: string, maxOutputTokens = 1800):
 
   // Groq is the primary fallback so the reader still works when Gemini's
   // free-tier quota is exhausted. Keep the key server-side only.
-  const groqKey = process.env.GROQ_API_KEY || "";
-  if (groqKey) {
+  if (!preferGroq && groqKey) {
     const groqResult = await generateOpenAiCompatible(
       "Groq",
       "https://api.groq.com/openai/v1/chat/completions",
@@ -106,6 +122,30 @@ async function generateJsonWithFallback(prompt: string, maxOutputTokens = 1800):
       ? "All configured AI providers are temporarily unavailable. Please retry in a little while."
       : "No AI provider key is configured in this server environment. Configure GEMINI_API_KEY or GROQ_API_KEY."
   );
+}
+
+
+function attachRcSourcePassages(
+  value: unknown,
+  sourcePassages: Array<{ title: string; category: string; text: string }>
+): unknown {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+  const response = value as Record<string, unknown>;
+  if (!Array.isArray(response.passages)) return value;
+  return {
+    ...response,
+    passages: response.passages.map((passage, index) => {
+      if (!passage || typeof passage !== "object" || Array.isArray(passage)) return passage;
+      const source = sourcePassages[index];
+      if (!source) return passage;
+      return {
+        ...(passage as Record<string, unknown>),
+        title: source.title,
+        category: source.category,
+        text: source.text,
+      };
+    }),
+  };
 }
 
 function cleanJson(raw: string): string {
@@ -205,56 +245,64 @@ Return ONLY valid JSON with these exact keys:
         );
       }
 
-      const passagesInput = essays
-        .map(
-          (e: { id: string; title: string; category: string; excerpt: string }, i: number) =>
-            `--- PASSAGE ${i + 1} (ID: ${e.id}, Category: ${e.category}, Title: ${e.title}) ---\n${String(
-              e.excerpt || ""
-            )}`
+      // Keep the complete publisher article in the reader and vault, but send
+      // only one contiguous, sentence-complete source segment to the RC model.
+      // The selected text is attached server-side after generation, so the model
+      // returns questions only and cannot truncate or rewrite the source passage.
+      const rcSourcePassages = essays.map(
+        (essay: { id: string; title?: unknown; category?: unknown; excerpt?: unknown }) => ({
+          id: String(essay.id),
+          title: String(essay.title || "Reading Comprehension"),
+          category: String(essay.category || "General"),
+          text: selectRcSourcePassage(String(essay.excerpt || ""), 400, 450),
+        })
+      );
+      const unusablePassage = rcSourcePassages.find((passage: { text: string | null }) => !passage.text);
+      if (unusablePassage) {
+        return NextResponse.json(
+          { error: "One selected essay does not contain a complete 400-word source section. Refresh the feed and select another essay." },
+          { status: 422 }
+        );
+      }
+
+      const preparedSources = rcSourcePassages as Array<{
+        id: string;
+        title: string;
+        category: string;
+        text: string;
+      }>;
+      const passagesInput = preparedSources
+        .map((passage, index) =>
+          [
+            "--- SOURCE " + (index + 1) + " (ID: " + passage.id +
+              ", Category: " + passage.category + ", Title: " + passage.title + ") ---",
+            passage.text,
+          ].join("\n")
         )
         .join("\n\n");
 
-      const prompt = `You are a senior CAT VARC paper setter. Create an official CAT-level Reading Comprehension section from the provided passages.
+      const prompt = [
+        "You are a senior CAT VARC paper setter. Create an official CAT-level Reading Comprehension section from the four supplied source passages.\n\n",
+        "For EACH source passage, generate EXACTLY 4 high-standard CAT MCQs covering:\n",
+        "1. Main Idea / Central Purpose\n",
+        "2. Inference / Author's Implication\n",
+        "3. Critical Reasoning (Strengthen / Weaken / Assumption)\n",
+        "4. Tone / Specific Detail Twist (avoid simple word-matching; include close, plausible distractors)\n\n",
+        "The source passages are final and immutable. Do NOT rewrite, summarize, expand, or repeat their text in your JSON response. Generate questions and explanations only, grounded strictly in the corresponding source passage. Preserve the exact source essay IDs and original order.\n\n",
+        "SOURCE PASSAGES:\n",
+        passagesInput,
+        "\n\nReturn ONLY valid JSON with this exact structure:\n",
+        '{ "passages": [ { "essayId": "exact ID from corresponding source", "questions": [ { "question": "CAT-level question stem", "options": { "A": "Option A", "B": "Option B", "C": "Option C", "D": "Option D" }, "correctAnswer": "A", "explanation": "Concise explanation of why the correct option works and why the closest trap option fails." } ] } ] }',
+      ].join("");
 
-For EACH passage provided below, generate EXACTLY 4 high-standard CAT MCQs covering:
-1. Main Idea / Central Purpose
-2. Inference / Author's Implication
-3. Critical Reasoning (Strengthen / Weaken / Assumption)
-4. Tone / Specific Detail Twist (avoid simple word-matching; include close, plausible distractors)
-
-Passages:
-${passagesInput}
-
-Return ONLY valid JSON with this exact structure:
-{
-  "passages": [
-    {
-      "essayId": "exact ID from input",
-      "title": "passage title",
-      "category": "passage category",
-      "text": "clean passage text (400-550 words from the input excerpt)",
-      "questions": [
-        {
-          "question": "CAT-level question stem",
-          "options": {
-            "A": "Option A",
-            "B": "Option B",
-            "C": "Option C",
-            "D": "Option D"
-          },
-          "correctAnswer": "A",
-          "explanation": "Concise explanation of why the correct option works and why the closest trap option fails."
-        }
-      ]
-    }
-  ]
-}`;
-
-      const raw = await generateJsonWithFallback(prompt, 7600);
+      const raw = await generateJsonWithFallback(prompt, 3800, true);
       let parsed: unknown;
       let validationErrors: string[];
       try {
-        parsed = JSON.parse(cleanJson(raw));
+        parsed = attachRcSourcePassages(
+          JSON.parse(cleanJson(raw)),
+          preparedSources
+        );
         validationErrors = validateRcTestResponse(parsed, expectedEssayIds);
       } catch {
         parsed = null;
@@ -268,9 +316,12 @@ IMPORTANT: Your previous response failed these structural checks:
 - ${validationErrors.join("\n- ")}
 
 Regenerate the COMPLETE JSON response from scratch. Follow the exact schema and all word/question counts. Do not add commentary or markdown fences.`;
-        const retryRaw = await generateJsonWithFallback(repairPrompt, 7600);
+        const retryRaw = await generateJsonWithFallback(repairPrompt, 3800, true);
         try {
-          parsed = JSON.parse(cleanJson(retryRaw));
+          parsed = attachRcSourcePassages(
+            JSON.parse(cleanJson(retryRaw)),
+            preparedSources
+          );
           validationErrors = validateRcTestResponse(parsed, expectedEssayIds);
         } catch {
           parsed = null;

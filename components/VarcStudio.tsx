@@ -791,7 +791,12 @@ export default function VarcStudio() {
       });
 
       if (!res.ok) {
-        alert("Could not generate RC test right now. Please try again.");
+        const failure = await res.json().catch(() => ({}));
+        const message =
+          typeof failure?.error === "string" && failure.error.trim()
+            ? failure.error
+            : "RC test generation failed (HTTP " + res.status + "). Please retry.";
+        alert(message);
         return;
       }
 
