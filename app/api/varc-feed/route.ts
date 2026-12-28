@@ -385,7 +385,7 @@ function parseFeedItems(xml: string, sourceName: string): FeedEssay[] {
       block.match(/<media:content[^>]+url=["']([^"']+)["']/i)?.[1] ||
       block.match(/<enclosure[^>]+url=["']([^"']+)["']/i)?.[1] ||
       block.match(/<img[^>]+src=["']([^"']+)["']/i)?.[1] || "";
-    const imageUrl = /^https:\\/\\//i.test(imageCandidate) ? decodeEntities(imageCandidate) : undefined;
+    const imageUrl = imageCandidate.startsWith("https://") ? decodeEntities(imageCandidate) : undefined;
 
     // Feed descriptions often append publisher navigation or newsletter text.
     // Do not discard a potentially useful essay because its short RSS excerpt
@@ -672,7 +672,7 @@ async function discoverSitemapCandidates(source: { name: string; feeds: string[]
     if (!title || BANNED_TITLE_RE.test(title)) return null;
     const excerpt = meta("description") || meta("og:description");
     const imageCandidate = meta("og:image") || meta("twitter:image");
-    const imageUrl = /^https:\\/\\//i.test(imageCandidate) ? imageCandidate : undefined;
+    const imageUrl = imageCandidate.startsWith("https://") ? imageCandidate : undefined;
     const id = essayFingerprint({ title, source: source.name, url });
     if (seenIds.has(id)) return null;
 
