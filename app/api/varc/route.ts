@@ -432,7 +432,7 @@ function ensure800PlusWords(
   // Preserve the supplied source text verbatim. Never pad it with generic
   // expansion paragraphs or truncate it to an arbitrary word ceiling.
   const excerpt = String(text || "").trim();
-  return { excerpt, wordCount: excerpt.split(/\\s+/).filter(Boolean).length };
+  return { excerpt, wordCount: excerpt.split(/\s+/).filter(Boolean).length };
 }
 
 function getRedisConfig(): { url: string; token: string } | null {
