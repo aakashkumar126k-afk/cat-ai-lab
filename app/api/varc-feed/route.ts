@@ -11,6 +11,7 @@ interface FeedEssay {
   category: string;
   url: string;
   imageUrl?: string;
+  articleImages?: Array<{ url: string; alt?: string; caption?: string }>;
   excerpt: string;
   content?: string;
   wordCount: number;
@@ -699,9 +700,9 @@ async function discoverSitemapCandidates(source: { name: string; feeds: string[]
  * Prefer publisher Open Graph metadata over RSS media thumbnails, which
  * frequently point to logos, author portraits, or tiny feed crops.
  */
-async function fetchArticleHeroImage(articleUrl: string): Promise<string | undefined> {
+async function fetchArticleMedia(articleUrl: string): Promise<{ hero?: string; images: Array<{ url: string; alt?: string; caption?: string }> }> {
   const html = await fetchSitemapText(articleUrl, 6500);
-  if (!html) return undefined;
+  if (!html) return { images: [] };
   const tags = Array.from(html.matchAll(/<meta\b[^>]*>/gi)).map((match) => match[0]);
   const readMeta = (key: string) => {
     for (const tag of tags) {
@@ -736,6 +737,47 @@ async function fetchArticleHeroImage(articleUrl: string): Promise<string | undef
       // Ignore invalid JSON-LD blocks.
     }
   }
+  const articleMarkup =
+    html.match(/<article\\b[^>]*>([\\s\\S]*?)<\\/article>/i)?.[1] ||
+    html.match(/<main\\b[^>]*>([\\s\\S]*?)<\\/main>/i)?.[1] || "";
+  const images: Array<{ url: string; alt?: string; caption?: string }> = [];
+  const seenImageUrls = new Set<string>();
+  const addImage = (rawUrl: string, alt = "", caption = "", width = 0) => {
+    try {
+      const parsed = new URL(decodeEntities(rawUrl), articleUrl);
+      if (parsed.protocol !== "https:" || seenImageUrls.has(parsed.toString())) return;
+      if (width > 0 && width < 500) return;
+      if (/\\b(?:logo|avatar|favicon|sprite|icon|author|profile|tracking|pixel)\\b/i.test(parsed.pathname)) return;
+      if (/\\b(?:logo|avatar|profile photo|author photo|site icon)\\b/i.test(alt)) return;
+      seenImageUrls.add(parsed.toString());
+      images.push({ url: parsed.toString(), alt: alt.trim(), caption: caption.trim() });
+    } catch {
+      // Ignore invalid or non-web image URLs.
+    }
+  };
+  for (const figure of articleMarkup.matchAll(/<figure\\b[^>]*>([\\s\\S]*?)<\\/figure>/gi)) {
+    const markup = figure[1];
+    const img = markup.match(/<img\\b[^>]*>/i)?.[0];
+    if (!img) continue;
+    const attr = (name: string) => img.match(new RegExp('\\\\b' + name + '\\\\s*=\\\\s*["\\\\']([^"\\\\']+)["\\\\']', 'i'))?.[1] || "";
+    const rawSrc = attr("src") || attr("data-src") || attr("data-original") || attr("data-lazy-src");
+    const srcset = attr("srcset") || attr("data-srcset");
+    const bestSrc = rawSrc || srcset.split(",").map((part) => part.trim().split(/\\s+/)[0]).filter(Boolean).pop() || "";
+    const caption = stripHtml(markup.match(/<figcaption\\b[^>]*>([\\s\\S]*?)<\\/figcaption>/i)?.[1] || "");
+    addImage(bestSrc, attr("alt"), caption, Number(attr("width")) || 0);
+    if (images.length >= 5) break;
+  }
+  if (images.length < 3) {
+    for (const match of articleMarkup.matchAll(/<img\\b[^>]*>/gi)) {
+      const img = match[0];
+      const attr = (name: string) => img.match(new RegExp('\\\\b' + name + '\\\\s*=\\\\s*["\\\\']([^"\\\\']+)["\\\\']', 'i'))?.[1] || "";
+      const rawSrc = attr("src") || attr("data-src") || attr("data-original") || attr("data-lazy-src");
+      const srcset = attr("srcset") || attr("data-srcset");
+      const bestSrc = rawSrc || srcset.split(",").map((part) => part.trim().split(/\\s+/)[0]).filter(Boolean).pop() || "";
+      addImage(bestSrc, attr("alt"), "", Number(attr("width")) || 0);
+      if (images.length >= 5) break;
+    }
+  }
   const width = Number(readMeta("og:image:width") || readMeta("twitter:image:width") || 0);
   const candidates = [
     readMeta("og:image"),
@@ -749,12 +791,12 @@ async function fetchArticleHeroImage(articleUrl: string): Promise<string | undef
       if (image.protocol !== "https:") continue;
       if (/\b(?:logo|avatar|favicon|sprite|icon|author|profile)\b/i.test(image.pathname)) continue;
       if (width > 0 && width < 600) continue;
-      return image.toString();
+      return { hero: image.toString(), images };
     } catch {
       // Ignore malformed publisher metadata and try the next candidate.
     }
   }
-  return undefined;
+  return { images };
 }
 
 export async function POST(req: Request) {
@@ -839,9 +881,9 @@ export async function POST(req: Request) {
     for (let offset = 0; offset < candidates.length && enriched.length < count; offset += 24) {
       const batch = candidates.slice(offset, offset + 24);
       const checked = await Promise.all(batch.map(async (item) => {
-        const [fullText, articleImage] = await Promise.all([
+        const [fullText, articleMedia] = await Promise.all([
           fetchFullArticleText(item.url),
-          fetchArticleHeroImage(item.url),
+          fetchArticleMedia(item.url),
         ]);
         const rawText = fullText.length > item.excerpt.length ? fullText : item.excerpt;
         if (isStudyNewsBrief(item.title, rawText)) {
@@ -868,7 +910,7 @@ export async function POST(req: Request) {
           return { item, passage: null as string | null, reason: quality.reasons.join("; ") || "Word-count verification mismatch" };
         }
         return {
-          item: { ...item, imageUrl: articleImage, category: inferEssayCategory(item.title, passage) },
+          item: { ...item, imageUrl: articleMedia.hero, articleImages: articleMedia.images, category: inferEssayCategory(item.title, passage) },
           passage,
           reason: "",
         };
