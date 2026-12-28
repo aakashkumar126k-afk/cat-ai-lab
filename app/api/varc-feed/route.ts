@@ -700,6 +700,7 @@ async function discoverSitemapCandidates(source: { name: string; feeds: string[]
  * Prefer publisher Open Graph metadata over RSS media thumbnails, which
  * frequently point to logos, author portraits, or tiny feed crops.
  */
+// Fetch publisher-owned article imagery for both the queue card and full reading view.
 async function fetchArticleMedia(articleUrl: string): Promise<{ hero?: string; images: Array<{ url: string; alt?: string; caption?: string }> }> {
   const html = await fetchSitemapText(articleUrl, 6500);
   if (!html) return { images: [] };
