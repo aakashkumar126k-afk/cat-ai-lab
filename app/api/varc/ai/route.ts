@@ -151,7 +151,7 @@ Return ONLY valid JSON with these exact keys:
 
     if (mode === "summarize") {
       const title = String(body.title || "");
-      const excerpt = String(body.excerpt || "").slice(0, 4500);
+      const excerpt = String(body.excerpt || "").trim();
 
       const prompt = `Summarize this CAT-level essay concisely for quick post-reading revision.
 
@@ -188,7 +188,7 @@ Return ONLY valid JSON with these exact keys:
           (e: { id: string; title: string; category: string; excerpt: string }, i: number) =>
             `--- PASSAGE ${i + 1} (ID: ${e.id}, Category: ${e.category}, Title: ${e.title}) ---\n${String(
               e.excerpt || ""
-            ).slice(0, 3200)}`
+            )}`
         )
         .join("\n\n");
 
@@ -210,7 +210,7 @@ Return ONLY valid JSON with this exact structure:
       "essayId": "exact ID from input",
       "title": "passage title",
       "category": "passage category",
-      "text": "clean passage text (400-550 words from the input excerpt)",
+      "text": "the complete original passage text copied exactly from the matching input; do not rewrite, shorten, pad, or omit its conclusion",
       "questions": [
         {
           "question": "CAT-level question stem",
@@ -230,7 +230,37 @@ Return ONLY valid JSON with this exact structure:
 
       const raw = await generateJsonWithFallback(prompt);
       const parsed = JSON.parse(cleanJson(raw));
-      return NextResponse.json(parsed);
+      const generated = Array.isArray(parsed?.passages) ? parsed.passages : [];
+      if (generated.length !== essays.length) {
+        return NextResponse.json({ error: `Expected ${essays.length} passages; AI returned ${generated.length}. Please retry.` }, { status: 502 });
+      }
+
+      // Validate the generated structure and randomize answer positions so a
+      // model's tendency to over-select option A cannot bias the test key.
+      const normalized = generated.map((passage: any, index: number) => {
+        const sourceEssay = essays.find((essay: any) => essay.id === passage.essayId) || essays[index];
+        if (!sourceEssay || !Array.isArray(passage.questions) || passage.questions.length !== 4) {
+          throw new Error(`Invalid question set for passage ${index + 1}`);
+        }
+        const questions = passage.questions.map((question: any) => {
+          const original = question?.options || {};
+          const keys = ["A", "B", "C", "D"];
+          if (!keys.every((key) => typeof original[key] === "string" && original[key].trim()) || !keys.includes(question.correctAnswer)) {
+            throw new Error("AI returned an invalid four-option question");
+          }
+          const correctValue = original[question.correctAnswer];
+          const shuffled = keys.map((key) => original[key]);
+          for (let i = shuffled.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+          }
+          const options = Object.fromEntries(keys.map((key, i) => [key, shuffled[i]]));
+          const correctAnswer = keys[shuffled.findIndex((value) => value === correctValue)];
+          return { ...question, options, correctAnswer };
+        });
+        return { ...passage, essayId: sourceEssay.id, title: sourceEssay.title, category: sourceEssay.category, text: sourceEssay.excerpt, questions };
+      });
+      return NextResponse.json({ passages: normalized });
     }
 
     return NextResponse.json({ error: "Invalid mode" }, { status: 400 });
