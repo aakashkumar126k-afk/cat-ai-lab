@@ -486,7 +486,7 @@ export default function VarcStudio() {
         setRefreshError((current) => current || "No new eligible essays from distinct publications are available right now. Your current queue has been kept.");
       } else {
         setQueue([]);
-        setRefreshError("The live feed did not return enough valid 800–1,000-word essays. Please try Refresh Essays again later.");
+        setRefreshError("The live feed did not return enough complete, eligible source articles. Please try Refresh Essays again later.");
       }
     } catch (error) {
       setRefreshError(
@@ -1832,7 +1832,7 @@ const mins = Math.floor(readSeconds / 60);
 
             {loadingVault ? (
               <div className="rounded-2xl border border-slate-200/90 bg-white p-10 text-center text-sm text-slate-500">
-                Loading 800–1,000 word CAT reading passages...
+                Loading complete-source CAT reading passages...
               </div>
             ) : filteredList.length === 0 ? (
               <div className="rounded-2xl border border-slate-200/90 bg-white p-10 text-center">
