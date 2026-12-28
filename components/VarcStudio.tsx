@@ -55,6 +55,7 @@ export interface VarcAnalysis {
   tone: string;
 }
 import { verifyCatEssay } from "../lib/catEssayVerifier";
+import { formatRcMockForClipboard } from "@/lib/rcMockClipboard";
 import { ROTATION_WINDOW_MS, essayFingerprint, legacyEssayFingerprint } from "@/lib/varcSources";
 import React, { useEffect, useRef, useState } from "react";
 
@@ -440,6 +441,7 @@ export default function VarcStudio() {
   const [rcAnswers, setRcAnswers] = useState<Record<number, "A" | "B" | "C" | "D">>({});
   const [rcSubmitted, setRcSubmitted] = useState<boolean>(false);
   const [rcSecondsLeft, setRcSecondsLeft] = useState<number>(40 * 60);
+  const [rcCopyStatus, setRcCopyStatus] = useState<"idle" | "copied" | "error">("idle");
 
   async function loadVault(forceRefresh = false) {
     if (forceRefresh) setRefreshingQueue(true);
@@ -821,6 +823,7 @@ export default function VarcStudio() {
       }
 
       setRcTestPassages(passages);
+      setRcCopyStatus("idle");
       setActivePassageIdx(0);
       setActiveQuestionIdx(0);
       setRcAnswers({});
@@ -828,6 +831,32 @@ export default function VarcStudio() {
       setRcSecondsLeft(40 * 60);
     } finally {
       setGeneratingTest(false);
+    }
+  }
+
+  async function handleCopyAllRcQuestions() {
+    if (!rcTestPassages?.length) return;
+
+    const content = formatRcMockForClipboard(rcTestPassages, rcAnswers);
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(content);
+      } else {
+        const textarea = document.createElement("textarea");
+        textarea.value = content;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        textarea.style.pointerEvents = "none";
+        document.body.appendChild(textarea);
+        textarea.select();
+        const copied = document.execCommand("copy");
+        textarea.remove();
+        if (!copied) throw new Error("Clipboard access was denied.");
+      }
+      setRcCopyStatus("copied");
+    } catch {
+      setRcCopyStatus("error");
     }
   }
 
@@ -885,7 +914,15 @@ export default function VarcStudio() {
             </h2>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleCopyAllRcQuestions}
+              className="rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-sm font-bold text-indigo-800 transition hover:bg-indigo-100"
+              title="Copy all four passages and sixteen questions without the answer key"
+            >
+              {rcCopyStatus === "copied" ? "Copied RC + Questions" : "Copy All RC + Questions"}
+            </button>
             {!rcSubmitted ? (
               <div className="rounded-xl bg-slate-900 px-4 py-2 font-mono text-sm font-bold text-white">
                 {String(mins).padStart(2, "0")}:{String(secs).padStart(2, "0")}
@@ -897,6 +934,11 @@ export default function VarcStudio() {
               </div>
             )}
 
+            {rcCopyStatus === "error" && (
+              <span className="text-xs font-semibold text-red-600" role="status">
+                Clipboard blocked — allow clipboard access and retry.
+              </span>
+            )}
             {!rcSubmitted ? (
               <button
                 onClick={() => setRcSubmitted(true)}

@@ -8,6 +8,7 @@ import {
   validateRcTestResponse,
 } from "../lib/rcTestVerifier.ts";
 import { rebalanceRcAnswerOptions } from "../lib/rcAnswerBalancer.ts";
+import { formatRcMockForClipboard } from "../lib/rcMockClipboard.ts";
 
 const evidence = "The radio transformed how writers imagined the future of literature";
 const firstParagraph = Array.from(
@@ -103,4 +104,36 @@ test("rejects missing evidence, repeated question types and letter-dependent exp
   const badExplanation = makeFixture();
   badExplanation.passages[0].questions[0].explanation = "Option A is correct because of the text.";
   assert.ok(validateRcTestResponse(badExplanation, essayIds).some((error) => error.includes("option letter")));
+});
+
+
+test("copies every RC passage and question without exposing the answer key", () => {
+  const passages = Array.from({ length: 4 }, (_, passageIndex) => ({
+    title: "Passage title " + (passageIndex + 1),
+    category: "Literature & Culture",
+    text: "Complete source passage text " + (passageIndex + 1),
+    questions: Array.from({ length: 4 }, (_, questionIndex) => ({
+      question: "Question " + (passageIndex * 4 + questionIndex + 1),
+      options: {
+        A: "Option A text",
+        B: "Option B text",
+        C: "Option C text",
+        D: "Option D text",
+      },
+      correctAnswer: "A",
+      explanation: "Private answer explanation",
+    })),
+  }));
+
+  const copied = formatRcMockForClipboard(passages, { 0: "B", 15: "D" });
+  assert.match(copied, /PASSAGE 1 OF 4/);
+  assert.match(copied, /PASSAGE 4 OF 4/);
+  assert.match(copied, /QUESTION 1 OF 16/);
+  assert.match(copied, /QUESTION 16 OF 16/);
+  assert.match(copied, /\(A\) Option A text/);
+  assert.match(copied, /\(D\) Option D text/);
+  assert.match(copied, /Your response: \(B\)/);
+  assert.match(copied, /Your response: \(D\)/);
+  assert.doesNotMatch(copied, /Private answer explanation/);
+  assert.doesNotMatch(copied, /correctAnswer/);
 });

@@ -14,46 +14,67 @@ async function generateOpenAiCompatible(
   apiKey: string,
   models: string[],
   prompt: string,
-  maxOutputTokens = 1800
+  maxOutputTokens = 1800,
+  diagnostics: string[] = []
 ): Promise<string | null> {
   for (const model of models) {
     try {
+      const isGroqGptOss = provider === "Groq" && model.startsWith("openai/gpt-oss-");
+      const body = {
+        model,
+        messages: [{ role: "user", content: prompt }],
+        response_format: { type: "json_object" },
+        temperature: 0.2,
+        ...(isGroqGptOss
+          ? {
+              reasoning_format: "hidden",
+              reasoning_effort: "low",
+              max_completion_tokens: maxOutputTokens,
+            }
+          : { max_tokens: maxOutputTokens }),
+      };
+
       const res = await fetch(endpoint, {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${apiKey}`,
+          Authorization: "Bearer " + apiKey,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          model,
-          messages: [{ role: "user", content: prompt }],
-          response_format: { type: "json_object" },
-          temperature: 0.2,
-          max_tokens: maxOutputTokens,
-        }),
+        body: JSON.stringify(body),
         signal: AbortSignal.timeout(25000),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        console.error(`VARC AI (${provider}/${model}) failed:`, res.status, data?.error?.message || data?.message || "Provider request failed");
+        const reason = String(data?.error?.message || data?.message || "Provider request failed")
+          .replace(/\s+/g, " ")
+          .slice(0, 240);
+        diagnostics.push(provider + "/" + model + " HTTP " + res.status + ": " + reason);
+        console.error("VARC AI (" + provider + "/" + model + ") failed:", res.status, reason);
         continue;
       }
       const content = data?.choices?.[0]?.message?.content;
       if (typeof content === "string" && content.trim()) return content;
-      console.error(`VARC AI (${provider}/${model}) returned an empty response`);
+      diagnostics.push(provider + "/" + model + ": empty response");
+      console.error("VARC AI (" + provider + "/" + model + ") returned an empty response");
     } catch (err) {
-      console.error(`VARC AI (${provider}/${model}) failed:`, err);
+      const reason = err instanceof Error ? err.message : String(err);
+      diagnostics.push(provider + "/" + model + ": " + reason.slice(0, 200));
+      console.error("VARC AI (" + provider + "/" + model + ") failed:", err);
     }
   }
   return null;
 }
 
-async function generateJsonWithFallback(prompt: string, maxOutputTokens = 1800, preferGroq = false): Promise<string> {
+async function generateJsonWithFallback(
+  prompt: string,
+  maxOutputTokens = 1800,
+  preferGroq = false
+): Promise<string> {
   const geminiKey = process.env.GEMINI_API_KEY || "";
   const groqKey = process.env.GROQ_API_KEY || "";
+  const openRouterKey = process.env.OPENROUTER_API_KEY || "";
+  const providerDiagnostics: string[] = [];
 
-  // RC mock generation uses Groq first: the current Preview Gemini free-tier
-  // quota is exhausted, while other lighter AI tasks retain Gemini-first order.
   if (preferGroq && groqKey) {
     const groqResult = await generateOpenAiCompatible(
       "Groq",
@@ -61,7 +82,8 @@ async function generateJsonWithFallback(prompt: string, maxOutputTokens = 1800, 
       groqKey,
       GROQ_MODELS,
       prompt,
-      maxOutputTokens
+      maxOutputTokens,
+      providerDiagnostics
     );
     if (groqResult) return groqResult;
   }
@@ -80,18 +102,18 @@ async function generateJsonWithFallback(prompt: string, maxOutputTokens = 1800, 
           },
         });
         if (res.text?.trim()) return res.text;
+        providerDiagnostics.push("Gemini/" + model + ": empty response");
       } catch (err) {
-        console.error(`VARC AI (${model}) failed:`, err);
-        const message = String(err);
-        // A quota/rate-limit response will affect the whole project/model
-        // for the current window; don't waste another Gemini request.
+        const message = err instanceof Error ? err.message : String(err);
+        providerDiagnostics.push(
+          "Gemini/" + model + ": " + message.replace(/\s+/g, " ").slice(0, 240)
+        );
+        console.error("VARC AI (" + model + ") failed:", err);
         if (/429|RESOURCE_EXHAUSTED|quota exceeded|rate.?limit/i.test(message)) break;
       }
     }
   }
 
-  // Groq is the primary fallback so the reader still works when Gemini's
-  // free-tier quota is exhausted. Keep the key server-side only.
   if (!preferGroq && groqKey) {
     const groqResult = await generateOpenAiCompatible(
       "Groq",
@@ -99,12 +121,12 @@ async function generateJsonWithFallback(prompt: string, maxOutputTokens = 1800, 
       groqKey,
       GROQ_MODELS,
       prompt,
-      maxOutputTokens
+      maxOutputTokens,
+      providerDiagnostics
     );
     if (groqResult) return groqResult;
   }
 
-  const openRouterKey = process.env.OPENROUTER_API_KEY || "";
   if (openRouterKey) {
     const openRouterResult = await generateOpenAiCompatible(
       "OpenRouter",
@@ -112,19 +134,21 @@ async function generateJsonWithFallback(prompt: string, maxOutputTokens = 1800, 
       openRouterKey,
       OPENROUTER_MODELS,
       prompt,
-      maxOutputTokens
+      maxOutputTokens,
+      providerDiagnostics
     );
     if (openRouterResult) return openRouterResult;
   }
 
   const hasConfiguredProvider = Boolean(geminiKey || groqKey || openRouterKey);
+  const summary = providerDiagnostics.slice(0, 5).join(" | ");
   throw new Error(
     hasConfiguredProvider
-      ? "All configured AI providers are temporarily unavailable. Please retry in a little while."
+      ? "AI generation failed. Provider details: " +
+        (summary || "No configured provider returned a usable response.")
       : "No AI provider key is configured in this server environment. Configure GEMINI_API_KEY or GROQ_API_KEY."
   );
 }
-
 
 function attachRcSourcePassages(
   value: unknown,
@@ -312,7 +336,7 @@ Return ONLY valid JSON with these exact keys:
 
       // Four short source excerpts plus compact question-only output keep the
       // request below the configured Groq per-minute token budget.
-      const raw = await generateJsonWithFallback(prompt, 3200, true);
+      const raw = await generateJsonWithFallback(prompt, 3800, true);
       let parsed: unknown;
       try {
         parsed = attachRcSourcePassages(
