@@ -445,10 +445,33 @@ function splitSentences(text: string): string[] {
 
 function condenseToCatPassage(rawText: string, _minWords = 1, _maxWords = Number.MAX_SAFE_INTEGER): string | null {
   const cleaned = stripLeadingBoilerplate(cleanEssayWords(rawText));
-  const paragraphs = cleaned
+  let paragraphs = cleaned
     .split(/\n\n+/)
     .map((paragraph) => paragraph.trim())
     .filter((paragraph) => paragraph.length >= 40 && !PROMO_PARA_RE.test(paragraph));
+
+  // Reflow publishers' single-block articleBody text into readable paragraphs
+  // without changing, shortening, or reordering any sentence.
+  if (paragraphs.length === 1) {
+    const sentences = splitSentences(paragraphs[0]);
+    if (sentences.length >= 8) {
+      const reflowed: string[] = [];
+      let buffer: string[] = [];
+      let bufferWords = 0;
+      for (const sentence of sentences) {
+        const sentenceWords = sentence.split(/\s+/).filter(Boolean).length;
+        if (buffer.length > 0 && bufferWords + sentenceWords > 125) {
+          reflowed.push(buffer.join(" "));
+          buffer = [];
+          bufferWords = 0;
+        }
+        buffer.push(sentence);
+        bufferWords += sentenceWords;
+      }
+      if (buffer.length) reflowed.push(buffer.join(" "));
+      paragraphs = reflowed;
+    }
+  }
   const complete = paragraphs.join("\n\n").trim();
   const words = complete.split(/\s+/).filter(Boolean);
   const sentenceCount = splitSentences(complete).length;
