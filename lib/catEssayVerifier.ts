@@ -68,7 +68,7 @@ export function verifyCatEssay(essay: VerifiableEssay): CatVerificationResult {
 
   // 2. Reject thin extracts, but do not impose an arbitrary upper limit.
   // Complete source context takes priority over a fixed passage length.
-  const words = text.split(/\\s+/).filter(Boolean);
+  const words = text.split(/\s+/).filter(Boolean);
   const wordCount = words.length;
   if (wordCount < 250) reasons.push(`Insufficient source text (${wordCount} words)`);
 
