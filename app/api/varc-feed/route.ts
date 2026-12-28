@@ -443,90 +443,21 @@ function splitSentences(text: string): string[] {
     .match(/[^.!?]+[.!?]["”']?(?=\s|$)/g)?.map((s) => s.trim()).filter(Boolean) || [];
 }
 
-function condenseToCatPassage(rawText: string, minWords = 800, maxWords = 1000): string | null {
+function condenseToCatPassage(rawText: string, _minWords = 1, _maxWords = Number.MAX_SAFE_INTEGER): string | null {
   const cleaned = stripLeadingBoilerplate(cleanEssayWords(rawText));
-  const countWords = (value: string) => value.split(/\s+/).filter(Boolean).length;
-  let paragraphs = cleaned
-    .split(/\n\n+/)
+  const paragraphs = cleaned
+    .split(/\\n\\n+/)
     .map((paragraph) => paragraph.trim())
     .filter((paragraph) => paragraph.length >= 40 && !PROMO_PARA_RE.test(paragraph));
+  const complete = paragraphs.join("\\n\\n").trim();
+  const words = complete.split(/\\s+/).filter(Boolean);
+  const sentenceCount = splitSentences(complete).length;
 
-  if (paragraphs.length === 0) return null;
-
-  // Some publishers flatten the whole article into one paragraph. Reflow that
-  // text into sentence-safe reading paragraphs before evaluating passage spans.
-  if (paragraphs.length === 1) {
-    const sentences = splitSentences(paragraphs[0]);
-    if (sentences.length >= 12) {
-      const reflowed: string[] = [];
-      let buffer: string[] = [];
-      let bufferWords = 0;
-      for (const sentence of sentences) {
-        const sentenceWords = countWords(sentence);
-        if (buffer.length > 0 && bufferWords + sentenceWords > 125) {
-          reflowed.push(buffer.join(" "));
-          buffer = [];
-          bufferWords = 0;
-        }
-        buffer.push(sentence);
-        bufferWords += sentenceWords;
-      }
-      if (buffer.length > 0) reflowed.push(buffer.join(" "));
-      paragraphs = reflowed;
-    }
-  }
-
-  const sourceWords = countWords(paragraphs.join(" "));
-  if (sourceWords < minWords) return null;
-
-  // A complete article already inside the target range should remain intact.
-  if (sourceWords <= maxWords) {
-    const complete = paragraphs.join("\n\n").trim();
-    return /[.!?][”’"']?$/.test(complete) ? complete : null;
-  }
-
-  const startPenalty = /^(?:however|nevertheless|therefore|thus|moreover|furthermore|instead|for example|for instance|in addition|by contrast|this|these|those|such|they|it|he|she|we|but|and|or)\b/i;
-  const dependentOpening = /^(?:as|although|because|while|when|if|unless|which|who|whose|where|since)\b/i;
-  const weakEnding = /\b(?:for example|for instance|such as|including|among them|one example|to take one case|as noted above|as discussed earlier)\s*[,;:]?$/i;
-  const closingSignals = /\b(ultimately|in the end|taken together|the broader lesson|the larger point|what matters|the implication|the significance|the challenge|the question, then|in this sense|the result is|the point is|this reveals|this illustrates|this suggests|we can see|it follows that|the argument therefore|the evidence suggests|the story does not end)\b/i;
-
-  let best: { text: string; score: number; words: number } | null = null;
-  // Preserve the source's actual opening and thesis context. Starting at
-  // a later paragraph can silently remove the argument's setup, so only
-  // evaluate contiguous windows beginning with the original first paragraph.
-  for (let first = 0; first === 0; first++) {
-    let selected: string[] = [];
-    let words = 0;
-    for (let last = first; last < paragraphs.length; last++) {
-      const paragraph = paragraphs[last];
-      const paragraphWords = countWords(paragraph);
-      if (words + paragraphWords > maxWords) break;
-      selected.push(paragraph);
-      words += paragraphWords;
-
-      if (words < minWords) continue;
-      const opening = selected[0];
-      const ending = selected[selected.length - 1];
-      if (!/[.!?][”’"']?$/.test(ending)) continue;
-
-      let score = 100 - Math.abs(words - 900) * 0.08;
-      if (startPenalty.test(opening)) score -= 18;
-      if (dependentOpening.test(opening)) score -= 12;
-      if (weakEnding.test(ending)) score -= 18;
-      if (closingSignals.test(ending)) score += 9;
-      if (last === paragraphs.length - 1) score += 16;
-      else score -= Math.min(12, (paragraphs.length - last - 1) * 0.8);
-      score += 4; // the selected window always begins at the source's first paragraph
-      if (selected.length < 4) score -= 10;
-      if (selected.length >= 6) score += 3;
-
-      const candidate = selected.join("\n\n").trim();
-      if (!best || score > best.score) best = { text: candidate, score, words };
-    }
-  }
-
-  if (!best || best.words < minWords || best.words > maxWords) return null;
-  return best.text;
+  // Keep the whole extracted article. If extraction is too thin or structurally
+  // incomplete, reject it rather than inventing text or cutting off its ending.
+  if (words.length < 250 || paragraphs.length < 3 || sentenceCount < 8) return null;
+  if (!/[.!?][”’"']?$/.test(complete)) return null;
+  return complete;
 }
 
 async function fetchSitemapText(url: string, timeoutMs = 7000): Promise<string> {
