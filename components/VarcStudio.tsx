@@ -1304,7 +1304,10 @@ const mins = Math.floor(readSeconds / 60);
             {(() => {
               const heroIdentity = activeEssay.imageUrl ? readerImageIdentity(activeEssay.imageUrl) : "";
               const seen = new Set<string>(heroIdentity ? [heroIdentity] : []);
-              const galleryImages = (activeEssay.articleImages || []).filter((image) => {
+              // Prefer the publisher's canonical hero. Some publishers expose
+              // the same artwork again in the article body using a transformed
+              // CDN URL, so don't render a second copy beside an existing hero.
+              const galleryImages = activeEssay.imageUrl ? [] : (activeEssay.articleImages || []).filter((image) => {
                 const identity = readerImageIdentity(image.url);
                 if (!identity || seen.has(identity)) return false;
                 seen.add(identity);
