@@ -1,0 +1,139 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  selectRcSourcePassage,
+} from "../lib/rcSourcePassage.ts";
+import {
+  getRcAnswerDistribution,
+  validateRcTestResponse,
+} from "../lib/rcTestVerifier.ts";
+import { rebalanceRcAnswerOptions } from "../lib/rcAnswerBalancer.ts";
+import { formatRcMockForClipboard } from "../lib/rcMockClipboard.ts";
+
+const evidence = "The radio transformed how writers imagined the future of literature";
+const firstParagraph = Array.from(
+  { length: 11 },
+  () => "The radio transformed how writers imagined the future of literature, while writers tested new forms and challenged inherited conventions."
+).join(" ");
+const secondParagraph = Array.from(
+  { length: 11 },
+  () => "A careful reading connects the author's evidence with the argument's limits, qualifications and broader implications for literary culture."
+).join(" ");
+const sourceText = firstParagraph + "\n\n" + secondParagraph;
+const essayIds = ["essay-one", "essay-two", "essay-three", "essay-four"];
+const questionTypes = ["main_idea", "inference", "critical_reasoning", "tone_or_detail"];
+
+function makeFixture() {
+  return {
+    passages: essayIds.map((essayId, passageIndex) => ({
+      essayId,
+      title: "Test article " + passageIndex,
+      category: "Literature & Culture",
+      text: sourceText,
+      questions: questionTypes.map((questionType, questionIndex) => ({
+        questionType,
+        question: "What does the passage imply in test item " + passageIndex + "-" + questionIndex + "?",
+        options: {
+          A: "The correct source-grounded interpretation " + passageIndex + "-" + questionIndex,
+          B: "A plausible but narrower interpretation " + passageIndex + "-" + questionIndex,
+          C: "An unsupported interpretation " + passageIndex + "-" + questionIndex,
+          D: "A contradiction of the passage " + passageIndex + "-" + questionIndex,
+        },
+        correctAnswer: "A",
+        evidence,
+        explanation: "The passage supports this interpretation because it connects the stated evidence with the author's qualified conclusion.",
+      })),
+    })),
+  };
+}
+
+test("selects a 400–450 word passage from the actual article opening", () => {
+  const selected = selectRcSourcePassage(sourceText);
+  assert.ok(selected);
+  const words = selected.trim().split(/\s+/).filter(Boolean).length;
+  assert.ok(words >= 400 && words <= 450, "selected " + words + " words");
+  assert.ok(sourceText.replace(/\s+/g, " ").startsWith(selected.replace(/\s+/g, " ")));
+});
+
+test("rejects dependent openings rather than starting mid-argument", () => {
+  const cases = [
+    "And yet, the archive tells a different story about the tradition.\n\n" + sourceText,
+    "Whatever their motives, researchers have documented the effect.\n\n" + sourceText,
+    "An important further concept is that of a condition.\n\n" + sourceText,
+  ];
+  for (const value of cases) assert.equal(selectRcSourcePassage(value), null);
+});
+
+test("rejects source material that is too short for a coherent RC passage", () => {
+  assert.equal(selectRcSourcePassage("A complete but short article begins here.\n\n" + "This sentence adds context. ".repeat(20)), null);
+});
+
+test("balances sixteen all-A answers while preserving each correct option text", () => {
+  const fixture = makeFixture();
+  assert.deepEqual(validateRcTestResponse(fixture, essayIds), []);
+
+  for (let run = 0; run < 50; run += 1) {
+    const balanced = rebalanceRcAnswerOptions(fixture);
+    assert.deepEqual(validateRcTestResponse(balanced, essayIds, true), []);
+    assert.deepEqual(getRcAnswerDistribution(balanced), { A: 4, B: 4, C: 4, D: 4 });
+
+    for (let passageIndex = 0; passageIndex < 4; passageIndex += 1) {
+      for (let questionIndex = 0; questionIndex < 4; questionIndex += 1) {
+        const original = fixture.passages[passageIndex].questions[questionIndex];
+        const reordered = balanced.passages[passageIndex].questions[questionIndex];
+        assert.equal(
+          reordered.options[reordered.correctAnswer],
+          original.options[original.correctAnswer],
+          "correct answer text must remain mapped to the new answer key"
+        );
+        assert.equal(new Set(Object.values(reordered.options)).size, 4);
+      }
+    }
+  }
+});
+
+test("rejects missing evidence, repeated question types and letter-dependent explanations", () => {
+  const badEvidence = makeFixture();
+  badEvidence.passages[0].questions[0].evidence = "This quotation is not present in the source passage.";
+  assert.ok(validateRcTestResponse(badEvidence, essayIds).some((error) => error.includes("exact quotation")));
+
+  const badType = makeFixture();
+  badType.passages[0].questions[2].questionType = "inference";
+  assert.ok(validateRcTestResponse(badType, essayIds).some((error) => error.includes("required question order")));
+
+  const badExplanation = makeFixture();
+  badExplanation.passages[0].questions[0].explanation = "Option A is correct because of the text.";
+  assert.ok(validateRcTestResponse(badExplanation, essayIds).some((error) => error.includes("option letter")));
+});
+
+
+test("copies every RC passage and question without exposing the answer key", () => {
+  const passages = Array.from({ length: 4 }, (_, passageIndex) => ({
+    title: "Passage title " + (passageIndex + 1),
+    category: "Literature & Culture",
+    text: "Complete source passage text " + (passageIndex + 1),
+    questions: Array.from({ length: 4 }, (_, questionIndex) => ({
+      question: "Question " + (passageIndex * 4 + questionIndex + 1),
+      options: {
+        A: "Option A text",
+        B: "Option B text",
+        C: "Option C text",
+        D: "Option D text",
+      },
+      correctAnswer: "A",
+      explanation: "Private answer explanation",
+    })),
+  }));
+
+  const copied = formatRcMockForClipboard(passages, { 0: "B", 15: "D" });
+  assert.match(copied, /PASSAGE 1 OF 4/);
+  assert.match(copied, /PASSAGE 4 OF 4/);
+  assert.match(copied, /QUESTION 1 OF 16/);
+  assert.match(copied, /QUESTION 16 OF 16/);
+  assert.match(copied, /\(A\) Option A text/);
+  assert.match(copied, /\(D\) Option D text/);
+  assert.match(copied, /Your response: \(B\)/);
+  assert.match(copied, /Your response: \(D\)/);
+  assert.doesNotMatch(copied, /Private answer explanation/);
+  assert.doesNotMatch(copied, /correctAnswer/);
+});

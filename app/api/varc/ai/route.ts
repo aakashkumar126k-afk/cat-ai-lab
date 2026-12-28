@@ -1,5 +1,8 @@
 ﻿import { GoogleGenAI } from "@google/genai";
 import { NextResponse } from "next/server";
+import { validateRcTestResponse } from "@/lib/rcTestVerifier";
+import { rebalanceRcAnswerOptions } from "@/lib/rcAnswerBalancer";
+import { selectRcSourcePassage } from "@/lib/rcSourcePassage";
 
 const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
 const GROQ_MODELS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b"];
@@ -10,42 +13,81 @@ async function generateOpenAiCompatible(
   endpoint: string,
   apiKey: string,
   models: string[],
-  prompt: string
+  prompt: string,
+  maxOutputTokens = 1800,
+  diagnostics: string[] = []
 ): Promise<string | null> {
   for (const model of models) {
     try {
+      const isGroqGptOss = provider === "Groq" && model.startsWith("openai/gpt-oss-");
+      const body = {
+        model,
+        messages: [{ role: "user", content: prompt }],
+        response_format: { type: "json_object" },
+        temperature: 0.2,
+        ...(isGroqGptOss
+          ? {
+              reasoning_format: "hidden",
+              reasoning_effort: "low",
+              max_completion_tokens: maxOutputTokens,
+            }
+          : { max_tokens: maxOutputTokens }),
+      };
+
       const res = await fetch(endpoint, {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${apiKey}`,
+          Authorization: "Bearer " + apiKey,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          model,
-          messages: [{ role: "user", content: prompt }],
-          response_format: { type: "json_object" },
-          temperature: 0.2,
-          max_tokens: 1200,
-        }),
+        body: JSON.stringify(body),
         signal: AbortSignal.timeout(25000),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        console.error(`VARC AI (${provider}/${model}) failed:`, res.status, data?.error?.message || data?.message || "Provider request failed");
+        const reason = String(data?.error?.message || data?.message || "Provider request failed")
+          .replace(/\s+/g, " ")
+          .slice(0, 240);
+        diagnostics.push(provider + "/" + model + " HTTP " + res.status + ": " + reason);
+        console.error("VARC AI (" + provider + "/" + model + ") failed:", res.status, reason);
         continue;
       }
       const content = data?.choices?.[0]?.message?.content;
       if (typeof content === "string" && content.trim()) return content;
-      console.error(`VARC AI (${provider}/${model}) returned an empty response`);
+      diagnostics.push(provider + "/" + model + ": empty response");
+      console.error("VARC AI (" + provider + "/" + model + ") returned an empty response");
     } catch (err) {
-      console.error(`VARC AI (${provider}/${model}) failed:`, err);
+      const reason = err instanceof Error ? err.message : String(err);
+      diagnostics.push(provider + "/" + model + ": " + reason.slice(0, 200));
+      console.error("VARC AI (" + provider + "/" + model + ") failed:", err);
     }
   }
   return null;
 }
 
-async function generateJsonWithFallback(prompt: string): Promise<string> {
+async function generateJsonWithFallback(
+  prompt: string,
+  maxOutputTokens = 1800,
+  preferGroq = false
+): Promise<string> {
   const geminiKey = process.env.GEMINI_API_KEY || "";
+  const groqKey = process.env.GROQ_API_KEY || "";
+  const openRouterKey = process.env.OPENROUTER_API_KEY || "";
+  const providerDiagnostics: string[] = [];
+
+  if (preferGroq && groqKey) {
+    const groqResult = await generateOpenAiCompatible(
+      "Groq",
+      "https://api.groq.com/openai/v1/chat/completions",
+      groqKey,
+      GROQ_MODELS,
+      prompt,
+      maxOutputTokens,
+      providerDiagnostics
+    );
+    if (groqResult) return groqResult;
+  }
+
   if (geminiKey) {
     const ai = new GoogleGenAI({ apiKey: geminiKey });
     for (const model of GEMINI_MODELS) {
@@ -56,50 +98,79 @@ async function generateJsonWithFallback(prompt: string): Promise<string> {
           config: {
             responseMimeType: "application/json",
             temperature: 0.2,
+            maxOutputTokens,
           },
         });
         if (res.text?.trim()) return res.text;
+        providerDiagnostics.push("Gemini/" + model + ": empty response");
       } catch (err) {
-        console.error(`VARC AI (${model}) failed:`, err);
-        const message = String(err);
-        // A quota/rate-limit response will affect the whole project/model
-        // for the current window; don't waste another Gemini request.
+        const message = err instanceof Error ? err.message : String(err);
+        providerDiagnostics.push(
+          "Gemini/" + model + ": " + message.replace(/\s+/g, " ").slice(0, 240)
+        );
+        console.error("VARC AI (" + model + ") failed:", err);
         if (/429|RESOURCE_EXHAUSTED|quota exceeded|rate.?limit/i.test(message)) break;
       }
     }
   }
 
-  // Groq is the primary fallback so the reader still works when Gemini's
-  // free-tier quota is exhausted. Keep the key server-side only.
-  const groqKey = process.env.GROQ_API_KEY || "";
-  if (groqKey) {
+  if (!preferGroq && groqKey) {
     const groqResult = await generateOpenAiCompatible(
       "Groq",
       "https://api.groq.com/openai/v1/chat/completions",
       groqKey,
       GROQ_MODELS,
-      prompt
+      prompt,
+      maxOutputTokens,
+      providerDiagnostics
     );
     if (groqResult) return groqResult;
   }
 
-  const openRouterKey = process.env.OPENROUTER_API_KEY || "";
   if (openRouterKey) {
     const openRouterResult = await generateOpenAiCompatible(
       "OpenRouter",
       "https://openrouter.ai/api/v1/chat/completions",
       openRouterKey,
       OPENROUTER_MODELS,
-      prompt
+      prompt,
+      maxOutputTokens,
+      providerDiagnostics
     );
     if (openRouterResult) return openRouterResult;
   }
 
+  const hasConfiguredProvider = Boolean(geminiKey || groqKey || openRouterKey);
+  const summary = providerDiagnostics.slice(0, 5).join(" | ");
   throw new Error(
-    groqKey
-      ? "AI providers are temporarily unavailable. Please retry in a little while."
-      : "Gemini quota is exhausted and GROQ_API_KEY is not configured in Vercel. Add the existing Groq key to the production environment."
+    hasConfiguredProvider
+      ? "AI generation failed. Provider details: " +
+        (summary || "No configured provider returned a usable response.")
+      : "No AI provider key is configured in this server environment. Configure GEMINI_API_KEY or GROQ_API_KEY."
   );
+}
+
+function attachRcSourcePassages(
+  value: unknown,
+  sourcePassages: Array<{ title: string; category: string; text: string }>
+): unknown {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+  const response = value as Record<string, unknown>;
+  if (!Array.isArray(response.passages)) return value;
+  return {
+    ...response,
+    passages: response.passages.map((passage, index) => {
+      if (!passage || typeof passage !== "object" || Array.isArray(passage)) return passage;
+      const source = sourcePassages[index];
+      if (!source) return passage;
+      return {
+        ...(passage as Record<string, unknown>),
+        title: source.title,
+        category: source.category,
+        text: source.text,
+      };
+    }),
+  };
 }
 
 function cleanJson(raw: string): string {
@@ -151,7 +222,7 @@ Return ONLY valid JSON with these exact keys:
 
     if (mode === "summarize") {
       const title = String(body.title || "");
-      const excerpt = String(body.excerpt || "").slice(0, 4500);
+      const excerpt = String(body.excerpt || "").slice(0, 60000);
 
       const prompt = `Summarize this CAT-level essay concisely for quick post-reading revision.
 
@@ -179,58 +250,131 @@ Return ONLY valid JSON with these exact keys:
 
     if (mode === "generate_rc_test") {
       const essays = Array.isArray(body.essays) ? body.essays.slice(0, 4) : [];
-      if (essays.length === 0) {
-        return NextResponse.json({ error: "No unread essays provided" }, { status: 400 });
+      if (essays.length !== 4) {
+        return NextResponse.json(
+          { error: "Select exactly four unread essays to generate a CAT RC set." },
+          { status: 400 }
+        );
+      }
+      const expectedEssayIds = essays.map((essay: { id?: unknown }) => String(essay?.id || "").trim());
+      if (expectedEssayIds.some((id: string) => !id) || new Set(expectedEssayIds).size !== 4) {
+        return NextResponse.json(
+          { error: "Each selected essay must have a unique source ID." },
+          { status: 400 }
+        );
+      }
+      if (essays.some((essay: { excerpt?: unknown }) => !String(essay?.excerpt || "").trim())) {
+        return NextResponse.json(
+          { error: "One or more selected essays have no readable source text." },
+          { status: 400 }
+        );
       }
 
-      const passagesInput = essays
-        .map(
-          (e: { id: string; title: string; category: string; excerpt: string }, i: number) =>
-            `--- PASSAGE ${i + 1} (ID: ${e.id}, Category: ${e.category}, Title: ${e.title}) ---\n${String(
-              e.excerpt || ""
-            ).slice(0, 3200)}`
+      // Keep the complete publisher article in the reader and vault, but send
+      // only one contiguous, sentence-complete source segment to the RC model.
+      // The selected text is attached server-side after generation, so the model
+      // returns questions only and cannot truncate or rewrite the source passage.
+      const rcSourcePassages = essays.map(
+        (essay: { id: string; title?: unknown; category?: unknown; excerpt?: unknown }) => ({
+          id: String(essay.id),
+          title: String(essay.title || "Reading Comprehension"),
+          category: String(essay.category || "General"),
+          text: selectRcSourcePassage(String(essay.excerpt || ""), 400, 450),
+        })
+      );
+      const unusablePassage = rcSourcePassages.find((passage: { text: string | null }) => !passage.text);
+      if (unusablePassage) {
+        const title = String(unusablePassage.title || "One selected essay");
+        return NextResponse.json(
+          {
+            error: title + " does not begin with enough context for a standalone RC passage, or does not contain 400–450 complete source words. Refresh the feed and replace this essay.",
+          },
+          { status: 422 }
+        );
+      }
+
+      const preparedSources = rcSourcePassages as Array<{
+        id: string;
+        title: string;
+        category: string;
+        text: string;
+      }>;
+      const passagesInput = preparedSources
+        .map((passage, index) =>
+          [
+            "--- SOURCE " + (index + 1) + " (ID: " + passage.id +
+              ", Category: " + passage.category + ", Title: " + passage.title + ") ---",
+            passage.text,
+          ].join("\n")
         )
         .join("\n\n");
 
-      const prompt = `You are a senior CAT VARC paper setter. Create an official CAT-level Reading Comprehension section from the provided passages.
+      const prompt = [
+        "You are an elite CAT VARC paper setter and an independent question-quality examiner. Create a rigorous 4-passage, 16-question CAT RC set from the four immutable source passages below.\n\n",
+        "For EACH passage create exactly four questions, in this exact order and with these exact questionType values:\n",
+        "1. main_idea — central thesis, purpose or overall argumentative structure; do not ask a trivial topic-identification question.\n",
+        "2. inference — a defensible implication that requires connecting ideas, not copying a sentence.\n",
+        "3. critical_reasoning — an assumption, strengthen, weaken or logical evaluation question grounded in the author's actual argument.\n",
+        "4. tone_or_detail — nuanced authorial tone, rhetorical function or a detail whose significance must be interpreted.\n\n",
+        "QUALITY RULES — apply these before returning JSON:\n",
+        "- Each question must have EXACTLY ONE defensible correct option. Check all four options individually; reject or rewrite any question where a second option could also be defended.\n",
+        "- Every correct answer must be directly supported by the passage's reasoning. Do not use outside facts, invented events, unsupported motives or assumptions absent from the text.\n",
+        "- Distractors must be plausible and close to the passage's subject, but each must be wrong for a specific textual or logical reason. Do not use absurd, unrelated or obviously fabricated alternatives.\n",
+        "- Avoid questions whose answer is a near-verbatim sentence lookup. Prefer inference, argument structure, scope, qualification and authorial intent.\n",
+        "- Do not overstate qualified claims. Preserve words such as may, sometimes, tends, suggests and could.\n",
+        "- Do not write ambiguous negatives, double negatives, overlapping options or options that differ only stylistically.\n",
+        "- Keep options similar in length, specificity and grammatical form.\n",
+        "- Provide an evidence field containing one exact, continuous 6–24 word quotation from the passage that supports the correct answer. Do not paraphrase this quotation.\n",
+        "- The explanation must justify the correct reasoning and briefly eliminate the closest distractor. Never refer to option letters (A/B/C/D), because the server will rearrange option positions after validation.\n",
+        "- Before returning, independently re-check the answer key, evidence quotation, question type and uniqueness of the correct option for all 16 questions.\n\n",
+        "The source text is final and immutable. Do not rewrite, summarize, expand, shorten or reproduce the passage in the response. Return questions only. Preserve exact essay IDs and original passage order.\n\n",
+        "SOURCE PASSAGES:\n",
+        passagesInput,
+        "\n\nReturn ONLY valid JSON with this exact structure:\n",
+        '{ "passages": [ { "essayId": "exact source ID", "questions": [ { "questionType": "main_idea | inference | critical_reasoning | tone_or_detail", "question": "CAT-level question stem", "options": { "A": "Option A", "B": "Option B", "C": "Option C", "D": "Option D" }, "correctAnswer": "A", "evidence": "Exact continuous quotation of 6–24 words from the passage", "explanation": "Reasoned explanation without referring to option letters" } ] } ] }',
+      ].join("");
 
-For EACH passage provided below, generate EXACTLY 4 high-standard CAT MCQs covering:
-1. Main Idea / Central Purpose
-2. Inference / Author's Implication
-3. Critical Reasoning (Strengthen / Weaken / Assumption)
-4. Tone / Specific Detail Twist (avoid simple word-matching; include close, plausible distractors)
+      // Four short source excerpts plus compact question-only output keep the
+      // request below the configured Groq per-minute token budget.
+      const raw = await generateJsonWithFallback(prompt, 3800, true);
+      let parsed: unknown;
+      try {
+        parsed = attachRcSourcePassages(
+          JSON.parse(cleanJson(raw)),
+          preparedSources
+        );
+      } catch {
+        return NextResponse.json(
+          { error: "The AI provider returned invalid JSON. Please retry the RC mock." },
+          { status: 502 }
+        );
+      }
 
-Passages:
-${passagesInput}
-
-Return ONLY valid JSON with this exact structure:
-{
-  "passages": [
-    {
-      "essayId": "exact ID from input",
-      "title": "passage title",
-      "category": "passage category",
-      "text": "clean passage text (400-550 words from the input excerpt)",
-      "questions": [
-        {
-          "question": "CAT-level question stem",
-          "options": {
-            "A": "Option A",
-            "B": "Option B",
-            "C": "Option C",
-            "D": "Option D"
+      const validationErrors = validateRcTestResponse(parsed, expectedEssayIds);
+      if (validationErrors.length > 0) {
+        console.error("VARC RC output failed independent validation:", validationErrors);
+        return NextResponse.json(
+          {
+            error: "The generated RC set did not pass passage, evidence, question-type or single-answer checks. Please refresh the essays and try again.",
+            validationErrors,
           },
-          "correctAnswer": "A",
-          "explanation": "Concise explanation of why the correct option works and why the closest trap option fails."
-        }
-      ]
-    }
-  ]
-}`;
+          { status: 502 }
+        );
+      }
 
-      const raw = await generateJsonWithFallback(prompt);
-      const parsed = JSON.parse(cleanJson(raw));
-      return NextResponse.json(parsed);
+      // The model's correct-answer position is never trusted as the final
+      // displayed position. Shuffle option text and enforce 4 A / 4 B / 4 C / 4 D.
+      const balanced = rebalanceRcAnswerOptions(parsed);
+      const balancedErrors = validateRcTestResponse(balanced, expectedEssayIds, true);
+      if (balancedErrors.length > 0) {
+        console.error("VARC RC balanced output failed validation:", balancedErrors);
+        return NextResponse.json(
+          { error: "The RC answer key could not be balanced safely. Please retry." },
+          { status: 500 }
+        );
+      }
+
+      return NextResponse.json(balanced);
     }
 
     return NextResponse.json({ error: "Invalid mode" }, { status: 400 });

@@ -1,6 +1,8 @@
+import { getVarcRedisNamespace } from "../../../lib/varcRedisNamespace";
 ﻿import { NextResponse } from "next/server";
 import { VARC_SOURCES_20, essayFingerprint, pickMixedUnseenEssays } from "@/lib/varcSources";
 import { verifyCatEssay } from "@/lib/catEssayVerifier";
+import { getRcPassageOpeningIssue } from "../../../lib/rcSourcePassage";
 
 export const maxDuration = 60;
 
@@ -10,11 +12,14 @@ interface FeedEssay {
   source: string;
   category: string;
   url: string;
+  imageUrl?: string;
+  articleImages?: Array<{ url: string; alt?: string; caption?: string }>;
   excerpt: string;
   content?: string;
   wordCount: number;
   publishedAt?: string;
   fetchedAt?: string;
+  provenance?: "publisher_article";
 }
 
 const BANNED_TITLE_RE =
@@ -123,30 +128,6 @@ function cleanEssayWords(input: string): string {
     .trim();
 }
 
-function clipToWordRange(text: string, minWords = 800, maxWords = 1000): string | null {
-  const cleanedAll = stripLeadingBoilerplate(cleanEssayWords(text));
-  const paras = cleanedAll
-    .split(/\n\n+/)
-    .map((p) => p.trim())
-    .filter((p) => p.length >= 40 && !PROMO_PARA_RE.test(p));
-
-  const joined = paras.join("\n\n");
-  const words = joined.split(/\s+/).filter(Boolean);
-  if (words.length < minWords) return null;
-
-  const targetSlice = words.slice(0, maxWords).join(" ");
-  const matches = Array.from(targetSlice.matchAll(/[.!?]["”']?(?=\s|$)/g));
-  const lastSentence = matches.length > 0 ? matches[matches.length - 1] : null;
-
-  let finalText = targetSlice;
-  if (lastSentence && typeof lastSentence.index === "number" && lastSentence.index > 350) {
-    finalText = targetSlice.slice(0, lastSentence.index + lastSentence[0].length).trim();
-  }
-
-  const finalWords = finalText.split(/\s+/).filter(Boolean).length;
-  return finalWords >= minWords && finalWords <= maxWords ? finalText : null;
-}
-
 async function fetchFullArticleText(url: string): Promise<string> {
   if (!url || !/^https?:\/\//i.test(url)) return "";
   const controller = new AbortController();
@@ -190,21 +171,58 @@ async function fetchFullArticleText(url: string): Promise<string> {
     const articleMatch =
       html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i) ||
       html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i);
+
+    // Some publishers, notably the Stanford Encyclopedia of Philosophy,
+    // place the actual entry in named content divs rather than <article>/<main>.
+    // Extract these balanced containers instead of falling back to every
+    // paragraph on the page (which can include navigation, references and UI).
+    const extractDivContainer = (
+      markup: string,
+      attribute: "id" | "class",
+      value: string
+    ): string => {
+      const attrPattern = attribute === "id"
+        ? new RegExp("<div\\b(?=[^>]*\\bid=[\\\"']" + value + "[\\\"'])[^>]*>", "i")
+        : new RegExp("<div\\b(?=[^>]*\\bclass=[\\\"'][^\\\"']*\\b" + value + "\\b[^\\\"']*[\\\"'])[^>]*>", "i");
+      const match = attrPattern.exec(markup);
+      if (!match) return "";
+      const tags = /<\/?div\b[^>]*>/gi;
+      tags.lastIndex = match.index;
+      let depth = 0;
+      let token: RegExpExecArray | null;
+      while ((token = tags.exec(markup))) {
+        if (/^<\//.test(token[0])) depth -= 1;
+        else if (!/\/\s*>$/.test(token[0])) depth += 1;
+        if (depth === 0) return markup.slice(match.index + match[0].length, token.index);
+      }
+      return "";
+    };
+
     const articleParagraphs = articleMatch ? extractParagraphs(articleMatch[1]) : [];
+    // Prefer the exact publisher article body where a site exposes one;
+    // these selectors avoid including the page footer and publication metadata.
+    const namedArticleMarkup =
+      extractDivContainer(html, "class", "entry_content") ||
+      extractDivContainer(html, "class", "entry-content") ||
+      extractDivContainer(html, "class", "post_content") ||
+      extractDivContainer(html, "class", "post-content") ||
+      extractDivContainer(html, "id", "article-content") ||
+      extractDivContainer(html, "id", "main-text") ||
+      extractDivContainer(html, "id", "article");
+    const namedArticleParagraphs = namedArticleMarkup ? extractParagraphs(namedArticleMarkup) : [];
     const pageParagraphs = extractParagraphs(html);
 
     const countWords = (value: string) => value.split(/\s+/).filter(Boolean).length;
     const articleText = articleParagraphs.join("\n\n").trim();
+    const namedArticleText = namedArticleParagraphs.join("\n\n").trim();
     const pageText = pageParagraphs.join("\n\n").trim();
 
-    // Prefer the semantic article container when it contains a substantial
-    // passage. Some publishers wrap only a teaser in <article> while the
-    // actual editorial paragraphs live in <main> or elsewhere on the page.
-    // The page-wide fallback has navigation, forms and promo modules removed
-    // and still passes the same strict CAT passage verifier downstream.
-    let bestText = articleMatch && countWords(articleText) >= 800
-      ? articleText
-      : pageText.length > articleText.length ? pageText : articleText;
+    // Prefer publisher-defined content containers regardless of an arbitrary
+    // word threshold. Use page-wide extraction only when no article body exists.
+    const semanticTexts = [articleText, namedArticleText]
+      .filter((candidate) => countWords(candidate) > 0)
+      .sort((left, right) => countWords(right) - countWords(left));
+    let bestText = semanticTexts[0] || pageText;
 
     // Prefer publisher-provided Article/NewsArticle JSON-LD when it contains
     // a full-length body. It is usually cleaner than rendered page markup,
@@ -242,9 +260,7 @@ async function fetchFullArticleText(url: string): Promise<string> {
     const renderedWords = countWords(bestText);
     // Full-length structured article text takes priority over page markup.
     // Metadata teasers never replace a richer rendered article extraction.
-    if (jsonLdWords >= 800 && jsonLdWords > renderedWords * 0.72) {
-      bestText = jsonLdText;
-    } else if (renderedWords < 800 && jsonLdWords > renderedWords) {
+    if (jsonLdWords > 0 && jsonLdWords > renderedWords * 0.72) {
       bestText = jsonLdText;
     }
     return bestText;
@@ -380,6 +396,11 @@ function parseFeedItems(xml: string, sourceName: string): FeedEssay[] {
     const title = cleanEssayWords(stripHtml(titleMatch?.[1] || ""));
     const url = stripHtml(linkMatch?.[1] || "");
     const excerpt = stripHtml(descMatch?.[1] || "");
+    const imageCandidate =
+      block.match(/<media:content[^>]+url=["']([^"']+)["']/i)?.[1] ||
+      block.match(/<enclosure[^>]+url=["']([^"']+)["']/i)?.[1] ||
+      block.match(/<img[^>]+src=["']([^"']+)["']/i)?.[1] || "";
+    const imageUrl = imageCandidate.startsWith("https://") ? decodeEntities(imageCandidate) : undefined;
 
     // Feed descriptions often append publisher navigation or newsletter text.
     // Do not discard a potentially useful essay because its short RSS excerpt
@@ -395,6 +416,7 @@ function parseFeedItems(xml: string, sourceName: string): FeedEssay[] {
       source: sourceName,
       category: inferEssayCategory(title, excerpt),
       url,
+      imageUrl,
       excerpt,
       wordCount,
       publishedAt: dateMatch?.[2] ? stripHtml(dateMatch[2]) : undefined,
@@ -443,90 +465,33 @@ function splitSentences(text: string): string[] {
     .match(/[^.!?]+[.!?]["”']?(?=\s|$)/g)?.map((s) => s.trim()).filter(Boolean) || [];
 }
 
-function condenseToCatPassage(rawText: string, minWords = 800, maxWords = 1000): string | null {
+function condenseToCatPassage(rawText: string): string | null {
   const cleaned = stripLeadingBoilerplate(cleanEssayWords(rawText));
-  const countWords = (value: string) => value.split(/\s+/).filter(Boolean).length;
   let paragraphs = cleaned
     .split(/\n\n+/)
     .map((paragraph) => paragraph.trim())
     .filter((paragraph) => paragraph.length >= 40 && !PROMO_PARA_RE.test(paragraph));
 
-  if (paragraphs.length === 0) return null;
+  if (paragraphs.length < 3) {
+    const sourceText = paragraphs.join(" ").replace(/\s+/g, " ").trim();
+    const sentences = splitSentences(sourceText);
+    const reconstructed = sentences.join(" ").replace(/\s+/g, " ").trim();
 
-  // Some publishers flatten the whole article into one paragraph. Reflow that
-  // text into sentence-safe reading paragraphs before evaluating passage spans.
-  if (paragraphs.length === 1) {
-    const sentences = splitSentences(paragraphs[0]);
-    if (sentences.length >= 12) {
+    // Reflow long publisher paragraphs only at sentence boundaries, and only
+    // when every word and sentence is represented. No wording is added/removed.
+    if (sentences.length >= 8 && reconstructed === sourceText) {
+      const chunkSize = Math.ceil(sentences.length / 3);
       const reflowed: string[] = [];
-      let buffer: string[] = [];
-      let bufferWords = 0;
-      for (const sentence of sentences) {
-        const sentenceWords = countWords(sentence);
-        if (buffer.length > 0 && bufferWords + sentenceWords > 125) {
-          reflowed.push(buffer.join(" "));
-          buffer = [];
-          bufferWords = 0;
-        }
-        buffer.push(sentence);
-        bufferWords += sentenceWords;
+      for (let index = 0; index < sentences.length; index += chunkSize) {
+        reflowed.push(sentences.slice(index, index + chunkSize).join(" "));
       }
-      if (buffer.length > 0) reflowed.push(buffer.join(" "));
       paragraphs = reflowed;
     }
   }
 
-  const sourceWords = countWords(paragraphs.join(" "));
-  if (sourceWords < minWords) return null;
-
-  // A complete article already inside the target range should remain intact.
-  if (sourceWords <= maxWords) {
-    const complete = paragraphs.join("\n\n").trim();
-    return /[.!?][”’"']?$/.test(complete) ? complete : null;
-  }
-
-  const startPenalty = /^(?:however|nevertheless|therefore|thus|moreover|furthermore|instead|for example|for instance|in addition|by contrast|this|these|those|such|they|it|he|she|we|but|and|or)\b/i;
-  const dependentOpening = /^(?:as|although|because|while|when|if|unless|which|who|whose|where|since)\b/i;
-  const weakEnding = /\b(?:for example|for instance|such as|including|among them|one example|to take one case|as noted above|as discussed earlier)\s*[,;:]?$/i;
-  const closingSignals = /\b(ultimately|in the end|taken together|the broader lesson|the larger point|what matters|the implication|the significance|the challenge|the question, then|in this sense|the result is|the point is|this reveals|this illustrates|this suggests|we can see|it follows that|the argument therefore|the evidence suggests|the story does not end)\b/i;
-
-  let best: { text: string; score: number; words: number } | null = null;
-  // Preserve the source's actual opening and thesis context. Starting at
-  // a later paragraph can silently remove the argument's setup, so only
-  // evaluate contiguous windows beginning with the original first paragraph.
-  for (let first = 0; first === 0; first++) {
-    let selected: string[] = [];
-    let words = 0;
-    for (let last = first; last < paragraphs.length; last++) {
-      const paragraph = paragraphs[last];
-      const paragraphWords = countWords(paragraph);
-      if (words + paragraphWords > maxWords) break;
-      selected.push(paragraph);
-      words += paragraphWords;
-
-      if (words < minWords) continue;
-      const opening = selected[0];
-      const ending = selected[selected.length - 1];
-      if (!/[.!?][”’"']?$/.test(ending)) continue;
-
-      let score = 100 - Math.abs(words - 900) * 0.08;
-      if (startPenalty.test(opening)) score -= 18;
-      if (dependentOpening.test(opening)) score -= 12;
-      if (weakEnding.test(ending)) score -= 18;
-      if (closingSignals.test(ending)) score += 9;
-      if (last === paragraphs.length - 1) score += 16;
-      else score -= Math.min(12, (paragraphs.length - last - 1) * 0.8);
-      score += 4; // the selected window always begins at the source's first paragraph
-      if (selected.length < 4) score -= 10;
-      if (selected.length >= 6) score += 3;
-
-      const candidate = selected.join("\n\n").trim();
-      if (!best || score > best.score) best = { text: candidate, score, words };
-    }
-  }
-
-  if (!best || best.words < minWords || best.words > maxWords) return null;
-  return best.text;
+  const complete = paragraphs.join("\n\n").trim();
+  if (!complete || paragraphs.length < 3 || !/[.!?][”’"']?$/.test(complete)) return null;
+  return complete;
 }
 
 async function fetchSitemapText(url: string, timeoutMs = 7000): Promise<string> {
@@ -546,8 +511,9 @@ async function fetchSitemapText(url: string, timeoutMs = 7000): Promise<string> 
   }
 }
 
-const REDIS_VARC_ARTICLE_SET = "cat_ai_lab:varc_served_article_ids_v1";
-const REDIS_VARC_ARTICLE_HASH = "cat_ai_lab:varc_served_articles_v1";
+const VARC_LEDGER_NAMESPACE = getVarcRedisNamespace(process.env.VERCEL_ENV);
+const REDIS_VARC_ARTICLE_SET = `cat_ai_lab:varc_served_article_ids_v1${VARC_LEDGER_NAMESPACE}`;
+const REDIS_VARC_ARTICLE_HASH = `cat_ai_lab:varc_served_articles_v1${VARC_LEDGER_NAMESPACE}`;
 
 function getVarcRedisConfig(): { url: string; token: string } | null {
   const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || "";
@@ -617,7 +583,7 @@ async function discoverSitemapCandidates(source: { name: string; feeds: string[]
   const declaredMaps = Array.from(robots.matchAll(/^\s*Sitemap:\s*(https?:\/\/\S+)/gim)).map((match) => match[1]);
   const sitemapUrls = Array.from(new Set([...declaredMaps, origin + "/sitemap_index.xml", origin + "/sitemap.xml"])).slice(0, 3);
   const sitemapResponses = await Promise.all(sitemapUrls.map((url) => fetchSitemapText(url)));
-  let articleUrls: string[] = [];
+  const articleUrls: string[] = [];
 
   for (const xml of sitemapResponses) {
     if (!xml) continue;
@@ -664,6 +630,8 @@ async function discoverSitemapCandidates(source: { name: string; feeds: string[]
     const title = meta("og:title") || cleanEssayWords(stripHtml(titleMatch?.[1] || ""));
     if (!title || BANNED_TITLE_RE.test(title)) return null;
     const excerpt = meta("description") || meta("og:description");
+    const imageCandidate = meta("og:image") || meta("twitter:image");
+    const imageUrl = imageCandidate.startsWith("https://") ? imageCandidate : undefined;
     const id = essayFingerprint({ title, source: source.name, url });
     if (seenIds.has(id)) return null;
 
@@ -673,6 +641,7 @@ async function discoverSitemapCandidates(source: { name: string; feeds: string[]
       source: source.name,
       category: inferEssayCategory(title, excerpt),
       url,
+      imageUrl,
       excerpt,
       wordCount: excerpt.split(/\s+/).filter(Boolean).length,
       publishedAt: meta("article:published_time") || undefined,
@@ -681,6 +650,112 @@ async function discoverSitemapCandidates(source: { name: string; feeds: string[]
   }));
 
   return candidates.filter((item): item is FeedEssay => Boolean(item));
+}
+
+
+/**
+ * Resolve the article's own hero image from its canonical page.
+ * Prefer publisher Open Graph metadata over RSS media thumbnails, which
+ * frequently point to logos, author portraits, or tiny feed crops.
+ */
+// Fetch publisher-owned article imagery for both the queue card and full reading view.
+async function fetchArticleMedia(articleUrl: string): Promise<{ hero?: string; images: Array<{ url: string; alt?: string; caption?: string }> }> {
+  const html = await fetchSitemapText(articleUrl, 6500);
+  if (!html) return { images: [] };
+  const tags = Array.from(html.matchAll(/<meta\b[^>]*>/gi)).map((match) => match[0]);
+  const readMeta = (key: string) => {
+    for (const tag of tags) {
+      const name = tag.match(/\b(?:property|name)\s*=\s*["']([^"']+)["']/i)?.[1]?.toLowerCase();
+      const content = tag.match(/\bcontent\s*=\s*["']([^"']+)["']/i)?.[1];
+      if (name === key && content) return decodeEntities(content.trim());
+    }
+    return "";
+  };
+  const structuredImages: string[] = [];
+  const scriptBlocks = Array.from(html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi));
+  for (const block of scriptBlocks) {
+    const openingTag = block[0].slice(0, block[0].indexOf(">") + 1);
+    if (!/application\/ld\+json/i.test(openingTag)) continue;
+    try {
+      const parsed = JSON.parse(block[1].replace(/^<!--|-->$/g, "").trim());
+      const collect = (value: unknown) => {
+        if (!value || typeof value !== "object") return;
+        if (Array.isArray(value)) { value.forEach(collect); return; }
+        const record = value as Record<string, unknown>;
+        const image = record.image;
+        if (typeof image === "string") structuredImages.push(image);
+        else if (Array.isArray(image)) image.forEach((entry) => {
+          if (typeof entry === "string") structuredImages.push(entry);
+          else if (entry && typeof entry === "object" && typeof (entry as Record<string, unknown>).url === "string") structuredImages.push(String((entry as Record<string, unknown>).url));
+        });
+        else if (image && typeof image === "object" && typeof (image as Record<string, unknown>).url === "string") structuredImages.push(String((image as Record<string, unknown>).url));
+        if (record["@graph"]) collect(record["@graph"]);
+      };
+      collect(parsed);
+    } catch {
+      // Ignore invalid JSON-LD blocks.
+    }
+  }
+  const articleMarkup =
+    html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i)?.[1] ||
+    html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1] || "";
+  const images: Array<{ url: string; alt?: string; caption?: string }> = [];
+  const seenImageUrls = new Set<string>();
+  const addImage = (rawUrl: string, alt = "", caption = "", width = 0) => {
+    try {
+      const parsed = new URL(decodeEntities(rawUrl), articleUrl);
+      if (parsed.protocol !== "https:" || seenImageUrls.has(parsed.toString())) return;
+      if (width > 0 && width < 500) return;
+      if (/\b(?:logo|avatar|favicon|sprite|icon|author|profile|tracking|pixel)\b/i.test(parsed.pathname)) return;
+      if (/\b(?:logo|avatar|profile photo|author photo|site icon)\b/i.test(alt)) return;
+      seenImageUrls.add(parsed.toString());
+      images.push({ url: parsed.toString(), alt: alt.trim(), caption: caption.trim() });
+    } catch {
+      // Ignore invalid or non-web image URLs.
+    }
+  };
+  for (const figure of articleMarkup.matchAll(/<figure\b[^>]*>([\s\S]*?)<\/figure>/gi)) {
+    const markup = figure[1];
+    const img = markup.match(/<img\b[^>]*>/i)?.[0];
+    if (!img) continue;
+    const attr = (name: string) => { const found = Array.from(img.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)).find((entry) => entry[1].toLowerCase() === name); return found?.[2] || found?.[3] || ""; };
+    const rawSrc = attr("src") || attr("data-src") || attr("data-original") || attr("data-lazy-src");
+    const srcset = attr("srcset") || attr("data-srcset");
+    const bestSrc = rawSrc || srcset.split(",").map((part) => part.trim().split(/\s+/)[0]).filter(Boolean).pop() || "";
+    const caption = stripHtml(markup.match(/<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>/i)?.[1] || "");
+    addImage(bestSrc, attr("alt"), caption, Number(attr("width")) || 0);
+    if (images.length >= 5) break;
+  }
+  if (images.length < 3) {
+    for (const match of articleMarkup.matchAll(/<img\b[^>]*>/gi)) {
+      const img = match[0];
+    const attr = (name: string) => { const found = Array.from(img.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)).find((entry) => entry[1].toLowerCase() === name); return found?.[2] || found?.[3] || ""; };
+      const rawSrc = attr("src") || attr("data-src") || attr("data-original") || attr("data-lazy-src");
+      const srcset = attr("srcset") || attr("data-srcset");
+      const bestSrc = rawSrc || srcset.split(",").map((part) => part.trim().split(/\s+/)[0]).filter(Boolean).pop() || "";
+      addImage(bestSrc, attr("alt"), "", Number(attr("width")) || 0);
+      if (images.length >= 5) break;
+    }
+  }
+  const width = Number(readMeta("og:image:width") || readMeta("twitter:image:width") || 0);
+  const candidates = [
+    readMeta("og:image"),
+    readMeta("twitter:image"),
+    readMeta("og:image:url"),
+    ...structuredImages,
+  ].filter(Boolean);
+  for (const candidate of candidates) {
+    try {
+      const image = new URL(candidate, articleUrl);
+      if (image.protocol !== "https:") continue;
+      if (/\b(?:logo|avatar|favicon|sprite|icon|author|profile)\b/i.test(image.pathname)) continue;
+      if (width > 0 && width < 600) continue;
+      return { hero: image.toString(), images };
+    } catch {
+      // Ignore malformed publisher metadata and try the next candidate.
+    }
+  }
+  return { images };
 }
 
 export async function POST(req: Request) {
@@ -756,7 +831,9 @@ export async function POST(req: Request) {
       }
     }
     const relevanceRanked = [...roundRobin].sort((left, right) => scoreCatRelevance(right.title, right.excerpt) - scoreCatRelevance(left.title, left.excerpt));
-    const candidates = pickMixedUnseenEssays(relevanceRanked, seenIds, count * 20);
+    // Search the full discovered pool when necessary; the previous 20-per-slot
+    // cap could stop before usable articles later in the ranked source rotation.
+    const candidates = pickMixedUnseenEssays(relevanceRanked, seenIds, count * 40);
 
     const enriched: FeedEssay[] = [];
     const usedSources = new Set<string>();
@@ -765,33 +842,40 @@ export async function POST(req: Request) {
     for (let offset = 0; offset < candidates.length && enriched.length < count; offset += 24) {
       const batch = candidates.slice(offset, offset + 24);
       const checked = await Promise.all(batch.map(async (item) => {
-        const fullText = await fetchFullArticleText(item.url);
-        const rawText = fullText.length > item.excerpt.length ? fullText : item.excerpt;
+        const rawText = await fetchFullArticleText(item.url);
         if (isStudyNewsBrief(item.title, rawText)) {
           return { item, passage: null as string | null, reason: "Study-news report format is not suitable for CAT RC argument practice" };
         }
         const relevanceScore = scoreCatRelevance(item.title, rawText);
-        if (relevanceScore < 0) {
+        if (relevanceScore < -20) {
           return { item, passage: null as string | null, reason: "Low CAT-RC relevance after full-article review (score " + relevanceScore + ")" };
         }
         const sourceWords = rawText.trim().split(/\s+/).filter(Boolean).length;
-        const passage = condenseToCatPassage(rawText, 800, 1000);
+        const passage = condenseToCatPassage(rawText);
         if (!passage) {
-          return { item, passage: null as string | null, reason: "Only " + sourceWords + " extractable source words or no complete 800–1,000-word passage" };
+          return { item, passage: null as string | null, reason: rawText ? "Full article extraction did not yield a complete, coherent article body (" + sourceWords + " words)" : "Full article could not be extracted; RSS metadata is not accepted as article text" };
+        }
+        const contextIssue = getRcPassageOpeningIssue(passage);
+        if (contextIssue) {
+          return { item, passage: null as string | null, reason: contextIssue };
         }
         const actualWords = passage.trim().split(/\s+/).filter(Boolean).length;
         const quality = verifyCatEssay({
           id: item.id,
           title: item.title,
           source: item.source,
+          url: item.url,
           category: item.category,
           excerpt: passage,
+          provenance: "publisher_article",
         });
         if (!quality.passed || actualWords !== quality.wordCount) {
           return { item, passage: null as string | null, reason: quality.reasons.join("; ") || "Word-count verification mismatch" };
         }
+        // Media enrichment is needed only after the article passes text checks.
+        const articleMedia = await fetchArticleMedia(item.url);
         return {
-          item: { ...item, category: inferEssayCategory(item.title, passage) },
+          item: { ...item, imageUrl: articleMedia.hero, articleImages: articleMedia.images, category: inferEssayCategory(item.title, passage) },
           passage,
           reason: "",
         };
@@ -814,6 +898,7 @@ export async function POST(req: Request) {
           excerpt: result.passage,
           content: result.passage,
           wordCount: actualWords,
+          provenance: "publisher_article",
         });
         diagnostics.push({ source: result.item.source, title: result.item.title, status: "accepted", detail: actualWords + " words" });
         if (enriched.length >= count) break;
@@ -846,7 +931,7 @@ export async function POST(req: Request) {
     });
   } catch (err) {
     return NextResponse.json(
-      { error: "Failed to load 800-1000 word VARC feed", details: String(err) },
+      { error: "Failed to load the VARC editorial feed", details: String(err) },
       { status: 500 }
     );
   }

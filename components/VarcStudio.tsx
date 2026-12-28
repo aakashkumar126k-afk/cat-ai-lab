@@ -55,6 +55,7 @@ export interface VarcAnalysis {
   tone: string;
 }
 import { verifyCatEssay } from "../lib/catEssayVerifier";
+import { formatRcMockForClipboard } from "@/lib/rcMockClipboard";
 import { ROTATION_WINDOW_MS, essayFingerprint, legacyEssayFingerprint } from "@/lib/varcSources";
 import React, { useEffect, useRef, useState } from "react";
 
@@ -69,8 +70,11 @@ type VarcEssay = {
     | "Sociology & Culture"
     | "Literature & History";
   url: string;
+  imageUrl?: string;
+  articleImages?: Array<{ url: string; alt?: string; caption?: string }>;
   excerpt: string;
   wordCount: number;
+  provenance?: "publisher_article" | "synthetic_practice" | "legacy_unverified";
   analysis?: VarcAnalysis;
   addedAt: number;
   publishedAt?: string;
@@ -108,6 +112,25 @@ const CATEGORY_COLORS: Record<string, string> = {
   "Sociology & Culture": "bg-rose-100 text-rose-800 border-rose-200",
   "Literature & History": "bg-emerald-100 text-emerald-800 border-emerald-200",
 };
+
+function readerImageIdentity(rawUrl: string): string {
+  try {
+    const parsed = new URL(rawUrl);
+    let path = decodeURIComponent(parsed.pathname).toLowerCase();
+    const dot = path.lastIndexOf('.');
+    if (dot >= 0) path = path.slice(0, dot);
+    const slash = path.lastIndexOf('/');
+    const base = path.slice(slash + 1);
+    const dash = Math.max(base.lastIndexOf('-'), base.lastIndexOf('_'));
+    if (dash > 0) {
+      const suffix = base.slice(dash + 1);
+      if (/^\\d{2,4}x\\d{2,4}$/.test(suffix) || /^\\d{2,4}w$/.test(suffix)) path = path.slice(0, slash + 1) + base.slice(0, dash);
+    }
+    return path;
+  } catch {
+    return rawUrl.toLowerCase().split('?')[0].split('#')[0];
+  }
+}
 
 function cleanReaderParagraphs(raw: string): string[] {
   const decoded = (raw || "")
@@ -156,32 +179,6 @@ function markEssaysAsSeen(items: Array<{ id?: string; title?: string; source?: s
     }
     localStorage.setItem("cat_ai_lab_seen_essays_v1", JSON.stringify(Array.from(set)));
   } catch {}
-}
-
-
-function formatEssayParagraphs(raw: string): string[] {
-  const cleaned = String(raw || "")
-    .replace(/^An editorially independent publication supported by the Simons Foundation\.\s*/i, "")
-    .replace(/^Create a reading list by clicking the Read Later icon[^.]*\.\s*/i, "")
-    .replace(/^Click to tell Google to prioritize [^.]+?\.\s*/i, "")
-    .trim();
-
-  const existing = cleaned.split(/\n\n+/).map((p) => p.trim()).filter(Boolean);
-  if (existing.length >= 3) return existing;
-
-  const words = cleaned.split(/\s+/).filter(Boolean);
-  const paras: string[] = [];
-  let buf: string[] = [];
-
-  for (const w of words) {
-    buf.push(w);
-    if (buf.length >= 130 && /[.!?]["”']?$/.test(w)) {
-      paras.push(buf.join(" "));
-      buf = [];
-    }
-  }
-  if (buf.length > 0) paras.push(buf.join(" "));
-  return paras;
 }
 
 
@@ -272,7 +269,6 @@ function toReaderParagraphs(raw: string): string[] {
 export default function VarcStudio() {
   const [subTab, setSubTab] = useState<"queue" | "bookmarks" | "archive">("queue");
   const [categoryFilter, setCategoryFilter] = useState<string>("All");
-  const [lengthFilter, setLengthFilter] = useState<"all" | "short" | "medium">("all");
   const [fontScale, setFontScale] = useState<"sm" | "md" | "lg">("md");
   const [queue, setQueue] = useState<VarcEssay[]>([]);
   const [bookmarks, setBookmarks] = useState<VarcEssay[]>([]);
@@ -291,7 +287,7 @@ export default function VarcStudio() {
   const [activeEssay, setActiveEssay] = useState<VarcEssay | null>(null);
 
   const fetchFresh48hBatch = async (forceNew = false): Promise<VarcEssay[]> => {
-    const batchKey = "cat_ai_lab_48h_batch_v4";
+    const batchKey = "cat_ai_lab_48h_batch_v5";
     const now = Date.now();
 
     try {
@@ -388,14 +384,14 @@ export default function VarcStudio() {
         setRefreshError(`Refresh complete: ${rawEssays.length} eligible essays found from distinct publications.`);
       }
 
-      // Client-side integrity gate: exactly 800–1,000 real whitespace-separated words,
+      // Client-side integrity gate: complete source-linked publisher articles,
       // and never more than one essay from the same publication.
       const sourceSet = new Set<string>();
       const essays = freshOnly.filter((essay: VarcEssay) => {
         const text = String(essay?.excerpt || "");
         const words = text.trim().split(/\s+/).filter(Boolean).length;
         const source = String(essay?.source || "").trim().toLowerCase();
-        if (!source || sourceSet.has(source) || words < 800 || words > 1000 || words !== Number(essay.wordCount)) {
+        if (essay.provenance !== "publisher_article" || !source || sourceSet.has(source) || words < 1 || words !== Number(essay.wordCount)) {
           return false;
         }
         sourceSet.add(source);
@@ -445,6 +441,7 @@ export default function VarcStudio() {
   const [rcAnswers, setRcAnswers] = useState<Record<number, "A" | "B" | "C" | "D">>({});
   const [rcSubmitted, setRcSubmitted] = useState<boolean>(false);
   const [rcSecondsLeft, setRcSecondsLeft] = useState<number>(40 * 60);
+  const [rcCopyStatus, setRcCopyStatus] = useState<"idle" | "copied" | "error">("idle");
 
   async function loadVault(forceRefresh = false) {
     if (forceRefresh) setRefreshingQueue(true);
@@ -485,7 +482,7 @@ export default function VarcStudio() {
         setRefreshError((current) => current || "No new eligible essays from distinct publications are available right now. Your current queue has been kept.");
       } else {
         setQueue([]);
-        setRefreshError("The live feed did not return enough valid 800–1,000-word essays. Please try Refresh Essays again later.");
+        setRefreshError("The live feed did not return enough complete, verified publisher articles. Please try Refresh Essays again later.");
       }
     } catch (error) {
       setRefreshError(
@@ -796,7 +793,12 @@ export default function VarcStudio() {
       });
 
       if (!res.ok) {
-        alert("Could not generate RC test right now. Please try again.");
+        const failure = await res.json().catch(() => ({}));
+        const message =
+          typeof failure?.error === "string" && failure.error.trim()
+            ? failure.error
+            : "RC test generation failed (HTTP " + res.status + "). Please retry.";
+        alert(message);
         return;
       }
 
@@ -821,6 +823,7 @@ export default function VarcStudio() {
       }
 
       setRcTestPassages(passages);
+      setRcCopyStatus("idle");
       setActivePassageIdx(0);
       setActiveQuestionIdx(0);
       setRcAnswers({});
@@ -828,6 +831,32 @@ export default function VarcStudio() {
       setRcSecondsLeft(40 * 60);
     } finally {
       setGeneratingTest(false);
+    }
+  }
+
+  async function handleCopyAllRcQuestions() {
+    if (!rcTestPassages?.length) return;
+
+    const content = formatRcMockForClipboard(rcTestPassages, rcAnswers);
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(content);
+      } else {
+        const textarea = document.createElement("textarea");
+        textarea.value = content;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        textarea.style.pointerEvents = "none";
+        document.body.appendChild(textarea);
+        textarea.select();
+        const copied = document.execCommand("copy");
+        textarea.remove();
+        if (!copied) throw new Error("Clipboard access was denied.");
+      }
+      setRcCopyStatus("copied");
+    } catch {
+      setRcCopyStatus("error");
     }
   }
 
@@ -885,7 +914,15 @@ export default function VarcStudio() {
             </h2>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleCopyAllRcQuestions}
+              className="rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-sm font-bold text-indigo-800 transition hover:bg-indigo-100"
+              title="Copy all four passages and sixteen questions without the answer key"
+            >
+              {rcCopyStatus === "copied" ? "Copied RC + Questions" : "Copy All RC + Questions"}
+            </button>
             {!rcSubmitted ? (
               <div className="rounded-xl bg-slate-900 px-4 py-2 font-mono text-sm font-bold text-white">
                 {String(mins).padStart(2, "0")}:{String(secs).padStart(2, "0")}
@@ -897,6 +934,11 @@ export default function VarcStudio() {
               </div>
             )}
 
+            {rcCopyStatus === "error" && (
+              <span className="text-xs font-semibold text-red-600" role="status">
+                Clipboard blocked — allow clipboard access and retry.
+              </span>
+            )}
             {!rcSubmitted ? (
               <button
                 onClick={() => setRcSubmitted(true)}
@@ -1000,7 +1042,7 @@ export default function VarcStudio() {
                     }
                   } else if (selected) {
                     cardClass =
-                      "border-indigo-600 bg-indigo-50 text-indigo-950 font-semibold";
+                      "border-indigo-600 bg-indigo-50 text-[#222a36] font-semibold";
                   }
 
                   return (
@@ -1078,7 +1120,8 @@ const mins = Math.floor(readSeconds / 60);
       readSeconds > 5 ? Math.round((activeEssay.wordCount / readSeconds) * 60) : 0;
 
     return (
-      <div className="mx-auto max-w-6xl px-4 py-6">
+      <div className="varc-reader-view min-h-screen w-full px-4 py-6 sm:px-6 lg:px-8">
+        <div className="varc-reader-container mx-auto max-w-7xl">
         {/* Top Reader Bar */}
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 shadow-sm">
           <button
@@ -1256,7 +1299,7 @@ const mins = Math.floor(readSeconds / 60);
             ref={passageContainerRef}
             onMouseUp={handleTextSelection}
             onTouchEnd={handleTextSelection}
-            className="rounded-2xl border border-slate-200 bg-white p-7 shadow-sm lg:col-span-2"
+            className="varc-reader-paper rounded-2xl border p-7 shadow-sm lg:col-span-2"
           >
             <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
               {activeEssay.source} &bull; {activeEssay.wordCount} words
@@ -1279,6 +1322,40 @@ const mins = Math.floor(readSeconds / 60);
                 ) : null}
               </div>
 
+            {(() => {
+              const heroIdentity = activeEssay.imageUrl ? readerImageIdentity(activeEssay.imageUrl) : "";
+              const seen = new Set<string>(heroIdentity ? [heroIdentity] : []);
+              // Prefer the publisher's canonical hero. Some publishers expose
+              // the same artwork again in the article body using a transformed
+              // CDN URL, so don't render a second copy beside an existing hero.
+              const galleryImages = activeEssay.imageUrl ? [] : (activeEssay.articleImages || []).filter((image) => {
+                const identity = readerImageIdentity(image.url);
+                if (!identity || seen.has(identity)) return false;
+                seen.add(identity);
+                return true;
+              }).slice(0, 4);
+              return (activeEssay.imageUrl || galleryImages.length > 0) ? (
+                <section className="varc-reader-media mt-6" aria-label="Images from the original article">
+                  {activeEssay.imageUrl && (
+                    <figure className="varc-reader-hero">
+                      <img src={activeEssay.imageUrl} alt={activeEssay.title} loading="lazy" referrerPolicy="no-referrer" />
+                      <figcaption>Featured image · {activeEssay.source}</figcaption>
+                    </figure>
+                  )}
+                  {galleryImages.length > 0 && (
+                    <div className="varc-reader-gallery">
+                      {galleryImages.map((image, index) => (
+                        <figure className="varc-reader-figure" key={image.url}>
+                          <img src={image.url} alt={image.alt || `Article illustration ${index + 1}`} loading="lazy" referrerPolicy="no-referrer" />
+                          {image.caption ? <figcaption>{image.caption}</figcaption> : image.alt ? <figcaption>{image.alt}</figcaption> : null}
+                        </figure>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              ) : null;
+            })()}
+
             <div className={`mt-6 space-y-5 font-serif ${fontScale === "sm" ? "text-[15px] leading-7" : fontScale === "lg" ? "text-[19px] leading-9" : "text-[17px] leading-8"} text-slate-800 selection:bg-amber-200 selection:text-slate-900`}>
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 text-xs text-slate-500">
                 <span>~{Math.max(3, Math.round(activeEssay.wordCount / 210))} min read &bull; {activeEssay.wordCount} words</span>
@@ -1296,12 +1373,12 @@ const mins = Math.floor(readSeconds / 60);
 
           {/* Sticky Right Companion: Plain-English Explainer Box */}
           <div className="lg:col-span-1">
-            <div className="sticky top-6 rounded-2xl border border-indigo-200 bg-indigo-50/60 p-5 shadow-sm">
+            <div className="varc-reader-side sticky top-6 rounded-2xl border p-5 shadow-sm">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-extrabold text-indigo-950">
                   Easy-English Explainer
                 </h3>
-                <span className="rounded-md bg-indigo-100 px-2 py-0.5 text-[11px] font-bold text-indigo-700">
+                <span className="rounded-md bg-[#e8dfcf] px-2 py-0.5 text-[11px] font-bold text-[#6d563a]">
                   Highlight Text
                 </span>
               </div>
@@ -1367,6 +1444,7 @@ const mins = Math.floor(readSeconds / 60);
             </div>
           </div>
         </div>
+        </div>
       </div>
     );
   }
@@ -1399,8 +1477,6 @@ const mins = Math.floor(readSeconds / 60);
     }
     const matchesCategory = categoryFilter === "All" || e.category === categoryFilter;
     if (!matchesCategory) return false;
-    if (lengthFilter === "short") return e.wordCount >= 800 && e.wordCount < 900;
-    if (lengthFilter === "medium") return e.wordCount >= 900 && e.wordCount <= 1000;
     return true;
   });
 
@@ -1419,7 +1495,7 @@ const mins = Math.floor(readSeconds / 60);
               Long-Form Passages &amp; RC Practice
             </h1>
             <p className="mt-1 text-sm text-slate-500">
-              800–1,000 word editorial passages with live comprehension tracking, selection explainer, and timed 4-passage RC sets.
+              Complete, source-linked editorial articles with live comprehension tracking, selection explainer, and timed 4-passage RC sets.
             </p>
           </div>
 
@@ -1495,7 +1571,7 @@ const mins = Math.floor(readSeconds / 60);
           <div className="varc-metric rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
             <div className="text-xs font-medium text-slate-500">Unread Queue</div>
             <div className="mt-1 text-2xl font-bold text-slate-900">{queue.length}</div>
-            <div className="mt-0.5 text-[11px] text-slate-400">800–1,000 words</div>
+            <div className="mt-0.5 text-[11px] text-slate-400">Full article</div>
           </div>
           <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
             <div className="text-xs font-medium text-slate-500">Saved Bookmarks</div>
@@ -1733,29 +1809,7 @@ const mins = Math.floor(readSeconds / 60);
                   ))}
                 </div>
 
-                {/* Word Length Filter Pills */}
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {(
-                    [
-                      { id: "all", label: "All Lengths" },
-                      { id: "short", label: "800–900w" },
-                      { id: "medium", label: "900–1,000w" },
-                                          ] as const
-                  ).map((len) => (
-                    <button
-                      key={len.id}
-                      type="button"
-                      onClick={() => setLengthFilter(len.id)}
-                      className={
-                        lengthFilter === len.id
-                          ? "rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white"
-                          : "rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-                      }
-                    >
-                      {len.label}
-                    </button>
-                  ))}
-                </div>
+                <div className="text-xs text-slate-500">Full article text is retained; no fixed word-count band is imposed.</div>
               </div>
 
               {/* Category Filter Strip */}
@@ -1775,12 +1829,11 @@ const mins = Math.floor(readSeconds / 60);
                   </button>
                 ))}
 
-                {(categoryFilter !== "All" || lengthFilter !== "all") && (
+                {(categoryFilter !== "All") && (
                   <button
                     type="button"
                     onClick={() => {
                       setCategoryFilter("All");
-                      setLengthFilter("all");
                     }}
                     className="ml-auto text-xs font-semibold text-indigo-600 hover:underline"
                   >
@@ -1792,18 +1845,17 @@ const mins = Math.floor(readSeconds / 60);
 
             {loadingVault ? (
               <div className="rounded-2xl border border-slate-200/90 bg-white p-10 text-center text-sm text-slate-500">
-                Loading 800–1,000 word CAT reading passages...
+                Loading complete CAT reading articles...
               </div>
             ) : filteredList.length === 0 ? (
               <div className="rounded-2xl border border-slate-200/90 bg-white p-10 text-center">
                 <p className="text-sm font-medium text-slate-700">
-                  No essays match the active category or length filter.
+                  No essays match the active category filter.
                 </p>
                 <button
                   type="button"
                   onClick={() => {
                     setCategoryFilter("All");
-                    setLengthFilter("all");
                   }}
                   className="mt-3 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white"
                 >
@@ -1822,7 +1874,23 @@ const mins = Math.floor(readSeconds / 60);
                       key={essay.id}
                       className="varc-essay-card flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs transition hover:border-slate-300"
                     >
+                      {essay.imageUrl && /^https:\/\//i.test(essay.imageUrl) && (
+                        <div className="varc-essay-image-wrap">
+                          <img
+                            src={essay.imageUrl}
+                            alt={`Article image from ${essay.source}: ${essay.title}`}
+                            className="varc-essay-image"
+                            loading="lazy"
+                            referrerPolicy="no-referrer"
+                          />
+                        </div>
+                      )}
                       <div>
+                        <div className="varc-publication-line">
+                          <span className="varc-publication-name">{essay.source}</span>
+                          <span className="varc-publication-rule" aria-hidden="true" />
+                          <span className="varc-publication-label">Original publication</span>
+                        </div>
                         <div className="flex items-center justify-between gap-2">
                           <span
                             className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
@@ -1840,7 +1908,6 @@ const mins = Math.floor(readSeconds / 60);
                           {essay.title}
                         </h3>
                         <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400">
-                          <span>{essay.source}</span>
                           {essay.publishedAt && Number.isFinite(Date.parse(essay.publishedAt)) && (
                             <>
                               <span aria-hidden="true">•</span>

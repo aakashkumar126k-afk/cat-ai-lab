@@ -1,0 +1,453 @@
+/* VARC Studio — premium literary journal treatment */
+.varc-studio-shell {
+  color: #25231f !important;
+  background:
+    radial-gradient(ellipse at 8% 0%, rgba(166, 125, 91, .10), transparent 34rem),
+    linear-gradient(180deg, #f5f1e9 0%, #eee9df 100%) !important;
+}
+.varc-studio-container { max-width: 1380px !important; padding-top: 30px !important; }
+.varc-studio-hero {
+  min-height: 245px;
+  padding: 38px 42px !important;
+  border: 1px solid rgba(231, 220, 202, .2) !important;
+  border-radius: 5px !important;
+  background:
+    radial-gradient(ellipse at 85% 20%, rgba(177, 145, 108, .20), transparent 25rem),
+    linear-gradient(115deg, #171e2a 0%, #222a36 58%, #34352f 100%) !important;
+  box-shadow: 0 24px 55px rgba(35, 31, 25, .17) !important;
+}
+.varc-studio-hero::after {
+  content: "THE READING ROOM  /  EST. FOR THE CURIOUS";
+  right: 34px; bottom: 26px;
+  color: rgba(237, 222, 194, .48);
+  font: 700 9px/1.4 var(--font-geist-sans), sans-serif;
+  letter-spacing: .2em;
+}
+.varc-studio-hero > div:first-child > div:first-child {
+  color: #d8bd91 !important;
+  background: rgba(218, 188, 143, .10) !important;
+  border: 1px solid rgba(218, 188, 143, .25);
+  border-radius: 2px !important;
+  letter-spacing: .16em !important;
+}
+.varc-studio-hero h1 {
+  max-width: 780px;
+  color: #fbf7ef !important;
+  font-family: Georgia, "Times New Roman", serif !important;
+  font-size: clamp(34px, 4vw, 49px) !important;
+  font-weight: 500 !important;
+  letter-spacing: -.045em !important;
+  line-height: 1.04 !important;
+}
+.varc-studio-hero p { color: #c4c3bd !important; max-width: 690px; font-size: 14px !important; }
+.varc-studio-hero button { border-radius: 3px !important; min-height: 44px; }
+.varc-studio-hero button:last-child {
+  color: #211f1b !important;
+  background: #d8bd91 !important;
+  box-shadow: 0 8px 20px rgba(0,0,0,.18) !important;
+}
+.varc-studio-hero button:first-child {
+  color: #eee8dd !important;
+  background: rgba(255,255,255,.06) !important;
+  border: 1px solid rgba(231,220,202,.28) !important;
+}
+.varc-metrics { gap: 12px !important; }
+.varc-metrics > div {
+  min-height: 112px;
+  padding: 20px 21px !important;
+  border: 1px solid #ded5c7 !important;
+  border-radius: 4px !important;
+  background: rgba(250,247,240,.88) !important;
+  box-shadow: 0 5px 18px rgba(45,39,30,.035) !important;
+}
+.varc-metrics > div > div:first-child {
+  color: #827867 !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+.varc-metrics > div > div:nth-child(2) {
+  color: #252b32 !important;
+  font-family: Georgia, "Times New Roman", serif !important;
+  font-size: 31px !important;
+  font-weight: 500 !important;
+}
+.varc-metrics > div > div:last-child { color: #918879 !important; }
+.varc-studio-shell .varc-essay-card {
+  min-height: 290px;
+  padding: 25px 26px !important;
+  border: 1px solid #ded5c7 !important;
+  border-radius: 4px !important;
+  background: #faf7f0 !important;
+  box-shadow: 0 7px 22px rgba(45,39,30,.045) !important;
+}
+.varc-studio-shell .varc-essay-card:hover {
+  transform: translateY(-3px);
+  border-color: #b9a17c !important;
+  box-shadow: 0 18px 34px rgba(45,39,30,.10) !important;
+}
+.varc-essay-card h3 {
+  color: #222a31 !important;
+  font-family: Georgia, "Times New Roman", serif !important;
+  font-size: 23px !important;
+  font-weight: 500 !important;
+  line-height: 1.25 !important;
+  letter-spacing: -.025em !important;
+}
+.varc-essay-card > div:first-child > div:nth-child(2) {
+  margin-top: 10px;
+  color: #8c7960 !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  letter-spacing: .11em;
+  text-transform: uppercase;
+}
+.varc-essay-card > div:first-child > div:nth-child(2) a {
+  color: #8b4d38 !important;
+}
+.varc-essay-card > div:first-child > p {
+  color: #625d54 !important;
+  font-family: Georgia, "Times New Roman", serif !important;
+  font-size: 15px !important;
+  line-height: 1.75 !important;
+}
+.varc-essay-card > div:last-child {
+  border-color: #e5ddd1 !important;
+}
+.varc-essay-card > div:last-child button:first-child {
+  border-radius: 3px !important;
+  color: #f8f4ec !important;
+  background: #252d36 !important;
+  padding: 10px 16px !important;
+}
+.varc-essay-card > div:last-child button:last-child {
+  border-radius: 3px !important;
+}
+.varc-studio-shell .rounded-2xl.border,
+.varc-studio-shell details {
+  border-color: #ded5c7 !important;
+  border-radius: 4px !important;
+  background-color: #faf7f0 !important;
+}
+.varc-studio-shell .rounded-2xl.border button,
+.varc-studio-shell details summary { border-radius: 3px !important; }
+.varc-studio-shell article {
+  border: 1px solid #ded5c7 !important;
+  border-radius: 4px !important;
+  background: #faf7f0 !important;
+}
+.varc-studio-shell article h2 {
+  color: #222a31 !important;
+  font-family: Georgia, "Times New Roman", serif !important;
+  font-weight: 500 !important;
+}
+.varc-studio-shell article p {
+  color: #45423c;
+  font-family: Georgia, "Times New Roman", serif;
+  line-height: 1.95 !important;
+}
+.varc-studio-shell .font-serif { font-family: Georgia, "Times New Roman", serif !important; }
+@media (max-width: 760px) {
+  .varc-studio-container { padding: 18px 13px 34px !important; }
+  .varc-studio-hero { min-height: 0; padding: 27px 22px !important; }
+  .varc-studio-hero h1 { font-size: 34px !important; }
+  .varc-studio-hero::after { display: none; }
+  .varc-essay-card h3 { font-size: 21px !important; }
+}
+
+
+/* Publisher photography + unmistakable publication mastheads */
+.varc-essay-image-wrap {
+  position: relative;
+  width: calc(100% + 52px);
+  height: 250px;
+  margin: -25px -26px 21px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: #e9e3d8;
+  border-bottom: 1px solid #ded5c7;
+}
+.varc-essay-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  transition: transform .6s cubic-bezier(.2,.7,.2,1);
+}
+.varc-essay-card:hover .varc-essay-image { transform: scale(1.035); }
+.varc-publication-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
+  margin: 0 0 13px;
+  padding-bottom: 11px;
+  border-bottom: 1px solid #e4dbce;
+}
+.varc-publication-name {
+  color: #202a35 !important;
+  font-family: Georgia, "Times New Roman", serif !important;
+  font-size: 19px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  letter-spacing: -.035em !important;
+  white-space: nowrap;
+}
+.varc-publication-rule { height: 1px; flex: 1; background: #cfc3b1; }
+.varc-publication-label {
+  color: #968975;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.varc-studio-shell article .varc-publication-name { font-size: 24px !important; }
+@media (max-width: 760px) {
+  .varc-essay-image-wrap {
+    width: calc(100% + 44px);
+    height: 205px;
+    margin: -22px -22px 18px;
+  }
+  .varc-publication-name { font-size: 18px !important; }
+  .varc-publication-label { font-size: 7px; }
+}
+
+
+/* VARC reading view — carry the same ink, ivory and warm-paper palette inside */
+.varc-reader-paper {
+  background: #faf7f0 !important;
+  border-color: #ded5c7 !important;
+  color: #292720 !important;
+  box-shadow: 0 10px 30px rgba(45,39,30,.055) !important;
+}
+.varc-reader-paper > p:first-child {
+  color: #8a7d68 !important;
+  letter-spacing: .14em !important;
+}
+.varc-reader-paper h1 {
+  color: #222a36 !important;
+  font-family: Georgia, "Times New Roman", serif !important;
+  font-weight: 600 !important;
+  letter-spacing: -.025em;
+}
+.varc-reader-paper a {
+  color: #7253a6 !important;
+  text-underline-offset: 3px;
+}
+.varc-reader-paper a:hover { color: #51377e !important; }
+.varc-reader-paper .varc-reader-media { display: grid; gap: 16px; }
+.varc-reader-hero, .varc-reader-figure {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid #ded5c7;
+  background: #eee8dc;
+}
+.varc-reader-hero img {
+  display: block;
+  width: 100%;
+  max-height: 460px;
+  object-fit: contain;
+  background: #e9e3d8;
+}
+.varc-reader-hero figcaption, .varc-reader-figure figcaption {
+  padding: 9px 13px;
+  color: #817664;
+  background: #f3eee5;
+  font: 600 11px/1.5 var(--font-geist-sans), sans-serif;
+}
+.varc-reader-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.varc-reader-figure img {
+  display: block;
+  width: 100%;
+  max-height: 300px;
+  object-fit: contain;
+  background: #e9e3d8;
+}
+.varc-reader-side {
+  border-color: #ded5c7 !important;
+  background: #f2ede3 !important;
+  color: #292720 !important;
+  box-shadow: 0 8px 24px rgba(45,39,30,.05) !important;
+}
+.varc-reader-side h3 { color: #222a36 !important; }
+.varc-reader-side > p { color: #746d61 !important; }
+.varc-reader-side [class*="bg-white"] {
+  border-color: #ded5c7 !important;
+  background: #fffdf8 !important;
+}
+@media (max-width: 640px) {
+  .varc-reader-paper { padding: 20px !important; }
+  .varc-reader-gallery { grid-template-columns: 1fr; }
+  .varc-reader-hero img { max-height: 300px; }
+}
+
+
+/* Full-page reading room: the reader is a complete editorial experience, not a white card on a blue canvas. */
+.varc-reader-view {
+  box-sizing: border-box;
+  color: #292720 !important;
+  background:
+    radial-gradient(ellipse at 10% 0%, rgba(166,125,91,.10), transparent 34rem),
+    linear-gradient(180deg, #f5f1e9 0%, #eee9df 100%) !important;
+}
+.varc-reader-container { width: min(100%, 1440px); }
+.varc-reader-view > .varc-reader-container > .mb-5 {
+  position: sticky;
+  top: 12px;
+  z-index: 20;
+  border: 1px solid #ded5c7 !important;
+  border-radius: 5px !important;
+  background: rgba(250,247,240,.96) !important;
+  box-shadow: 0 8px 24px rgba(45,39,30,.08) !important;
+  backdrop-filter: blur(12px);
+}
+.varc-reader-view > .varc-reader-container > .mb-5 button:first-child {
+  border-color: #d5cbbb !important;
+  border-radius: 3px !important;
+  background: #fffdf8 !important;
+  color: #343a43 !important;
+}
+.varc-reader-view > .varc-reader-container > .mb-5 button:last-child {
+  border-radius: 3px !important;
+  background: #222a36 !important;
+  color: #fbf7ef !important;
+}
+.varc-reader-view > .varc-reader-container > .mb-5 button:last-child:hover {
+  background: #343d4a !important;
+}
+.varc-reader-view .varc-reader-paper {
+  min-width: 0;
+  padding: clamp(22px, 3vw, 44px) !important;
+  border-radius: 5px !important;
+}
+.varc-reader-view .varc-reader-paper > p:first-child {
+  font-size: 10px !important;
+  font-weight: 800 !important;
+}
+.varc-reader-view .varc-reader-paper h1 {
+  max-width: 920px;
+  font-size: clamp(30px, 3vw, 43px) !important;
+  line-height: 1.12 !important;
+}
+.varc-reader-view .varc-reader-paper > div:nth-of-type(1) {
+  border-color: #ded5c7 !important;
+}
+.varc-reader-view .varc-reader-paper .varc-reader-media {
+  margin-top: 26px !important;
+  gap: 18px !important;
+}
+.varc-reader-view .varc-reader-hero,
+.varc-reader-view .varc-reader-figure {
+  border-color: #d8cebf !important;
+  border-radius: 3px !important;
+  background: #eee8dc !important;
+}
+.varc-reader-view .varc-reader-hero img {
+  max-height: 560px;
+  object-fit: contain;
+}
+.varc-reader-view .varc-reader-gallery {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.varc-reader-view .varc-reader-figure img {
+  max-height: 360px;
+  object-fit: contain;
+}
+.varc-reader-view .varc-reader-paper .font-serif {
+  color: #302d27 !important;
+  max-width: 78ch;
+  margin-left: auto;
+  margin-right: auto;
+}
+.varc-reader-view .varc-reader-paper .font-serif > p {
+  margin: 0;
+  line-height: 1.95 !important;
+  letter-spacing: .002em;
+}
+.varc-reader-view .varc-reader-paper .font-serif > div:first-child {
+  border-color: #ded5c7 !important;
+  color: #817664 !important;
+}
+.varc-reader-view .varc-reader-paper .font-serif > div:first-child > div {
+  border: 1px solid #ded5c7;
+  border-radius: 3px !important;
+  background: #f1ece2 !important;
+}
+.varc-reader-view .varc-reader-paper .font-serif > div:first-child button {
+  border-radius: 2px !important;
+  color: #4a463e !important;
+}
+.varc-reader-view .varc-reader-paper .font-serif > div:first-child button[class*="bg-white"] {
+  background: #fffdf8 !important;
+}
+.varc-reader-view .varc-reader-side {
+  top: 92px !important;
+  border-radius: 5px !important;
+  padding: 24px !important;
+}
+.varc-reader-view .varc-reader-side h3 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 19px !important;
+  font-weight: 600 !important;
+}
+.varc-reader-view .varc-reader-side [class*="border-indigo"] {
+  border-color: #ded5c7 !important;
+}
+.varc-reader-view .varc-reader-side [class*="text-indigo"] {
+  color: #7253a6 !important;
+}
+.varc-reader-view .varc-reader-side [class*="bg-indigo"] {
+  background: #e8dfcf !important;
+}
+.varc-reader-view .varc-reader-side [class*="border-rose"] {
+  border-color: #e7c9c4 !important;
+}
+.varc-reader-view .varc-reader-side [class*="bg-rose"] {
+  background: #f7e9e5 !important;
+}
+.varc-reader-view .varc-reader-side [class*="text-rose"] {
+  color: #9b5147 !important;
+}
+.varc-reader-view .varc-reader-side [class*="text-emerald"] {
+  color: #55765f !important;
+}
+.varc-reader-view .varc-reader-side [class*="bg-slate-50"] {
+  background: #f3eee5 !important;
+}
+.varc-reader-view .varc-reader-side [class*="border-slate-100"] {
+  border-color: #e5ddd0 !important;
+}
+.varc-reader-view .varc-reader-container > .mb-6 {
+  border-color: #ded5c7 !important;
+  border-radius: 5px !important;
+  background: #faf7f0 !important;
+  color: #292720 !important;
+  box-shadow: 0 8px 24px rgba(45,39,30,.045) !important;
+}
+.varc-reader-view .varc-reader-container > .mb-6 button {
+  border-radius: 3px !important;
+}
+@media (min-width: 1024px) {
+  .varc-reader-view .grid.grid-cols-1.gap-6.lg\:grid-cols-3 {
+    grid-template-columns: minmax(0, 2fr) minmax(300px, .92fr) !important;
+    align-items: start;
+    gap: 24px !important;
+  }
+}
+@media (max-width: 700px) {
+  .varc-reader-view { padding: 14px !important; }
+  .varc-reader-view .varc-reader-paper { padding: 20px !important; }
+  .varc-reader-view .varc-reader-gallery { grid-template-columns: 1fr; }
+  .varc-reader-view .varc-reader-hero img { max-height: 320px; }
+  .varc-reader-view .varc-reader-side { position: static !important; }
+  .varc-reader-view > .varc-reader-container > .mb-5 { position: static; }
+}
