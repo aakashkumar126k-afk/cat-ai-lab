@@ -338,6 +338,112 @@ function inferEssayCategory(title: string, excerpt: string): FeedEssay["category
   scores.sort((left, right) => right.score - left.score);
   return scores[0]?.score > 0 ? scores[0].category : "Sociology & Culture";
 }
+type AiFeedAssessment = { suitable: boolean; category: string; reason: string };
+
+const AI_FEED_CATEGORIES = [
+  "Philosophy & Ethics",
+  "Economics & Policy",
+  "Science & Tech",
+  "Sociology & Culture",
+  "Literature & History",
+];
+
+function parseAiFeedAssessment(raw: string): AiFeedAssessment | null {
+  const start = raw.indexOf("{");
+  const end = raw.lastIndexOf("}");
+  if (start < 0 || end <= start) return null;
+  try {
+    const parsed = JSON.parse(raw.slice(start, end + 1));
+    if (typeof parsed?.suitable !== "boolean") return null;
+    const category = String(parsed.category || "").trim();
+    return {
+      suitable: parsed.suitable,
+      category: AI_FEED_CATEGORIES.includes(category) ? category : "",
+      reason: String(parsed.reason || "").trim().slice(0, 240),
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function assessFeedEssayWithAI(
+  title: string,
+  source: string,
+  completeArticle: string
+): Promise<AiFeedAssessment | null> {
+  const prompt = [
+    "Assess whether this COMPLETE article is suitable for difficult CAT Reading Comprehension practice.",
+    "Do not rewrite, summarize, shorten, or alter the article. Judge its actual argument, reasoning, conceptual depth, evidence, counterarguments and conclusion.",
+    "Reject short study-news reports, listicles, how-to guides, promotional copy, simple announcements and pieces without a sustained argument.",
+    "A suitable article may come from any academic/editorial subject; do not prefer one category.",
+    "Choose exactly one category from: " + AI_FEED_CATEGORIES.join(", ") + ".",
+    'Return only JSON: {"suitable":true,"category":"one exact category","reason":"one concise reason"}',
+    "Title: " + title,
+    "Publication: " + source,
+    "COMPLETE ARTICLE:",
+    completeArticle,
+  ].join("\n");
+
+  const geminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY || "";
+  if (geminiKey) {
+    try {
+      const response = await fetch(
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + encodeURIComponent(geminiKey),
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.1, responseMimeType: "application/json", maxOutputTokens: 512 },
+          }),
+          signal: AbortSignal.timeout(7000),
+        }
+      );
+      const data = await response.json().catch(() => ({}));
+      const raw = String(data?.candidates?.[0]?.content?.parts?.[0]?.text || "");
+      if (response.ok && raw) {
+        const assessment = parseAiFeedAssessment(raw);
+        if (assessment) return assessment;
+      }
+    } catch (error) {
+      console.warn("VARC feed Gemini assessment unavailable:", String(error));
+    }
+  }
+
+  const groqKey = process.env.GROQ_API_KEY || "";
+  if (groqKey) {
+    for (const model of ["openai/gpt-oss-20b", "openai/gpt-oss-120b"]) {
+      try {
+        const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + groqKey, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model,
+            messages: [
+              { role: "system", content: "Assess only the complete supplied article. Return strict JSON. Never rewrite or invent article content." },
+              { role: "user", content: prompt },
+            ],
+            response_format: { type: "json_object" },
+            temperature: 0.1,
+            max_tokens: 512,
+          }),
+          signal: AbortSignal.timeout(7000),
+        });
+        const data = await response.json().catch(() => ({}));
+        const raw = String(data?.choices?.[0]?.message?.content || "");
+        if (response.ok && raw) {
+          const assessment = parseAiFeedAssessment(raw);
+          if (assessment) return assessment;
+        }
+        if (response.status === 429) break;
+      } catch (error) {
+        console.warn("VARC feed Groq assessment unavailable:", String(error));
+      }
+    }
+  }
+  return null;
+}
+
 function parseFeedItems(xml: string, sourceName: string): FeedEssay[] {
   const items: FeedEssay[] = [];
   const blocks = xml.match(/<(item|entry)\b[\s\S]*?<\/\1>/gi) || [];
@@ -735,6 +841,16 @@ export async function POST(req: Request) {
         };
       }));
 
+      const reviewable = checked.filter((result) => Boolean(result.passage)).slice(
+        0,
+        Math.min(8, count - enriched.length + 2)
+      );
+      const aiReviews = await Promise.all(reviewable.map(async (result) => ({
+        id: result.item.id,
+        assessment: await assessFeedEssayWithAI(result.item.title, result.item.source, result.passage || ""),
+      })));
+      const aiReviewById = new Map(aiReviews.map((review) => [review.id, review.assessment]));
+
       for (const result of checked) {
         const srcKey = result.item.source.trim().toLowerCase();
         if (!result.passage) {
@@ -745,10 +861,21 @@ export async function POST(req: Request) {
           diagnostics.push({ source: result.item.source, title: result.item.title, status: "rejected", detail: "Another essay from this publication is already in this batch" });
           continue;
         }
+        const aiReview = aiReviewById.get(result.item.id);
+        if (aiReview && !aiReview.suitable) {
+          diagnostics.push({
+            source: result.item.source,
+            title: result.item.title,
+            status: "rejected",
+            detail: "AI suitability review: " + (aiReview.reason || "Not sufficiently suitable for CAT RC"),
+          });
+          continue;
+        }
         const actualWords = result.passage.trim().split(/\s+/).filter(Boolean).length;
         usedSources.add(srcKey);
         enriched.push({
           ...result.item,
+          category: aiReview?.category || result.item.category,
           excerpt: result.passage,
           content: result.passage,
           wordCount: actualWords,
