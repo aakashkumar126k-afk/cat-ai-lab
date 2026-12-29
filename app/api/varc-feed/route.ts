@@ -861,6 +861,17 @@ export async function POST(req: Request) {
           diagnostics.push({ source: result.item.source, title: result.item.title, status: "rejected", detail: "Another essay from this publication is already in this batch" });
           continue;
         }
+        // Never accept a passage that was outside this batch's AI review set.
+        // A null assessment still counts as reviewed and falls back to deterministic checks.
+        if (!aiReviewById.has(result.item.id)) {
+          diagnostics.push({
+            source: result.item.source,
+            title: result.item.title,
+            status: "deferred",
+            detail: "Deferred until a later candidate batch receives AI suitability review",
+          });
+          continue;
+        }
         const aiReview = aiReviewById.get(result.item.id);
         if (aiReview && !aiReview.suitable) {
           diagnostics.push({
