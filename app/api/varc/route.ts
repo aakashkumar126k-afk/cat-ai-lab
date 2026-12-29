@@ -287,12 +287,16 @@ async function fetchRssHighlights(excludedUrls: Set<string>): Promise<VarcEssay[
           Boolean(title && /^https?:\/\//i.test(url)) &&
           !/(newsletter|podcast|video|quiz|crossword|live updates|roundup|digest)/i.test(title) &&
           !excludedUrls.has(url.toLowerCase())
-        ).slice(0, 2);
+        ).slice(0, 6);
 
-        const checked = await Promise.all(candidates.map(async ({ title, url }) => {
+        // Try several unseen RSS entries in order, stopping at the first
+        // complete article. This avoids an empty source result when its first
+        // two entries are blocked or incomplete, without launching dozens of
+        // simultaneous publisher requests.
+        for (const { title, url } of candidates) {
           const fullArticle = await fetchCompleteVaultArticle(url);
           const wordCount = fullArticle.split(/\s+/).filter(Boolean).length;
-          if (!fullArticle || wordCount < MIN_WORDS) return null;
+          if (!fullArticle || wordCount < MIN_WORDS) continue;
           const analysis: VarcAnalysis = {
             shortSummary: `Full article from ${src.name} examining ${title.toLowerCase()} through a CAT RC lens.`,
             mainContext: src.category,
@@ -312,8 +316,8 @@ async function fetchRssHighlights(excludedUrls: Set<string>): Promise<VarcEssay[
             addedAt: now,
             analysis,
           } satisfies VarcEssay;
-        }));
-        return checked.find((item) => item !== null) ?? null;
+        }
+        return null;
       } catch {
         return null;
       }
@@ -325,7 +329,7 @@ async function fetchRssHighlights(excludedUrls: Set<string>): Promise<VarcEssay[
 async function buildNextQueue(vault: VarcVaultState, _forceRefresh: boolean, now: number): Promise<VarcVaultState> {
   const nextBatchIndex = (vault.batchIndex + 1) % 1000;
   const excludedUrls = new Set(
-    [...vault.queue, ...vault.readHistory]
+    [...vault.queue, ...vault.readHistory, ...vault.bookmarks.filter((essay) => vault.consumedIds.includes(essay.id))]
       .map((essay) => String(essay.url || "").trim().toLowerCase())
       .filter(Boolean)
   );
