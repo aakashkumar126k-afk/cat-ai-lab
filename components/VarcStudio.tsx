@@ -815,11 +815,16 @@ export default function VarcStudio() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "consume_for_test", essayIds: consumedIds }),
       });
-      if (consumeRes.ok) {
-        const updated = await consumeRes.json();
-        setQueue(updated.queue || []);
-        setBookmarks(updated.bookmarks || []);
+      const consumeData = await consumeRes.json().catch(() => ({}));
+      if (!consumeRes.ok) {
+        alert(
+          consumeData.error ||
+          "The Vault could not save the passages as consumed. Your RC test has not been started; please retry."
+        );
+        return;
       }
+      setQueue(consumeData.queue || []);
+      setBookmarks(consumeData.bookmarks || []);
 
       setRcTestPassages(passages);
       setActivePassageIdx(0);
