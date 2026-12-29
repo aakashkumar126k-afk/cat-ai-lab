@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 
 export const maxDuration = 60;
@@ -286,6 +287,20 @@ function inferVaultCategory(title: string, articleText: string): VarcCategory {
   return scores[0]?.score > 0 ? scores[0].category : "Sociology & Culture";
 }
 
+function getVaultArticleId(url: string): string {
+  return `rss_${createHash("sha256").update(url.trim().toLowerCase()).digest("hex").slice(0, 24)}`;
+}
+
+function wasVaultArticleConsumed(url: string, consumedIds: string[]): boolean {
+  // Retain compatibility with IDs created by earlier Vault versions, including
+  // the old timestamp-suffixed form, while using collision-resistant IDs now.
+  const legacyId = `rss_${Buffer.from(url).toString("base64").slice(0, 20)}`;
+  const stableId = getVaultArticleId(url);
+  return consumedIds.some((id) =>
+    id === stableId || id === legacyId || id.startsWith(legacyId + "_")
+  );
+}
+
 async function fetchRssHighlights(excludedUrls: Set<string>, consumedIds: string[]): Promise<VarcEssay[]> {
   const now = Date.now();
   const perSource = await Promise.all(
@@ -317,9 +332,7 @@ async function fetchRssHighlights(excludedUrls: Set<string>, consumedIds: string
           if (!title || !/^https?:\/\//i.test(url) ||
             /(newsletter|podcast|video|quiz|crossword|live updates|roundup|digest)/i.test(title) ||
             excludedUrls.has(url.toLowerCase())) return false;
-          // Older consumed IDs had a timestamp suffix; match those as well.
-          const stableId = `rss_${Buffer.from(url).toString("base64").slice(0, 20)}`;
-          return !consumedIds.some((id) => id === stableId || id.startsWith(stableId + "_"));
+          return !wasVaultArticleConsumed(url, consumedIds);
         }).slice(0, 6);
 
         // Try several unseen RSS entries in order, stopping at the first
@@ -340,7 +353,7 @@ async function fetchRssHighlights(excludedUrls: Set<string>, consumedIds: string
             tone: "Editorial & analytical."
           };
           return {
-            id: `rss_${Buffer.from(url).toString("base64").slice(0, 20)}`,
+            id: getVaultArticleId(url),
             title,
             source: src.name,
             category,
