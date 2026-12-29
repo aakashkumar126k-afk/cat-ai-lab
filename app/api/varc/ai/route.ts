@@ -179,9 +179,23 @@ Return ONLY valid JSON with these exact keys:
     }
 
     if (mode === "generate_rc_test") {
-      const essays = Array.isArray(body.essays) ? body.essays.slice(0, 4) : [];
-      if (essays.length === 0) {
-        return NextResponse.json({ error: "No unread essays provided" }, { status: 400 });
+      const essays = Array.isArray(body.essays) ? body.essays : [];
+      if (essays.length !== 4) {
+        return NextResponse.json({ error: "Exactly 4 unread essays are required for a 16-question RC test." }, { status: 400 });
+      }
+      const essayIds = essays.map((essay: any) => String(essay?.id || "").trim());
+      if (
+        essayIds.some((id: string) => !id) ||
+        new Set(essayIds).size !== 4 ||
+        essays.some((essay: any) => {
+          const passageText = typeof essay?.excerpt === "string" ? essay.excerpt.trim() : "";
+          const words = passageText.split(/\\s+/).filter(Boolean).length;
+          return !String(essay?.title || "").trim() ||
+            !String(essay?.category || "").trim() ||
+            words < 250;
+        })
+      ) {
+        return NextResponse.json({ error: "The RC test requires 4 distinct essays with complete passage text (at least 250 words each)." }, { status: 400 });
       }
 
       const passagesInput = essays
