@@ -283,11 +283,14 @@ async function fetchRssHighlights(excludedUrls: Set<string>): Promise<VarcEssay[
           const linkText = block.match(/<link[^>]*>([\s\S]*?)<\/link>/i)?.[1];
           const url = stripHtml(linkTag || linkText || "").trim();
           return { title, url };
-        }).filter(({ title, url }) =>
-          Boolean(title && /^https?:\/\//i.test(url)) &&
-          !/(newsletter|podcast|video|quiz|crossword|live updates|roundup|digest)/i.test(title) &&
-          !excludedUrls.has(url.toLowerCase())
-        ).slice(0, 6);
+        }).filter(({ title, url }) => {
+          if (!title || !/^https?:\/\//i.test(url) ||
+            /(newsletter|podcast|video|quiz|crossword|live updates|roundup|digest)/i.test(title) ||
+            excludedUrls.has(url.toLowerCase())) return false;
+          // Older consumed IDs had a timestamp suffix; match those as well.
+          const stableId = `rss_${Buffer.from(url).toString("base64").slice(0, 20)}`;
+          return !vault.consumedIds.some((id) => id === stableId || id.startsWith(stableId + "_"));
+        }).slice(0, 6);
 
         // Try several unseen RSS entries in order, stopping at the first
         // complete article. This avoids an empty source result when its first
@@ -306,7 +309,7 @@ async function fetchRssHighlights(excludedUrls: Set<string>): Promise<VarcEssay[
             tone: "Editorial & analytical."
           };
           return {
-            id: `rss_${Buffer.from(url).toString("base64").slice(0, 20)}_${now.toString(36)}`,
+            id: `rss_${Buffer.from(url).toString("base64").slice(0, 20)}`,
             title,
             source: src.name,
             category: src.category,
@@ -329,7 +332,7 @@ async function fetchRssHighlights(excludedUrls: Set<string>): Promise<VarcEssay[
 async function buildNextQueue(vault: VarcVaultState, _forceRefresh: boolean, now: number): Promise<VarcVaultState> {
   const nextBatchIndex = (vault.batchIndex + 1) % 1000;
   const excludedUrls = new Set(
-    [...vault.queue, ...vault.readHistory, ...vault.bookmarks.filter((essay) => vault.consumedIds.includes(essay.id))]
+    [...vault.queue, ...vault.readHistory]
       .map((essay) => String(essay.url || "").trim().toLowerCase())
       .filter(Boolean)
   );
