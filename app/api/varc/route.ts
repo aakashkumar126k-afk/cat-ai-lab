@@ -313,7 +313,7 @@ async function fetchRssHighlights(excludedUrls: Set<string>): Promise<VarcEssay[
             analysis,
           } satisfies VarcEssay;
         }));
-        return checked.find((item): item is VarcEssay => Boolean(item)) || null;
+        return checked.find((item) => item !== null) ?? null;
       } catch {
         return null;
       }
