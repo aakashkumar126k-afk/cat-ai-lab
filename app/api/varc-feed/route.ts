@@ -606,21 +606,23 @@ async function redisCommand(command: unknown[]): Promise<unknown> {
   return payload?.result ?? null;
 }
 
-async function getPersistentlyServedIds(ids: string[]): Promise<Set<string>> {
+async function getPersistentlyServedIds(ids: string[]): Promise<Set<string> | null> {
   const unique = Array.from(new Set(ids.filter(Boolean)));
   if (!unique.length || !getVarcRedisConfig()) return new Set();
   try {
     const result = await redisCommand(["SMISMEMBER", REDIS_VARC_ARTICLE_SET, ...unique]);
-    if (!Array.isArray(result)) return new Set();
+    if (!Array.isArray(result) || result.length !== unique.length) {
+      throw new Error("VARC duplicate ledger returned an invalid membership response");
+    }
     return new Set(unique.filter((_, index) => Boolean(result[index])));
   } catch (error) {
     console.error("VARC persistent duplicate lookup failed:", String(error));
-    return new Set();
+    return null;
   }
 }
 
-async function persistServedArticles(items: FeedEssay[]): Promise<void> {
-  if (!items.length || !getVarcRedisConfig()) return;
+async function persistServedArticles(items: FeedEssay[]): Promise<boolean> {
+  if (!items.length || !getVarcRedisConfig()) return true;
   const records = items.map((item) => ({
     id: essayFingerprint(item),
     title: item.title,
@@ -634,8 +636,10 @@ async function persistServedArticles(items: FeedEssay[]): Promise<void> {
     await redisCommand(["SADD", REDIS_VARC_ARTICLE_SET, ...records.map((record) => record.id)]);
     const hashArgs = records.flatMap((record) => [record.id, JSON.stringify(record)]);
     await redisCommand(["HSET", REDIS_VARC_ARTICLE_HASH, ...hashArgs]);
+    return true;
   } catch (error) {
     console.error("VARC persistent article save failed:", String(error));
+    return false;
   }
 }
 
@@ -773,6 +777,12 @@ export async function POST(req: Request) {
 
     const flatItems = feedResults.flatMap((result) => result.items);
     const persistentIds = await getPersistentlyServedIds(flatItems.map((item) => essayFingerprint(item)));
+    if (persistentIds === null) {
+      return NextResponse.json(
+        { error: "VARC duplicate protection is temporarily unavailable. No feed batch was served; please retry." },
+        { status: 503, headers: { "Cache-Control": "no-store, max-age=0" } }
+      );
+    }
     for (const id of persistentIds) seenIds.add(id);
     const bySource = new Map<string, FeedEssay[]>();
     for (const it of flatItems) {
@@ -895,7 +905,13 @@ export async function POST(req: Request) {
         if (enriched.length >= count) break;
       }
     }
-    await persistServedArticles(enriched);
+    const ledgerSaved = await persistServedArticles(enriched);
+    if (!ledgerSaved) {
+      return NextResponse.json(
+        { error: "VARC duplicate protection could not save this batch. No feed batch was returned; please retry." },
+        { status: 503, headers: { "Cache-Control": "no-store, max-age=0" } }
+      );
+    }
     const sourceStats = activeSources.map((source) => {
       const sourceCandidates = flatItems.filter((item) => item.source === source.name);
       const sourceChecks = diagnostics.filter((item) => item.source === source.name);
