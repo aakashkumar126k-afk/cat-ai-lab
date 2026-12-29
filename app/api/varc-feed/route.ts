@@ -123,30 +123,6 @@ function cleanEssayWords(input: string): string {
     .trim();
 }
 
-function clipToWordRange(text: string, minWords = 800, maxWords = 1000): string | null {
-  const cleanedAll = stripLeadingBoilerplate(cleanEssayWords(text));
-  const paras = cleanedAll
-    .split(/\n\n+/)
-    .map((p) => p.trim())
-    .filter((p) => p.length >= 40 && !PROMO_PARA_RE.test(p));
-
-  const joined = paras.join("\n\n");
-  const words = joined.split(/\s+/).filter(Boolean);
-  if (words.length < minWords) return null;
-
-  const targetSlice = words.slice(0, maxWords).join(" ");
-  const matches = Array.from(targetSlice.matchAll(/[.!?]["”']?(?=\s|$)/g));
-  const lastSentence = matches.length > 0 ? matches[matches.length - 1] : null;
-
-  let finalText = targetSlice;
-  if (lastSentence && typeof lastSentence.index === "number" && lastSentence.index > 350) {
-    finalText = targetSlice.slice(0, lastSentence.index + lastSentence[0].length).trim();
-  }
-
-  const finalWords = finalText.split(/\s+/).filter(Boolean).length;
-  return finalWords >= minWords && finalWords <= maxWords ? finalText : null;
-}
-
 async function fetchFullArticleText(url: string): Promise<string> {
   if (!url || !/^https?:\/\//i.test(url)) return "";
   const controller = new AbortController();
@@ -720,7 +696,13 @@ export async function POST(req: Request) {
       const batch = candidates.slice(offset, offset + 24);
       const checked = await Promise.all(batch.map(async (item) => {
         const fullText = await fetchFullArticleText(item.url);
-        const rawText = fullText.length > item.excerpt.length ? fullText : item.excerpt;
+        // RSS descriptions are discovery metadata, never a substitute for the
+        // article itself. Reject failed/blocked extraction instead of presenting
+        // a teaser as a complete CAT reading passage.
+        if (!fullText.trim()) {
+          return { item, passage: null as string | null, reason: "Full article text could not be extracted; RSS excerpt is not accepted as passage text" };
+        }
+        const rawText = fullText;
         if (isStudyNewsBrief(item.title, rawText)) {
           return { item, passage: null as string | null, reason: "Study-news report format is not suitable for CAT RC argument practice" };
         }
