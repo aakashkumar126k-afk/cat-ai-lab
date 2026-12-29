@@ -25,7 +25,7 @@ async function generateOpenAiCompatible(
           messages: [{ role: "user", content: prompt }],
           response_format: { type: "json_object" },
           temperature: 0.2,
-          max_tokens: 1200,
+          max_tokens: 8192,
         }),
         signal: AbortSignal.timeout(25000),
       });
@@ -56,6 +56,7 @@ async function generateJsonWithFallback(prompt: string): Promise<string> {
           config: {
             responseMimeType: "application/json",
             temperature: 0.2,
+            maxOutputTokens: 8192,
           },
         });
         if (res.text?.trim()) return res.text;
@@ -242,7 +243,11 @@ Return ONLY valid JSON with this exact structure:
           throw new Error(`Invalid question set for passage ${index + 1}`);
         }
         const keys = ["A", "B", "C", "D"];
-        const answerPositions = [...keys].sort(() => Math.random() - 0.5);
+        const answerPositions = [...keys];
+        for (let i = answerPositions.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [answerPositions[i], answerPositions[j]] = [answerPositions[j], answerPositions[i]];
+        }
         const questions = passage.questions.map((question: any, questionIndex: number) => {
           const original = question?.options || {};
           if (!keys.every((key) => typeof original[key] === "string" && original[key].trim()) || !keys.includes(question.correctAnswer)) {
