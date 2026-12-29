@@ -134,17 +134,29 @@ async function readVarcVault(): Promise<VarcVaultState | null> {
   }
 }
 
-async function writeVarcVault(vault: VarcVaultState): Promise<void> {
+async function writeVarcVault(vault: VarcVaultState): Promise<boolean> {
   const redis = getRedisConfig();
-  if (!redis) return;
+  if (!redis) return false;
   try {
-    await fetch(redis.url, {
+    const response = await fetch(redis.url, {
       method: "POST",
       headers: { Authorization: `Bearer ${redis.token}`, "Content-Type": "application/json" },
       body: JSON.stringify(["SET", REDIS_VARC_KEY, JSON.stringify(vault)]),
+      cache: "no-store",
     });
+    if (!response.ok) {
+      console.error("VARC Redis save failed with HTTP status:", response.status);
+      return false;
+    }
+    const payload = await response.json();
+    if (payload?.error || payload?.result !== "OK") {
+      console.error("VARC Redis save returned an unexpected result:", payload?.error || payload?.result);
+      return false;
+    }
+    return true;
   } catch (err) {
     console.error("VARC Redis save error:", err);
+    return false;
   }
 }
 
@@ -391,7 +403,8 @@ export async function GET(request: Request) {
 
   if (needsRefresh) {
     vault = await buildNextQueue(vault, forceRefresh, now);
-    await writeVarcVault(vault);
+    const saved = await writeVarcVault(vault);
+    if (!saved) return NextResponse.json({ error: "VARC Vault could not save the refreshed queue." }, { status: 503 });
   }
 
   const msRemaining = Math.max(0, FORTY_EIGHT_HOURS_MS - (now - (vault.lastRefreshedAt || now)));
@@ -424,7 +437,8 @@ export async function POST(request: Request) {
 
     if (action === "refresh") {
       vault = await buildNextQueue(vault, true, now);
-      await writeVarcVault(vault);
+      const saved = await writeVarcVault(vault);
+      if (!saved) return NextResponse.json({ error: "VARC Vault refresh could not be saved." }, { status: 503 });
       return NextResponse.json(
         {
           queue: vault.queue,
@@ -445,7 +459,8 @@ export async function POST(request: Request) {
       vault.bookmarks = exists
         ? vault.bookmarks.filter((b) => b.id !== essay.id)
         : [essay, ...vault.bookmarks];
-      await writeVarcVault(vault);
+      const saved = await writeVarcVault(vault);
+      if (!saved) return NextResponse.json({ error: "Bookmark change could not be saved. Please retry." }, { status: 503 });
       return NextResponse.json({ bookmarks: vault.bookmarks, queue: vault.queue });
     }
 
@@ -457,7 +472,8 @@ export async function POST(request: Request) {
       vault.bookmarks = vault.bookmarks.filter((b) => b.id !== record.id);
       const existingHistory = Array.isArray(vault.readHistory) ? vault.readHistory : [];
       vault.readHistory = [record, ...existingHistory.filter((r) => r.id !== record.id)];
-      await writeVarcVault(vault);
+      const saved = await writeVarcVault(vault);
+      if (!saved) return NextResponse.json({ error: "Reading history could not be saved. Please retry." }, { status: 503 });
       return NextResponse.json(
         {
           queue: vault.queue,
@@ -477,7 +493,8 @@ export async function POST(request: Request) {
       const idSet = new Set(essayIds);
       vault.queue = vault.queue.filter((q) => !idSet.has(q.id));
       vault.bookmarks = vault.bookmarks.filter((b) => !idSet.has(b.id));
-      await writeVarcVault(vault);
+      const saved = await writeVarcVault(vault);
+      if (!saved) return NextResponse.json({ error: "RC test passages could not be retired from the Vault. Please retry." }, { status: 503 });
       return NextResponse.json({
         queue: vault.queue,
         bookmarks: vault.bookmarks,
