@@ -535,9 +535,9 @@ function condenseToCatPassage(rawText: string, _minWords = 1, _maxWords = Number
   // Reflow publishers' single-block articleBody text into readable paragraphs
   // without changing, shortening, or reordering any sentence.
   if (paragraphs.length === 1) {
-    const normalizedParagraph = paragraphs[0].replace(/\\s+/g, " ").trim();
+    const normalizedParagraph = paragraphs[0].replace(/\s+/g, " ").trim();
     const sentences = splitSentences(paragraphs[0]);
-    const reconstructed = sentences.join(" ").replace(/\\s+/g, " ").trim();
+    const reconstructed = sentences.join(" ").replace(/\s+/g, " ").trim();
     // Reflow only when every character-level word sequence is retained.
     // If the sentence parser cannot account for a fragment, keep the original block.
     if (sentences.length >= 8 && reconstructed === normalizedParagraph) {
