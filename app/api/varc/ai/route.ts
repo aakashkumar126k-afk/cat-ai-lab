@@ -234,6 +234,14 @@ Return ONLY valid JSON with this exact structure:
       if (generated.length !== essays.length) {
         return NextResponse.json({ error: `Expected ${essays.length} passages; AI returned ${generated.length}. Please retry.` }, { status: 502 });
       }
+      const expectedEssayIds = new Set(essays.map((essay: any) => String(essay.id)));
+      const generatedEssayIds = generated.map((passage: any) => String(passage?.essayId || ""));
+      if (
+        new Set(generatedEssayIds).size !== expectedEssayIds.size ||
+        generatedEssayIds.some((id: string) => !expectedEssayIds.has(id))
+      ) {
+        return NextResponse.json({ error: "AI returned missing or duplicate passage IDs. Please retry." }, { status: 502 });
+      }
 
       // Validate the generated structure and randomize answer positions so a
       // model's tendency to over-select option A cannot bias the test key.
@@ -250,11 +258,20 @@ Return ONLY valid JSON with this exact structure:
         }
         const questions = passage.questions.map((question: any, questionIndex: number) => {
           const original = question?.options || {};
-          if (!keys.every((key) => typeof original[key] === "string" && original[key].trim()) || !keys.includes(question.correctAnswer)) {
-            throw new Error("AI returned an invalid four-option question");
+          const originalCorrectAnswer = String(question?.correctAnswer || "").trim().toUpperCase();
+          const optionValues = keys.map((key) => String(original[key] || "").trim());
+          const uniqueOptions = new Set(optionValues.map((value) => value.toLocaleLowerCase()));
+          if (
+            typeof question?.question !== "string" || !question.question.trim() ||
+            typeof question?.explanation !== "string" || !question.explanation.trim() ||
+            !keys.every((key) => typeof original[key] === "string" && original[key].trim()) ||
+            uniqueOptions.size !== 4 ||
+            !keys.includes(originalCorrectAnswer)
+          ) {
+            throw new Error(`AI returned an invalid or ambiguous four-option question in passage ${index + 1}`);
           }
-          const correctValue = original[question.correctAnswer];
-          const distractors = keys.filter((key) => key !== question.correctAnswer).map((key) => original[key]);
+          const correctValue = original[originalCorrectAnswer];
+          const distractors = keys.filter((key) => key !== originalCorrectAnswer).map((key) => original[key]);
           for (let i = distractors.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
             [distractors[i], distractors[j]] = [distractors[j], distractors[i]];
