@@ -256,6 +256,24 @@ async function fetchCompleteVaultArticle(url: string): Promise<string> {
   }
 }
 
+function inferVaultCategory(title: string, articleText: string): VarcCategory {
+  const text = `${title} ${articleText.slice(0, 12000)}`.toLowerCase();
+  const rules: Array<[VarcCategory, RegExp]> = [
+    ["Philosophy & Ethics", /\b(philosoph|ethic|morality|moral|consciousness|free will|epistemolog|metaphysic|justice|virtue|existential|meaning of life)\b/g],
+    ["Economics & Policy", /\b(econom|inflation|trade|market|capitalism|inequalit|public policy|government|democra|geopolit|labou?r|welfare|taxation|fiscal|monetary|institutions)\b/g],
+    ["Science & Tech", /\b(scien|physics|quantum|biology|genetic|evolution|climate|technology|artificial intelligence|algorithm|neurosci|space|medicine|mathemat|energy|ecolog|astronom|comput|robot)\b/g],
+    ["Sociology & Culture", /\b(societ|culture|cultural|identity|gender|family|education|psycholog|behavio[u]?r|social media|community|religion|anthropolog|migration|class|race|customs)\b/g],
+    ["Literature & History", /\b(history|historical|literature|novel|poet|writer|author|essayist|artwork|museum|civilisation|civilization|medieval|ancient|colonial|archive|music|composer|painting|fiction|poetry|theatre|theater)\b/g],
+  ];
+  const scores = rules.map(([category, pattern]) => ({
+    category,
+    score: (title.toLowerCase().match(new RegExp(pattern.source, "gi")) || []).length * 5 +
+      Math.min((text.match(new RegExp(pattern.source, "gi")) || []).length, 12),
+  }));
+  scores.sort((a, b) => b.score - a.score);
+  return scores[0]?.score > 0 ? scores[0].category : "Sociology & Culture";
+}
+
 async function fetchRssHighlights(excludedUrls: Set<string>, consumedIds: string[]): Promise<VarcEssay[]> {
   const now = Date.now();
   const perSource = await Promise.all(
@@ -300,9 +318,10 @@ async function fetchRssHighlights(excludedUrls: Set<string>, consumedIds: string
           const fullArticle = await fetchCompleteVaultArticle(url);
           const wordCount = fullArticle.split(/\s+/).filter(Boolean).length;
           if (!fullArticle || wordCount < MIN_WORDS) continue;
+          const category = inferVaultCategory(title, fullArticle);
           const analysis: VarcAnalysis = {
             shortSummary: `Full article from ${src.name} examining ${title.toLowerCase()} through a CAT RC lens.`,
-            mainContext: src.category,
+            mainContext: category,
             authorPov: "Editorial long-form reporting; assess the author's argument from the complete extracted text.",
             centralIdea: title,
             criticism: "Evaluate the author's evidence, assumptions and counterarguments against the complete article.",
@@ -312,7 +331,7 @@ async function fetchRssHighlights(excludedUrls: Set<string>, consumedIds: string
             id: `rss_${Buffer.from(url).toString("base64").slice(0, 20)}`,
             title,
             source: src.name,
-            category: src.category,
+            category,
             url,
             excerpt: fullArticle,
             wordCount,
