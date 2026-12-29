@@ -260,22 +260,22 @@ async function fetchRssHighlights(excludedUrls: Set<string>): Promise<VarcEssay[
           clearTimeout(timer);
         }
 
-        const blocks = xml.match(/<(?:item|entry)\\b[\\s\\S]*?<\\/(?:item|entry)>/gi) || [];
+        const blocks = xml.match(/<(?:item|entry)\b[\s\S]*?<\/(?:item|entry)>/gi) || [];
         const candidates = blocks.slice(0, 2).map((block) => {
-          const title = stripHtml(block.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)?.[1] || "");
-          const linkTag = block.match(/<link[^>]*href=["']([^"']+)["'][^>]*\\/?\\s*>/i)?.[1];
-          const linkText = block.match(/<link[^>]*>([\\s\\S]*?)<\\/link>/i)?.[1];
+          const title = stripHtml(block.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || "");
+          const linkTag = block.match(/<link[^>]*href=["']([^"']+)["'][^>]*\/?\s*>/i)?.[1];
+          const linkText = block.match(/<link[^>]*>([\s\S]*?)<\/link>/i)?.[1];
           const url = stripHtml(linkTag || linkText || "").trim();
           return { title, url };
         }).filter(({ title, url }) =>
-          Boolean(title && /^https?:\\/\\//i.test(url)) &&
+          Boolean(title && /^https?:\/\//i.test(url)) &&
           !/(newsletter|podcast|video|quiz|crossword|live updates|roundup|digest)/i.test(title) &&
           !excludedUrls.has(url.toLowerCase())
         );
 
         const checked = await Promise.all(candidates.map(async ({ title, url }) => {
           const fullArticle = await fetchCompleteVaultArticle(url);
-          const wordCount = fullArticle.split(/\\s+/).filter(Boolean).length;
+          const wordCount = fullArticle.split(/\s+/).filter(Boolean).length;
           if (!fullArticle || wordCount < MIN_WORDS) return null;
           const analysis: VarcAnalysis = {
             shortSummary: `Full article from ${src.name} examining ${title.toLowerCase()} through a CAT RC lens.`,
