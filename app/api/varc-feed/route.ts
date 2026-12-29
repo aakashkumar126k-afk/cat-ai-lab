@@ -586,8 +586,9 @@ async function fetchSitemapText(url: string, timeoutMs = 7000): Promise<string> 
   }
 }
 
-const REDIS_VARC_ARTICLE_SET = "cat_ai_lab:varc_served_article_ids_v1";
-const REDIS_VARC_ARTICLE_HASH = "cat_ai_lab:varc_served_articles_v1";
+const VARC_REDIS_PREFIX = (process.env.VARC_REDIS_PREFIX || "cat_ai_lab").replace(/[^a-zA-Z0-9:_-]/g, "_");
+const REDIS_VARC_ARTICLE_SET = `${VARC_REDIS_PREFIX}:varc_served_article_ids_v1`;
+const REDIS_VARC_ARTICLE_HASH = `${VARC_REDIS_PREFIX}:varc_served_articles_v1`;
 
 function getVarcRedisConfig(): { url: string; token: string } | null {
   const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || "";
