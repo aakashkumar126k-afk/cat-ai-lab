@@ -49,7 +49,8 @@ type VarcVaultState = {
   batchIndex: number;
 };
 
-const REDIS_VARC_KEY = "cat_ai_lab:varc_vault_v3";
+const VARC_REDIS_PREFIX = (process.env.VARC_REDIS_PREFIX || "cat_ai_lab").replace(/[^a-zA-Z0-9:_-]/g, "_");
+const REDIS_VARC_KEY = `${VARC_REDIS_PREFIX}:varc_vault_v3`;
 const FORTY_EIGHT_HOURS_MS = 48 * 60 * 60 * 1000;
 const MIN_WORDS = 250;
 const BATCH_SIZE = 6;
