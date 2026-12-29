@@ -158,7 +158,7 @@ async function fetchFullArticleText(url: string): Promise<string> {
       Array.from(removeNonArticleModules(markup).matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi))
         .map((m) => stripHtml(m[1]))
         .filter((p) =>
-          p.length >= 60 &&
+          p.trim().length > 0 &&
           !PROMO_PARA_RE.test(p) &&
           !/^(?:©|copyright|privacy policy|terms of use|subscribe|sign up|related articles|you may also like)\b/i.test(p)
         );
@@ -530,13 +530,17 @@ function condenseToCatPassage(rawText: string, _minWords = 1, _maxWords = Number
   let paragraphs = cleaned
     .split(/\n\n+/)
     .map((paragraph) => paragraph.trim())
-    .filter((paragraph) => paragraph.length >= 40 && !PROMO_PARA_RE.test(paragraph));
+    .filter((paragraph) => paragraph.length > 0 && !PROMO_PARA_RE.test(paragraph));
 
   // Reflow publishers' single-block articleBody text into readable paragraphs
   // without changing, shortening, or reordering any sentence.
   if (paragraphs.length === 1) {
+    const normalizedParagraph = paragraphs[0].replace(/\\s+/g, " ").trim();
     const sentences = splitSentences(paragraphs[0]);
-    if (sentences.length >= 8) {
+    const reconstructed = sentences.join(" ").replace(/\\s+/g, " ").trim();
+    // Reflow only when every character-level word sequence is retained.
+    // If the sentence parser cannot account for a fragment, keep the original block.
+    if (sentences.length >= 8 && reconstructed === normalizedParagraph) {
       const reflowed: string[] = [];
       let buffer: string[] = [];
       let bufferWords = 0;
