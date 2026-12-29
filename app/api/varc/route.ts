@@ -88,9 +88,11 @@ function defaultVault(): VarcVaultState {
   };
 }
 
-async function readVarcVault(): Promise<VarcVaultState> {
+async function readVarcVault(): Promise<VarcVaultState | null> {
   const redis = getRedisConfig();
-  if (!redis) return defaultVault();
+  // Never treat missing credentials or a Redis outage as an empty vault:
+  // a subsequent write could otherwise erase the user's saved bookmarks/history.
+  if (!redis) return null;
   try {
     const res = await fetch(redis.url, {
       method: "POST",
@@ -98,9 +100,10 @@ async function readVarcVault(): Promise<VarcVaultState> {
       body: JSON.stringify(["GET", REDIS_VARC_KEY]),
       cache: "no-store",
     });
-    if (!res.ok) return defaultVault();
+    if (!res.ok) return null;
     const data = await res.json();
-    if (!data?.result) return defaultVault();
+    // A successful GET with a missing key is a genuinely new vault.
+    if (data?.result == null) return defaultVault();
     let parsed: unknown = data.result;
     if (typeof parsed === "string") parsed = JSON.parse(parsed);
     if (typeof parsed === "string") parsed = JSON.parse(parsed);
@@ -114,7 +117,8 @@ async function readVarcVault(): Promise<VarcVaultState> {
       batchIndex: Number(obj.batchIndex || 0),
     };
   } catch {
-    return defaultVault();
+    // Malformed or unavailable storage is unknown state, not an empty vault.
+    return null;
   }
 }
 
@@ -329,7 +333,14 @@ export async function GET(request: Request) {
   const forceRefresh = searchParams.get("refresh") === "1";
   const now = Date.now();
 
-  let vault = await readVarcVault();
+  const storedVault = await readVarcVault();
+  if (!storedVault) {
+    return NextResponse.json(
+      { error: "VARC Vault storage is unavailable. Existing saved data was not modified." },
+      { status: 503, headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
+  }
+  let vault = storedVault;
   const needsRefresh =
     forceRefresh ||
     vault.queue.length === 0 ||
@@ -360,7 +371,14 @@ export async function POST(request: Request) {
     const body = await request.json();
     const action = body.action as string;
     const now = Date.now();
-    let vault = await readVarcVault();
+    const storedVault = await readVarcVault();
+    if (!storedVault) {
+      return NextResponse.json(
+        { error: "VARC Vault storage is unavailable. Existing saved data was not modified." },
+        { status: 503, headers: { "Cache-Control": "no-store, max-age=0" } }
+      );
+    }
+    let vault = storedVault;
 
     if (action === "refresh") {
       vault = await buildNextQueue(vault, true, now);
