@@ -525,7 +525,7 @@ function splitSentences(text: string): string[] {
     .match(/[^.!?]+[.!?]["”']?(?=\s|$)/g)?.map((s) => s.trim()).filter(Boolean) || [];
 }
 
-function condenseToCatPassage(rawText: string, _minWords = 1, _maxWords = Number.MAX_SAFE_INTEGER): string | null {
+function condenseToCatPassage(rawText: string): string | null {
   const cleaned = stripLeadingBoilerplate(cleanEssayWords(rawText));
   let paragraphs = cleaned
     .split(/\n\n+/)
@@ -661,7 +661,7 @@ async function discoverSitemapCandidates(source: { name: string; feeds: string[]
   const declaredMaps = Array.from(robots.matchAll(/^\s*Sitemap:\s*(https?:\/\/\S+)/gim)).map((match) => match[1]);
   const sitemapUrls = Array.from(new Set([...declaredMaps, origin + "/sitemap_index.xml", origin + "/sitemap.xml"])).slice(0, 3);
   const sitemapResponses = await Promise.all(sitemapUrls.map((url) => fetchSitemapText(url)));
-  let articleUrls: string[] = [];
+  const articleUrls: string[] = [];
 
   for (const xml of sitemapResponses) {
     if (!xml) continue;
