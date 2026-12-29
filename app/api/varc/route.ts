@@ -277,7 +277,7 @@ async function fetchRssHighlights(excludedUrls: Set<string>): Promise<VarcEssay[
         }
 
         const blocks = xml.match(/<(?:item|entry)\b[\s\S]*?<\/(?:item|entry)>/gi) || [];
-        const candidates = blocks.slice(0, 2).map((block) => {
+        const candidates = blocks.map((block) => {
           const title = stripHtml(block.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || "");
           const linkTag = block.match(/<link[^>]*href=["']([^"']+)["'][^>]*\/?\s*>/i)?.[1];
           const linkText = block.match(/<link[^>]*>([\s\S]*?)<\/link>/i)?.[1];
@@ -287,7 +287,7 @@ async function fetchRssHighlights(excludedUrls: Set<string>): Promise<VarcEssay[
           Boolean(title && /^https?:\/\//i.test(url)) &&
           !/(newsletter|podcast|video|quiz|crossword|live updates|roundup|digest)/i.test(title) &&
           !excludedUrls.has(url.toLowerCase())
-        );
+        ).slice(0, 2);
 
         const checked = await Promise.all(candidates.map(async ({ title, url }) => {
           const fullArticle = await fetchCompleteVaultArticle(url);
@@ -324,7 +324,11 @@ async function fetchRssHighlights(excludedUrls: Set<string>): Promise<VarcEssay[
 
 async function buildNextQueue(vault: VarcVaultState, _forceRefresh: boolean, now: number): Promise<VarcVaultState> {
   const nextBatchIndex = (vault.batchIndex + 1) % 1000;
-  const excludedUrls = new Set(vault.queue.map((q) => q.url.trim().toLowerCase()));
+  const excludedUrls = new Set(
+    [...vault.queue, ...vault.readHistory]
+      .map((essay) => String(essay.url || "").trim().toLowerCase())
+      .filter(Boolean)
+  );
   const articles = await fetchRssHighlights(excludedUrls);
   const uniqueArticles = articles
     .filter((item, index, all) =>
