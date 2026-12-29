@@ -103,6 +103,13 @@ async function generateJsonWithFallback(prompt: string): Promise<string> {
   );
 }
 
+type JsonRecord = Record<string, unknown>;
+type RcEssayInput = { id: string; title: string; category: string; excerpt: string };
+
+function isJsonRecord(value: unknown): value is JsonRecord {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 function cleanJson(raw: string): string {
   return raw
     .replace(/^```json\s*/i, "")
@@ -179,31 +186,33 @@ Return ONLY valid JSON with these exact keys:
     }
 
     if (mode === "generate_rc_test") {
-      const essays = Array.isArray(body.essays) ? body.essays : [];
-      if (essays.length !== 4) {
+      const rawEssays: unknown[] = Array.isArray(body.essays) ? body.essays : [];
+      if (rawEssays.length !== 4) {
         return NextResponse.json({ error: "Exactly 4 unread essays are required for a 16-question RC test." }, { status: 400 });
       }
-      const essayIds = essays.map((essay: any) => String(essay?.id || "").trim());
+
+      const essays = rawEssays.map((value): RcEssayInput | null => {
+        if (!isJsonRecord(value)) return null;
+        return {
+          id: typeof value.id === "string" ? value.id.trim() : "",
+          title: typeof value.title === "string" ? value.title.trim() : "",
+          category: typeof value.category === "string" ? value.category.trim() : "",
+          excerpt: typeof value.excerpt === "string" ? value.excerpt.trim() : "",
+        };
+      });
       if (
-        essayIds.some((id: string) => !id) ||
-        new Set(essayIds).size !== 4 ||
-        essays.some((essay: any) => {
-          const passageText = typeof essay?.excerpt === "string" ? essay.excerpt.trim() : "";
-          const words = passageText.split(/\s+/).filter(Boolean).length;
-          return !String(essay?.title || "").trim() ||
-            !String(essay?.category || "").trim() ||
-            words < 250;
-        })
+        essays.some((essay) => !essay || !essay.id || !essay.title || !essay.category ||
+          essay.excerpt.split(/\s+/).filter(Boolean).length < 250) ||
+        new Set(essays.filter((essay): essay is RcEssayInput => Boolean(essay)).map((essay) => essay.id)).size !== 4
       ) {
         return NextResponse.json({ error: "The RC test requires 4 distinct essays with complete passage text (at least 250 words each)." }, { status: 400 });
       }
+      const validEssays = essays as RcEssayInput[];
 
-      const passagesInput = essays
+      const passagesInput = validEssays
         .map(
-          (e: { id: string; title: string; category: string; excerpt: string }, i: number) =>
-            `--- PASSAGE ${i + 1} (ID: ${e.id}, Category: ${e.category}, Title: ${e.title}) ---\n${String(
-              e.excerpt || ""
-            )}`
+          (essay, index) =>
+            `--- PASSAGE ${index + 1} (ID: ${essay.id}, Category: ${essay.category}, Title: ${essay.title}) ---\n${essay.excerpt}`
         )
         .join("\n\n");
 
@@ -244,49 +253,60 @@ Return ONLY valid JSON with this exact structure:
 }`;
 
       const raw = await generateJsonWithFallback(prompt);
-      const parsed = JSON.parse(cleanJson(raw));
-      const generated = Array.isArray(parsed?.passages) ? parsed.passages : [];
-      if (generated.length !== essays.length) {
-        return NextResponse.json({ error: `Expected ${essays.length} passages; AI returned ${generated.length}. Please retry.` }, { status: 502 });
+      const parsed: unknown = JSON.parse(cleanJson(raw));
+      const parsedRecord = isJsonRecord(parsed) ? parsed : {};
+      const generatedRaw: unknown[] = Array.isArray(parsedRecord.passages) ? parsedRecord.passages : [];
+      if (generatedRaw.length !== validEssays.length || generatedRaw.some((passage) => !isJsonRecord(passage))) {
+        return NextResponse.json({ error: `Expected ${validEssays.length} valid passages; AI returned an incomplete response. Please retry.` }, { status: 502 });
       }
-      const expectedEssayIds = new Set(essays.map((essay: any) => String(essay.id)));
-      const generatedEssayIds = generated.map((passage: any) => String(passage?.essayId || ""));
+      const generated = generatedRaw as JsonRecord[];
+      const expectedEssayIds = new Set(validEssays.map((essay) => essay.id));
+      const generatedEssayIds = generated.map((passage) => String(passage.essayId || ""));
       if (
         new Set(generatedEssayIds).size !== expectedEssayIds.size ||
-        generatedEssayIds.some((id: string) => !expectedEssayIds.has(id))
+        generatedEssayIds.some((id) => !expectedEssayIds.has(id))
       ) {
         return NextResponse.json({ error: "AI returned missing or duplicate passage IDs. Please retry." }, { status: 502 });
       }
 
       // Validate the generated structure and randomize answer positions so a
       // model's tendency to over-select option A cannot bias the test key.
-      const normalized = generated.map((passage: any, index: number) => {
-        const sourceEssay = essays.find((essay: any) => essay.id === passage.essayId);
-        if (!sourceEssay || !Array.isArray(passage.questions) || passage.questions.length !== 4) {
+      const normalized = generated.map((passage, index) => {
+        const sourceEssay = validEssays.find((essay) => essay.id === String(passage.essayId || ""));
+        const rawQuestions: unknown[] = Array.isArray(passage.questions) ? passage.questions : [];
+        if (!sourceEssay || rawQuestions.length !== 4 || rawQuestions.some((question) => !isJsonRecord(question))) {
           throw new Error(`Invalid question set for passage ${index + 1}`);
         }
-        const keys = ["A", "B", "C", "D"];
+        const keys = ["A", "B", "C", "D"] as const;
         const answerPositions = [...keys];
         for (let i = answerPositions.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
           [answerPositions[i], answerPositions[j]] = [answerPositions[j], answerPositions[i]];
         }
-        const questions = passage.questions.map((question: any, questionIndex: number) => {
-          const original = question?.options || {};
-          const originalCorrectAnswer = String(question?.correctAnswer || "").trim().toUpperCase();
-          const optionValues = keys.map((key) => String(original[key] || "").trim());
+        const questions = rawQuestions.map((rawQuestion, questionIndex) => {
+          const question = rawQuestion as JsonRecord;
+          const original = isJsonRecord(question.options) ? question.options : {};
+          const originalCorrectAnswer = String(question.correctAnswer || "").trim().toUpperCase();
+          const correctKey = keys.find((key) => key === originalCorrectAnswer);
+          const optionValues = keys.map((key) =>
+            typeof original[key] === "string" ? (original[key] as string).trim() : ""
+          );
           const uniqueOptions = new Set(optionValues.map((value) => value.toLocaleLowerCase()));
+          const questionText = typeof question.question === "string" ? question.question.trim() : "";
+          const explanation = typeof question.explanation === "string" ? question.explanation.trim() : "";
           if (
-            typeof question?.question !== "string" || !question.question.trim() ||
-            typeof question?.explanation !== "string" || !question.explanation.trim() ||
-            !keys.every((key) => typeof original[key] === "string" && original[key].trim()) ||
+            !questionText ||
+            !explanation ||
+            optionValues.some((value) => !value) ||
             uniqueOptions.size !== 4 ||
-            !keys.includes(originalCorrectAnswer)
+            !correctKey
           ) {
             throw new Error(`AI returned an invalid or ambiguous four-option question in passage ${index + 1}`);
           }
-          const correctValue = original[originalCorrectAnswer];
-          const distractors = keys.filter((key) => key !== originalCorrectAnswer).map((key) => original[key]);
+          const correctValue = optionValues[keys.indexOf(correctKey)];
+          const distractors = keys
+            .filter((key) => key !== correctKey)
+            .map((key) => optionValues[keys.indexOf(key)]);
           for (let i = distractors.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
             [distractors[i], distractors[j]] = [distractors[j], distractors[i]];
@@ -297,9 +317,16 @@ Return ONLY valid JSON with this exact structure:
             key,
             key === correctAnswer ? correctValue : distractors[distractorIndex++],
           ]));
-          return { ...question, options, correctAnswer };
+          return { ...question, question: questionText, explanation, options, correctAnswer };
         });
-        return { ...passage, essayId: sourceEssay.id, title: sourceEssay.title, category: sourceEssay.category, text: sourceEssay.excerpt, questions };
+        return {
+          ...passage,
+          essayId: sourceEssay.id,
+          title: sourceEssay.title,
+          category: sourceEssay.category,
+          text: sourceEssay.excerpt,
+          questions,
+        };
       });
       return NextResponse.json({ passages: normalized });
     }
