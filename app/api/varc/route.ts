@@ -256,7 +256,7 @@ async function fetchCompleteVaultArticle(url: string): Promise<string> {
   }
 }
 
-async function fetchRssHighlights(excludedUrls: Set<string>): Promise<VarcEssay[]> {
+async function fetchRssHighlights(excludedUrls: Set<string>, consumedIds: string[]): Promise<VarcEssay[]> {
   const now = Date.now();
   const perSource = await Promise.all(
     RSS_SOURCES.map(async (src): Promise<VarcEssay | null> => {
@@ -289,7 +289,7 @@ async function fetchRssHighlights(excludedUrls: Set<string>): Promise<VarcEssay[
             excludedUrls.has(url.toLowerCase())) return false;
           // Older consumed IDs had a timestamp suffix; match those as well.
           const stableId = `rss_${Buffer.from(url).toString("base64").slice(0, 20)}`;
-          return !vault.consumedIds.some((id) => id === stableId || id.startsWith(stableId + "_"));
+          return !consumedIds.some((id) => id === stableId || id.startsWith(stableId + "_"));
         }).slice(0, 6);
 
         // Try several unseen RSS entries in order, stopping at the first
@@ -336,7 +336,7 @@ async function buildNextQueue(vault: VarcVaultState, _forceRefresh: boolean, now
       .map((essay) => String(essay.url || "").trim().toLowerCase())
       .filter(Boolean)
   );
-  const articles = await fetchRssHighlights(excludedUrls);
+  const articles = await fetchRssHighlights(excludedUrls, vault.consumedIds);
   const uniqueArticles = articles
     .filter((item, index, all) =>
       all.findIndex((candidate) => candidate.url.trim().toLowerCase() === item.url.trim().toLowerCase()) === index
