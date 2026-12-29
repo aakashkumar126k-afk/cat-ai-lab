@@ -544,6 +544,85 @@ function buildCuratedBatch(batchIndex: number, now: number): VarcEssay[] {
   return picked;
 }
 
+async function fetchCompleteVaultArticle(url: string): Promise<string> {
+  if (!/^https?:\/\//i.test(url)) return "";
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const response = await fetch(url, {
+      signal: controller.signal,
+      cache: "no-store",
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; CATAILab/3.0)", Accept: "text/html,application/xhtml+xml" },
+    });
+    if (!response.ok) return "";
+    const html = await response.text();
+    const countWords = (value: string) => value.split(/\s+/).filter(Boolean).length;
+    const splitSentences = (value: string) =>
+      value.replace(/\s+/g, " ").trim().match(/[^.!?]+[.!?][\"”']?(?=\s|$)/g)?.map((part) => part.trim()).filter(Boolean) || [];
+
+    let structuredText = "";
+    for (const match of html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+      try {
+        const parsed = JSON.parse(match[1]);
+        const stack: unknown[] = Array.isArray(parsed) ? [...parsed] : [parsed];
+        while (stack.length) {
+          const node = stack.pop();
+          if (!node || typeof node !== "object") continue;
+          if (Array.isArray(node)) { stack.push(...node); continue; }
+          const record = node as Record<string, unknown>;
+          if (typeof record.articleBody === "string" && record.articleBody.length > structuredText.length) {
+            structuredText = stripHtml(record.articleBody);
+          }
+          if (record["@graph"]) stack.push(record["@graph"]);
+          if (record.mainEntity) stack.push(record.mainEntity);
+        }
+      } catch {
+        // Ignore malformed structured data and continue with rendered text.
+      }
+    }
+
+    const container = html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i) ||
+      html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i);
+    const markup = container?.[1] || html;
+    const paragraphs = Array.from(markup.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi))
+      .map((match) => stripHtml(match[1]).replace(/\s+/g, " ").trim())
+      .filter((paragraph) => paragraph.length >= 60 &&
+        !/(newsletter|subscribe|privacy policy|cookie policy|related articles|you may also like|read next|all rights reserved)/i.test(paragraph));
+    const renderedText = paragraphs.join("\n\n");
+    let complete = countWords(structuredText) > countWords(renderedText) ? structuredText : renderedText;
+
+    if (complete && complete.split(/\n\n+/).filter(Boolean).length < 3) {
+      const sentences = splitSentences(complete);
+      if (sentences.length >= 8) {
+        const blocks: string[] = [];
+        let buffer: string[] = [];
+        let words = 0;
+        for (const sentence of sentences) {
+          const size = countWords(sentence);
+          if (buffer.length && words + size > 120) {
+            blocks.push(buffer.join(" "));
+            buffer = [];
+            words = 0;
+          }
+          buffer.push(sentence);
+          words += size;
+        }
+        if (buffer.length) blocks.push(buffer.join(" "));
+        complete = blocks.join("\n\n");
+      }
+    }
+
+    const clean = complete.trim();
+    if (countWords(clean) < 250 || clean.split(/\n\n+/).filter(Boolean).length < 3 || splitSentences(clean).length < 8) return "";
+    if (!/[.!?][”’"']?$/.test(clean)) return "";
+    return clean;
+  } catch {
+    return "";
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function fetchRssHighlights(excludedUrls: Set<string>): Promise<VarcEssay[]> {
   const now = Date.now();
   const found: VarcEssay[] = [];
@@ -568,20 +647,19 @@ async function fetchRssHighlights(excludedUrls: Set<string>): Promise<VarcEssay[
           item.match(/<link[^>]*href=["']([^"']+)["']/i)?.[1] || ""
         );
         if (!title || !url || excludedUrls.has(url)) return;
-        const desc = stripHtml(
-          item.match(/<content:encoded[^>]*>([\s\S]*?)<\/content:encoded>/i)?.[1] ||
-          item.match(/<description[^>]*>([\s\S]*?)<\/description>/i)?.[1] || ""
-        );
-        if (desc.split(/\s+/).filter(Boolean).length < 120) return;
+        // RSS only discovers candidate URLs. Never save a description teaser
+        // as a Vault passage; require the full publisher article or reject it.
+        const fullArticle = await fetchCompleteVaultArticle(url);
+        if (!fullArticle) return;
         const analysis: VarcAnalysis = {
-          shortSummary: `Live dispatch from ${src.name} examining ${title.toLowerCase()} through a CAT RC lens.`,
+          shortSummary: `Full article from ${src.name} examining ${title.toLowerCase()} through a CAT RC lens.`,
           mainContext: src.category,
-          authorPov: "Editorial long-form reporting; verify primary claims against the linked source.",
+          authorPov: "Editorial long-form reporting; assess the author's argument from the complete extracted text.",
           centralIdea: title,
-          criticism: "RSS excerpts may omit downstream counterarguments or methodological caveats present in the full piece.",
+          criticism: "Evaluate the author's evidence, assumptions and counterarguments against the complete article.",
           tone: "Editorial & analytical."
         };
-        const expanded = ensure800PlusWords(desc, src.category, analysis);
+        const expanded = ensure800PlusWords(fullArticle, src.category, analysis);
         found.push({
           id: `rss_${Buffer.from(url).toString("base64").slice(0, 20)}_${now.toString(36)}`,
           title,
