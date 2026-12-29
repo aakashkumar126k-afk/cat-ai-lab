@@ -214,6 +214,7 @@ For EACH passage provided below, generate EXACTLY 4 high-standard CAT MCQs cover
 2. Inference / Author's Implication
 3. Critical Reasoning (Strengthen / Weaken / Assumption)
 4. Tone / Specific Detail Twist (avoid simple word-matching; include close, plausible distractors)
+Explanations must discuss the substance of the correct answer and closest distractor, never refer to option letters or labels, because options are shuffled after generation.
 
 Passages:
 ${passagesInput}
