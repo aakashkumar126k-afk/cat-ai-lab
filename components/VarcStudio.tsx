@@ -467,20 +467,28 @@ export default function VarcStudio() {
       }
     };
 
-    tick();
     const interval = window.setInterval(tick, 1000);
     return () => window.clearInterval(interval);
+  // This timer intentionally captures the initial loadVault callback for its lifetime.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    loadVault(false);
+    void Promise.resolve().then(() => loadVault(false));
+  // Load the initial Vault once on mount.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem("cat_ai_lab_varc_ai_analysis_v1");
-      if (saved) setAiAnalysisMap(JSON.parse(saved));
-    } catch {}
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (cancelled) return;
+      try {
+        const saved = localStorage.getItem("cat_ai_lab_varc_ai_analysis_v1");
+        if (saved) setAiAnalysisMap(JSON.parse(saved));
+      } catch {}
+    });
+    return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {
@@ -491,8 +499,11 @@ export default function VarcStudio() {
     if (cached?.centralIdea?.trim() && cached?.shortSummary?.trim()) return;
 
     let cancelled = false;
-    setAiAnalysisLoading(true);
-    setAiAnalysisError("");
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setAiAnalysisLoading(true);
+      setAiAnalysisError("");
+    });
 
     fetch("/api/varc-analyze", {
       method: "POST",
@@ -529,7 +540,7 @@ export default function VarcStudio() {
     return () => {
       cancelled = true;
     };
-  }, [activeEssay, subTab, readHistory]);
+  }, [activeEssay, subTab, readHistory, aiAnalysisMap]);
 
 
   // Reader Stopwatch
