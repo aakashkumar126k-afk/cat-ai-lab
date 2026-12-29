@@ -272,7 +272,7 @@ function toReaderParagraphs(raw: string): string[] {
 export default function VarcStudio() {
   const [subTab, setSubTab] = useState<"queue" | "bookmarks" | "archive">("queue");
   const [categoryFilter, setCategoryFilter] = useState<string>("All");
-  const [lengthFilter, setLengthFilter] = useState<"all" | "short" | "medium">("all");
+  const [lengthFilter, setLengthFilter] = useState<"all" | "short" | "medium" | "long">("all");
   const [fontScale, setFontScale] = useState<"sm" | "md" | "lg">("md");
   const [queue, setQueue] = useState<VarcEssay[]>([]);
   const [bookmarks, setBookmarks] = useState<VarcEssay[]>([]);
@@ -1439,8 +1439,9 @@ const mins = Math.floor(readSeconds / 60);
     }
     const matchesCategory = categoryFilter === "All" || e.category === categoryFilter;
     if (!matchesCategory) return false;
-    if (lengthFilter === "short") return e.wordCount >= 800 && e.wordCount < 900;
-    if (lengthFilter === "medium") return e.wordCount >= 900 && e.wordCount <= 1000;
+    if (lengthFilter === "short") return e.wordCount < 800;
+    if (lengthFilter === "medium") return e.wordCount >= 800 && e.wordCount <= 1000;
+    if (lengthFilter === "long") return e.wordCount > 1000;
     return true;
   });
 
@@ -1778,8 +1779,9 @@ const mins = Math.floor(readSeconds / 60);
                   {(
                     [
                       { id: "all", label: "All Lengths" },
-                      { id: "short", label: "800–900w" },
-                      { id: "medium", label: "900–1,000w" },
+                      { id: "short", label: "Below 800w" },
+                      { id: "medium", label: "800–1,000w" },
+                      { id: "long", label: "Above 1,000w" },
                                           ] as const
                   ).map((len) => (
                     <button
