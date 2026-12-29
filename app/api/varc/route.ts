@@ -62,34 +62,6 @@ const RSS_SOURCES: { name: string; url: string; category: VarcCategory }[] = [
   { name: "MIT Technology Review", url: "https://www.technologyreview.com/feed/", category: "Science & Tech" },
 ];
 
-const EXPANSION_PARAGRAPHS: Record<VarcCategory, string[]> = {
-  "Philosophy & Ethics": [
-    "From a methodological standpoint, the seduction of neat taxonomies often obscures boundary cases where competing obligations collide. When philosophers test an ethical rule against extreme counterfactuals, they are not indulging in idle scholasticism; they are probing whether the principle retains coherence once convenience and familiarity are stripped away.",
-    "Institutional memory compounds this difficulty. Committees inherit charters drafted for earlier crises and gradually mistake procedural compliance for moral discernment. A decision can satisfy every audit checklist while still failing the elementary test of proportionality or public candor.",
-    "Moreover, temporal discounting warps collective deliberation. Present voters and executives routinely discount deferred harms at steep rates, treating future generations as statistical abstractions rather than stakeholders with legitimate claims on current restraint."
-  ],
-  "Economics & Policy": [
-    "Empirical policy evaluation frequently runs aground on selection bias. Programs that appear transformative in pilot districts often underperform at national scale because administrative capacity, local fiscal health, and political capture vary sharply across jurisdictions.",
-    "Price signals and regulatory mandates interact in non-obvious ways. A well-intentioned ceiling or subsidy in one market can redirect capital into unregulated corners, producing shadow bottlenecks that policymakers only recognize after balance-sheet stress accumulates.",
-    "Credibility is therefore an economic asset in its own right. When governments revise rules abruptly without transition windows, firms hoard cash and shorten investment horizons, turning macro volatility into a self-fulfilling slowdown."
-  ],
-  "Science & Tech": [
-    "Instrumentation shapes ontology: what a discipline can measure determines which hypotheses survive peer scrutiny. As sensors grow more sensitive and compute clusters expand, anomalies once dismissed as background noise demand theoretical revisions that incumbents resist.",
-    "Yet scale alone does not resolve causal ambiguity. High-dimensional models can interpolate smoothly inside familiar manifolds while failing catastrophically under covariate shift, especially when training corpora reflect historical sampling asymmetries.",
-    "Responsible translation requires institutionalizing adversarial testing before deployment—treating edge cases, failure modes, and maintenance burdens as first-class engineering deliverables rather than afterthoughts."
-  ],
-  "Sociology & Culture": [
-    "Social norms operate largely beneath conscious awareness until a violation exposes their load-bearing role. Shared rituals, civic etiquette, and neighborhood institutions lower transaction costs in everyday life by establishing baseline expectations of reciprocity.",
-    "When commercial platforms mediate status and belonging, recognition becomes volatile and performative. Individuals spend disproportionate energy managing impressions for invisible audiences while local ties that weather real adversity atrophy.",
-    "Durable solidarity therefore depends on material co-presence—spaces and civic associations where people negotiate differences face to face rather than retreating into algorithmically validated echo chambers."
-  ],
-  "Literature & History": [
-    "Every archive is a partial survival, shaped by climate, literacy, censorship, and power. Treating surviving documents as an exhaustive record of an era risks mistaking elite self-representation for lived universal experience.",
-    "Comparative chronology helps separate structural constraints from contingent fashion. By juxtaposing periods of institutional decay and renewal, historians recover a sense of proportion that guards both against fatalism and naive triumphalism.",
-    "Close reading remains an indispensable counterweight to speed: it trains the mind to hold irony, qualification, and competing voices in suspension without rushing toward a premature verdict."
-  ]
-};
-
 function getRedisConfig(): { url: string; token: string } | null {
   const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || "";
   const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || "";
