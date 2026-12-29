@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 
+export const maxDuration = 60;
+
 export type VarcCategory =
   | "Philosophy & Ethics"
   | "Economics & Policy"
@@ -52,14 +54,20 @@ const MIN_WORDS = 250;
 const BATCH_SIZE = 6;
 
 const RSS_SOURCES: { name: string; url: string; category: VarcCategory }[] = [
-  { name: "Aeon Essays", url: "https://aeon.co/feed.rss", category: "Philosophy & Ethics" },
-  { name: "The Guardian Long Read", url: "https://www.theguardian.com/news/series/the-long-read/rss", category: "Sociology & Culture" },
-  { name: "Quanta Magazine", url: "https://api.quantamagazine.org/feed/", category: "Science & Tech" },
-  { name: "Nautilus", url: "https://nautil.us/feed/", category: "Science & Tech" },
+  { name: "Aeon", url: "https://aeon.co/feed.rss", category: "Philosophy & Ethics" },
+  { name: "Psyche", url: "https://psyche.co/feed.rss", category: "Sociology & Culture" },
+  { name: "The MIT Press Reader", url: "https://thereader.mitpress.mit.edu/feed/", category: "Literature & History" },
+  { name: "The Conversation", url: "https://theconversation.com/articles.atom", category: "Sociology & Culture" },
+  { name: "Scientific American", url: "https://rss.sciam.com/ScientificAmerican-Global", category: "Science & Tech" },
+  { name: "The Guardian Long Read", url: "https://www.theguardian.com/news/series/long-reads/rss", category: "Sociology & Culture" },
   { name: "JSTOR Daily", url: "https://daily.jstor.org/feed/", category: "Literature & History" },
-  { name: "Smithsonian Magazine", url: "https://www.smithsonianmag.com/rss/latest_articles/", category: "Literature & History" },
+  { name: "Quanta Magazine", url: "https://api.quantamagazine.org/feed/", category: "Science & Tech" },
+  { name: "BBC Future", url: "https://www.bbc.com/future/feed.rss", category: "Science & Tech" },
+  { name: "Nautilus", url: "https://nautil.us/feed/", category: "Science & Tech" },
   { name: "Project Syndicate", url: "https://www.project-syndicate.org/rss", category: "Economics & Policy" },
-  { name: "MIT Technology Review", url: "https://www.technologyreview.com/feed/", category: "Science & Tech" },
+  { name: "Smithsonian Magazine", url: "https://www.smithsonianmag.com/rss/latest_articles/", category: "Literature & History" },
+  { name: "The Hindu", url: "https://www.thehindu.com/opinion/editorial/feeder/default.rss", category: "Economics & Policy" },
+  { name: "The Indian Express", url: "https://indianexpress.com/section/opinion/feed/", category: "Economics & Policy" },
 ];
 
 function getRedisConfig(): { url: string; token: string } | null {
@@ -234,59 +242,68 @@ async function fetchCompleteVaultArticle(url: string): Promise<string> {
 
 async function fetchRssHighlights(excludedUrls: Set<string>): Promise<VarcEssay[]> {
   const now = Date.now();
-  const found: VarcEssay[] = [];
-  await Promise.all(
-    RSS_SOURCES.map(async (src) => {
+  const perSource = await Promise.all(
+    RSS_SOURCES.map(async (src): Promise<VarcEssay | null> => {
       try {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 5000);
-        const res = await fetch(src.url, {
-          signal: controller.signal,
-          cache: "no-store",
-          headers: { "User-Agent": "Mozilla/5.0 (compatible; CATAILab/3.0)" },
-        });
-        clearTimeout(timer);
-        if (!res.ok) return;
-        const xml = await res.text();
-        const item = xml.match(/<(?:item|entry)[\s>]([\s\S]*?)<\/(?:item|entry)>/i)?.[1];
-        if (!item) return;
-        const title = stripHtml(item.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || "");
-        const url = stripHtml(
-          item.match(/<link[^>]*>([\s\S]*?)<\/link>/i)?.[1] ||
-          item.match(/<link[^>]*href=["']([^"']+)["']/i)?.[1] || ""
+        const timer = setTimeout(() => controller.abort(), 7000);
+        let xml = "";
+        try {
+          const response = await fetch(src.url, {
+            signal: controller.signal,
+            cache: "no-store",
+            headers: { "User-Agent": "Mozilla/5.0 (compatible; CATAILab/3.0)" },
+          });
+          if (!response.ok) return null;
+          xml = await response.text();
+        } finally {
+          clearTimeout(timer);
+        }
+
+        const blocks = xml.match(/<(?:item|entry)\\b[\\s\\S]*?<\\/(?:item|entry)>/gi) || [];
+        const candidates = blocks.slice(0, 2).map((block) => {
+          const title = stripHtml(block.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)?.[1] || "");
+          const linkTag = block.match(/<link[^>]*href=["']([^"']+)["'][^>]*\\/?\\s*>/i)?.[1];
+          const linkText = block.match(/<link[^>]*>([\\s\\S]*?)<\\/link>/i)?.[1];
+          const url = stripHtml(linkTag || linkText || "").trim();
+          return { title, url };
+        }).filter(({ title, url }) =>
+          Boolean(title && /^https?:\\/\\//i.test(url)) &&
+          !/(newsletter|podcast|video|quiz|crossword|live updates|roundup|digest)/i.test(title) &&
+          !excludedUrls.has(url.toLowerCase())
         );
-        if (!title || !url || excludedUrls.has(url)) return;
-        // RSS only discovers candidate URLs. Never save a description teaser
-        // as a Vault passage; require the full publisher article or reject it.
-        const fullArticle = await fetchCompleteVaultArticle(url);
-        if (!fullArticle) return;
-        const analysis: VarcAnalysis = {
-          shortSummary: `Full article from ${src.name} examining ${title.toLowerCase()} through a CAT RC lens.`,
-          mainContext: src.category,
-          authorPov: "Editorial long-form reporting; assess the author's argument from the complete extracted text.",
-          centralIdea: title,
-          criticism: "Evaluate the author's evidence, assumptions and counterarguments against the complete article.",
-          tone: "Editorial & analytical."
-        };
-        const wordCount = fullArticle.split(/\s+/).filter(Boolean).length;
-        if (wordCount < MIN_WORDS) return;
-        found.push({
-          id: `rss_${Buffer.from(url).toString("base64").slice(0, 20)}_${now.toString(36)}`,
-          title,
-          source: src.name,
-          category: src.category,
-          url,
-          excerpt: fullArticle,
-          wordCount,
-          addedAt: now,
-          analysis,
-        });
+
+        const checked = await Promise.all(candidates.map(async ({ title, url }) => {
+          const fullArticle = await fetchCompleteVaultArticle(url);
+          const wordCount = fullArticle.split(/\\s+/).filter(Boolean).length;
+          if (!fullArticle || wordCount < MIN_WORDS) return null;
+          const analysis: VarcAnalysis = {
+            shortSummary: `Full article from ${src.name} examining ${title.toLowerCase()} through a CAT RC lens.`,
+            mainContext: src.category,
+            authorPov: "Editorial long-form reporting; assess the author's argument from the complete extracted text.",
+            centralIdea: title,
+            criticism: "Evaluate the author's evidence, assumptions and counterarguments against the complete article.",
+            tone: "Editorial & analytical."
+          };
+          return {
+            id: `rss_${Buffer.from(url).toString("base64").slice(0, 20)}_${now.toString(36)}`,
+            title,
+            source: src.name,
+            category: src.category,
+            url,
+            excerpt: fullArticle,
+            wordCount,
+            addedAt: now,
+            analysis,
+          } satisfies VarcEssay;
+        }));
+        return checked.find((item): item is VarcEssay => Boolean(item)) || null;
       } catch {
-        // Ignore single feed failure
+        return null;
       }
     })
   );
-  return found.slice(0, BATCH_SIZE);
+  return perSource.filter((item): item is VarcEssay => Boolean(item)).slice(0, BATCH_SIZE);
 }
 
 async function buildNextQueue(vault: VarcVaultState, _forceRefresh: boolean, now: number): Promise<VarcVaultState> {
