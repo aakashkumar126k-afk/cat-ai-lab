@@ -26,8 +26,8 @@ jobs:
       - name: Type-check
         run: npx tsc --noEmit
 
-      - name: Lint root layout
-        run: npx eslint app/layout.tsx
+      - name: Lint VARC routes and component
+        run: npx eslint app/layout.tsx app/api/varc-feed/route.ts app/api/varc/route.ts app/api/varc/ai/route.ts components/VarcStudio.tsx
 
       - name: Build
         run: npm run build
