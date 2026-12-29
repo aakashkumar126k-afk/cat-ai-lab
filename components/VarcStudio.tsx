@@ -54,7 +54,6 @@ export interface VarcAnalysis {
   criticism: string;
   tone: string;
 }
-import { verifyCatEssay } from "../lib/catEssayVerifier";
 import { ROTATION_WINDOW_MS, essayFingerprint, legacyEssayFingerprint } from "@/lib/varcSources";
 import React, { useEffect, useRef, useState } from "react";
 
@@ -159,34 +158,7 @@ function markEssaysAsSeen(items: Array<{ id?: string; title?: string; source?: s
 }
 
 
-function formatEssayParagraphs(raw: string): string[] {
-  const cleaned = String(raw || "")
-    .replace(/^An editorially independent publication supported by the Simons Foundation\.\s*/i, "")
-    .replace(/^Create a reading list by clicking the Read Later icon[^.]*\.\s*/i, "")
-    .replace(/^Click to tell Google to prioritize [^.]+?\.\s*/i, "")
-    .trim();
-
-  const existing = cleaned.split(/\n\n+/).map((p) => p.trim()).filter(Boolean);
-  if (existing.length >= 3) return existing;
-
-  const words = cleaned.split(/\s+/).filter(Boolean);
-  const paras: string[] = [];
-  let buf: string[] = [];
-
-  for (const w of words) {
-    buf.push(w);
-    if (buf.length >= 130 && /[.!?]["”']?$/.test(w)) {
-      paras.push(buf.join(" "));
-      buf = [];
-    }
-  }
-  if (buf.length > 0) paras.push(buf.join(" "));
-  return paras;
-}
-
-
 const CYCLE_48H_MS = 48 * 60 * 60 * 1000;
-const SEEN_LEDGER_KEY = "cat_ai_lab_seen_essays_v1";
 const CYCLE_DEADLINE_KEY = "cat_ai_lab_48h_deadline_v1";
 const SHOWN_LEDGER_KEY = "cat_ai_lab_shown_essays_v1";
 
@@ -225,17 +197,6 @@ function formatHms(ms: number): string {
 }
 
 
-function cardPreviewText(raw: string): string {
-  const cleaned = String(raw || "")
-    .replace(/^An editorially independent publication supported by the Simons Foundation\.[\s\S]*?(?=\n\n|[A-Z][a-z]+\s+(?:was|is|are|have|has|had|wrote|argued|claimed|began|turned)\b)/i, "")
-    .replace(/^Create a reading list by clicking the Read Later icon[^.]*\.\s*/gi, "")
-    .replace(/^Click to tell Google to prioritize [^.]+?\.\s*/gi, "")
-    .replace(/\s+/g, " ")
-    .trim();
-  return cleaned.length > 260 ? cleaned.slice(0, 260).replace(/\s+\S*$/, "") + "..." : cleaned;
-}
-
-
 function toShortCardPreview(raw: string): string {
   const clean = String(raw || "")
     .replace(/<[^>]+>/g, " ")
@@ -247,28 +208,6 @@ function toShortCardPreview(raw: string): string {
   return (lastSpace > 120 ? cut.slice(0, lastSpace) : cut) + "...";
 }
 
-function toReaderParagraphs(raw: string): string[] {
-  const clean = String(raw || "")
-    .replace(/\r\n/g, "\n")
-    .trim();
-  if (!clean) return [];
-  const existing = clean.split(/\n\n+/).map((x) => x.trim()).filter(Boolean);
-  if (existing.length >= 3) return existing;
-
-  const words = clean.split(/\s+/).filter(Boolean);
-  const out: string[] = [];
-  let buf: string[] = [];
-  for (const w of words) {
-    buf.push(w);
-    if (buf.length >= 135 && /[.!?]["”']?$/.test(w)) {
-      out.push(buf.join(" "));
-      buf = [];
-    }
-  }
-  if (buf.length) out.push(buf.join(" "));
-  return out;
-}
-
 export default function VarcStudio() {
   const [subTab, setSubTab] = useState<"queue" | "bookmarks" | "archive">("queue");
   const [categoryFilter, setCategoryFilter] = useState<string>("All");
@@ -277,7 +216,6 @@ export default function VarcStudio() {
   const [queue, setQueue] = useState<VarcEssay[]>([]);
   const [bookmarks, setBookmarks] = useState<VarcEssay[]>([]);
   const [readHistory, setReadHistory] = useState<ReadEssayRecord[]>([]);
-  const [msRemaining, setMsRemaining] = useState<number>(0);
   const [cycleRemaining, setCycleRemaining] = useState<number>(CYCLE_48H_MS);
   const [loadingVault, setLoadingVault] = useState<boolean>(true);
   const [refreshingQueue, setRefreshingQueue] = useState<boolean>(false);
@@ -837,7 +775,6 @@ export default function VarcStudio() {
     }
   }
 
-  const hoursLeft = Math.max(1, Math.round(msRemaining / (1000 * 60 * 60)));
   const bookmarkedIds = new Set(bookmarks.map((b) => b.id));
 
   // =========================================================
