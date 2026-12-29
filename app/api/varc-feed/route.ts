@@ -617,7 +617,9 @@ export async function POST(req: Request) {
   try {
     const body = await req.json().catch(() => ({}));
     const seenIds = new Set<string>(Array.isArray(body?.seenIds) ? body.seenIds.map(String) : []);
-    const count = Math.min(8, Math.max(6, Number(body?.count) || 6));
+    // CAT AI LAB's VARC feed contract is exactly six essays per batch.
+    // If fewer than six eligible, unseen publications pass validation, return an honest shortfall.
+    const count = 6;
 
     const activeSources = VARC_SOURCES_20.filter((s) => !s.paywalled);
     const feedResults = await Promise.all(
