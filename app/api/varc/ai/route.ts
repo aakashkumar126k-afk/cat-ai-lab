@@ -189,7 +189,7 @@ Return ONLY valid JSON with these exact keys:
         new Set(essayIds).size !== 4 ||
         essays.some((essay: any) => {
           const passageText = typeof essay?.excerpt === "string" ? essay.excerpt.trim() : "";
-          const words = passageText.split(/\\s+/).filter(Boolean).length;
+          const words = passageText.split(/\s+/).filter(Boolean).length;
           return !String(essay?.title || "").trim() ||
             !String(essay?.category || "").trim() ||
             words < 250;
