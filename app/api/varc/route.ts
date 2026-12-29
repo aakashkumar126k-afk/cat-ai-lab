@@ -102,19 +102,31 @@ async function readVarcVault(): Promise<VarcVaultState | null> {
     });
     if (!res.ok) return null;
     const data = await res.json();
-    // A successful GET with a missing key is a genuinely new vault.
-    if (data?.result == null) return defaultVault();
+    if (!data || !Object.prototype.hasOwnProperty.call(data, "result")) return null;
+    // A successful GET with an explicit null result is a genuinely new vault.
+    if (data.result === null) return defaultVault();
     let parsed: unknown = data.result;
     if (typeof parsed === "string") parsed = JSON.parse(parsed);
     if (typeof parsed === "string") parsed = JSON.parse(parsed);
+    if (!parsed || typeof parsed !== "object") return null;
     const obj = parsed as Partial<VarcVaultState>;
+    // Refuse to write back partially parsed/corrupt state; doing so could
+    // silently replace valid saved arrays with empty defaults.
+    if (
+      !Array.isArray(obj.queue) ||
+      !Array.isArray(obj.bookmarks) ||
+      !Array.isArray(obj.readHistory) ||
+      !Array.isArray(obj.consumedIds) ||
+      !Number.isFinite(Number(obj.lastRefreshedAt)) ||
+      !Number.isFinite(Number(obj.batchIndex))
+    ) return null;
     return {
-      queue: Array.isArray(obj.queue) ? obj.queue : [],
-      lastRefreshedAt: Number(obj.lastRefreshedAt || 0),
-      bookmarks: Array.isArray(obj.bookmarks) ? obj.bookmarks : [],
-      readHistory: Array.isArray(obj.readHistory) ? obj.readHistory : [],
-      consumedIds: Array.isArray(obj.consumedIds) ? obj.consumedIds : [],
-      batchIndex: Number(obj.batchIndex || 0),
+      queue: obj.queue,
+      lastRefreshedAt: Number(obj.lastRefreshedAt),
+      bookmarks: obj.bookmarks,
+      readHistory: obj.readHistory,
+      consumedIds: obj.consumedIds,
+      batchIndex: Number(obj.batchIndex),
     };
   } catch {
     // Malformed or unavailable storage is unknown state, not an empty vault.
