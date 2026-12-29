@@ -707,7 +707,6 @@ export default function VarcStudio() {
             tone: "Analytical",
           };
 
-      markEssaysAsSeen([activeEssay]);
       const safeSeconds = Math.max(15, readSeconds);
       const wpm = Math.round((activeEssay.wordCount / safeSeconds) * 60);
 
@@ -727,31 +726,32 @@ export default function VarcStudio() {
         body: JSON.stringify({ action: "mark_read", record }),
       });
 
-      if (saveRes.ok) {
-        const updated = await saveRes.json();
-        const nextQueue = Array.isArray(updated.queue)
-          ? updated.queue
-          : queue.filter((q) => q.id !== record.id);
-        const mergedHistory = [
-          record,
-          ...((Array.isArray(updated.readHistory) ? updated.readHistory : readHistory) as ReadEssayRecord[]).filter(
-            (r: ReadEssayRecord) => r.id !== record.id
-          ),
-        ];
-        setQueue(nextQueue);
-        setBookmarks(Array.isArray(updated.bookmarks) ? updated.bookmarks : bookmarks);
-        setReadHistory(mergedHistory);
-        try {
-          localStorage.setItem("cat_ai_lab_varc_history_v1", JSON.stringify(mergedHistory));
-        } catch {}
-      } else {
-        const fallbackHistory = [record, ...readHistory.filter((r) => r.id !== record.id)];
-        setQueue((prev) => prev.filter((q) => q.id !== record.id));
-        setReadHistory(fallbackHistory);
-        try {
-          localStorage.setItem("cat_ai_lab_varc_history_v1", JSON.stringify(fallbackHistory));
-        } catch {}
+      if (!saveRes.ok) {
+        const saveError = await saveRes.json().catch(() => ({}));
+        alert(
+          saveError?.error ||
+          "Your reading history could not be saved. The essay remains in your queue; please retry."
+        );
+        return;
       }
+
+      const updated = await saveRes.json();
+      const nextQueue = Array.isArray(updated.queue)
+        ? updated.queue
+        : queue.filter((q) => q.id !== record.id);
+      const mergedHistory = [
+        record,
+        ...((Array.isArray(updated.readHistory) ? updated.readHistory : readHistory) as ReadEssayRecord[]).filter(
+          (r: ReadEssayRecord) => r.id !== record.id
+        ),
+      ];
+      setQueue(nextQueue);
+      setBookmarks(Array.isArray(updated.bookmarks) ? updated.bookmarks : bookmarks);
+      setReadHistory(mergedHistory);
+      markEssaysAsSeen([activeEssay]);
+      try {
+        localStorage.setItem("cat_ai_lab_varc_history_v1", JSON.stringify(mergedHistory));
+      } catch {}
 
       setJustCompletedSummary(record);
     } finally {
