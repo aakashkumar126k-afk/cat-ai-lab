@@ -41,6 +41,50 @@ function wordCount(value: string): number {
   return value.trim().split(/\s+/).filter(Boolean).length;
 }
 
+function normalizeEvidenceWords(value: string): string[] {
+  return normalizeEvidence(value)
+    .replace(/[^a-z0-9'"]+/g, " ")
+    .split(/\\s+/)
+    .filter(Boolean);
+}
+
+/**
+ * Models sometimes paraphrase a quotation or return a quotation that is too
+ * long. Recover only a contiguous verbatim span that is actually present in
+ * the source. Never synthesize or paraphrase evidence.
+ */
+export function recoverExactEvidenceQuote(source: string, candidate: string): string | null {
+  const sourceWords = normalizeEvidenceWords(source);
+  const candidateWords = normalizeEvidenceWords(candidate);
+  if (sourceWords.length < 6 || candidateWords.length < 6) return null;
+
+  let bestLength = 0;
+  let bestStart = -1;
+  let previous = new Array<number>(sourceWords.length + 1).fill(0);
+
+  for (const word of candidateWords) {
+    const current = new Array<number>(sourceWords.length + 1).fill(0);
+    for (let index = 1; index <= sourceWords.length; index += 1) {
+      if (word === sourceWords[index - 1]) {
+        current[index] = previous[index - 1] + 1;
+        if (current[index] > bestLength) {
+          bestLength = current[index];
+          bestStart = index - bestLength;
+        }
+      }
+    }
+    previous = current;
+  }
+
+  if (bestLength < 6 || bestStart < 0) return null;
+  const take = Math.min(bestLength, 24);
+  const sourceTokens = Array.from(source.matchAll(/\\S+/g));
+  const startToken = sourceTokens[bestStart];
+  const endToken = sourceTokens[bestStart + take - 1];
+  if (!startToken || !endToken || startToken.index === undefined) return null;
+  return source.slice(startToken.index, endToken.index! + endToken[0].length).trim();
+}
+
 function normalizeEvidence(value: string): string {
   return value
     .normalize("NFKC")
