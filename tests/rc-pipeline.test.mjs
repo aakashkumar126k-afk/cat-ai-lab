@@ -46,7 +46,7 @@ function makeFixture() {
         explanation: "The passage supports this interpretation because it connects the stated evidence with the author's qualified conclusion.",
         qualityAudit: {
           reasoningPath: "Connect the stated evidence to the qualification in the concluding claim before choosing the narrowest supported inference.",
-          closestDistractor: "B",
+          closestDistractorText: "B",
           whyClosestDistractorFails: "It captures one premise but omits the limiting qualification, so it overstates the conclusion.",
           whyCorrectAnswerWins: "It preserves both the evidence and the qualification and follows the full reasoning.",
         },
