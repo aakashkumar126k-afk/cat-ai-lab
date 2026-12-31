@@ -542,7 +542,7 @@ function evaluateArithmeticExpression(source: string): number | null {
   }
 }
 
-async function runPython(
+async function checkArithmeticConsistency(
   expression: string,
   expected: string
 ): Promise<{ verified: boolean }> {
@@ -830,7 +830,7 @@ async function verifyQuestion(q: Question): Promise<boolean> {
     return false;
   }
 
-  const expectedCheck = await runPython(
+  const expectedCheck = await checkArithmeticConsistency(
     q.verification.expression,
     expectedParsed.primary
   );
@@ -839,7 +839,7 @@ async function verifyQuestion(q: Question): Promise<boolean> {
     return false;
   }
 
-  const primaryOptionCheck = await runPython(
+  const primaryOptionCheck = await checkArithmeticConsistency(
     q.verification.expression,
     optionParsed.primary
   );
@@ -849,7 +849,7 @@ async function verifyQuestion(q: Question): Promise<boolean> {
   }
 
   if (optionParsed.altPercent) {
-    const altOptionCheck = await runPython(
+    const altOptionCheck = await checkArithmeticConsistency(
       q.verification.expression,
       optionParsed.altPercent
     );
