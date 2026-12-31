@@ -293,7 +293,7 @@ export async function GET(request: Request) {
 
     const shuffled = [...bank].sort(() => Math.random() - 0.5);
     const filtered = shuffled.filter((q) => {
-      const prefix = q.question.toLowerCase().replace(/\s+/g, " ").slice(0, 75);
+      const prefix = normalizeQuestionText(q.question);
       if (excluded.has(prefix)) return false;
       if (
         !practice ||
@@ -369,14 +369,14 @@ const body = await request.json().catch(() => ({} as Record<string, unknown>));
     if (body?.action === "import" && Array.isArray(body?.questions)) {
       const bank = await readBank();
       const seen = new Set(
-        bank.map((q) => String(q.question || "").toLowerCase().replace(/\s+/g, " ").slice(0, 75))
+        normalizeQuestionText(q.question)
       );
       let added = 0;
       const newItems: StoredQuestion[] = [];
       for (let i = 0; i < body.questions.length; i++) {
         const rawQ = body.questions[i];
         const text = String(rawQ?.question || "").trim();
-        const key = text.toLowerCase().replace(/\s+/g, " ").slice(0, 75);
+        const key = normalizeQuestionText(text);
         if (!key || seen.has(key)) continue;
         seen.add(key);
         const optsObj = rawQ?.options && typeof rawQ.options === "object"
@@ -428,7 +428,7 @@ const body = await request.json().catch(() => ({} as Record<string, unknown>));
                 String(q?.question || "")
                   .toLowerCase()
                   .replace(/\s+/g, " ")
-                  .slice(0, 75)
+                  .trim()
               )
               .filter(Boolean)
           : []
@@ -436,7 +436,7 @@ const body = await request.json().catch(() => ({} as Record<string, unknown>));
 
       const remainingBank = currentBank.filter((q) => {
         if (usedIds.has(String(q.id))) return false;
-        const prefix = q.question.toLowerCase().replace(/\s+/g, " ").slice(0, 75);
+      const prefix = normalizeQuestionText(q.question);
         if (prefix && usedPrefixes.has(prefix)) return false;
         return true;
       });
@@ -510,7 +510,7 @@ const body = await request.json().catch(() => ({} as Record<string, unknown>));
     }
 
     const existingPrefixes = new Set(
-      bank.map((q) => q.question.toLowerCase().replace(/\s+/g, " ").slice(0, 75))
+      const prefix = normalizeQuestionText(q.question);
     );
 
     let added = 0;
