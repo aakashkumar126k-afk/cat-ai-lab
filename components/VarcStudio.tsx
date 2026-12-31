@@ -287,7 +287,7 @@ export default function VarcStudio() {
   const [activeEssay, setActiveEssay] = useState<VarcEssay | null>(null);
 
   const fetchFresh48hBatch = async (forceNew = false): Promise<VarcEssay[]> => {
-    const batchKey = "cat_ai_lab_48h_batch_v5";
+    const batchKey = "cat_ai_lab_48h_batch_v6";
     const now = Date.now();
 
     try {
@@ -1348,7 +1348,7 @@ const mins = Math.floor(readSeconds / 60);
                 <section className="varc-reader-media mt-6" aria-label="Images from the original article">
                   {activeEssay.imageUrl && (
                     <figure className="varc-reader-hero">
-                      <img src={activeEssay.imageUrl} alt={activeEssay.title} loading="lazy" referrerPolicy="no-referrer" />
+                      <img src={activeEssay.imageUrl} alt={activeEssay.title} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />
                       <figcaption>Featured image · {activeEssay.source}</figcaption>
                     </figure>
                   )}
@@ -1356,7 +1356,7 @@ const mins = Math.floor(readSeconds / 60);
                     <div className="varc-reader-gallery">
                       {galleryImages.map((image, index) => (
                         <figure className="varc-reader-figure" key={image.url}>
-                          <img src={image.url} alt={image.alt || `Article illustration ${index + 1}`} loading="lazy" referrerPolicy="no-referrer" />
+                          <img src={image.url} alt={image.alt || `Article illustration ${index + 1}`} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />
                           {image.caption ? <figcaption>{image.caption}</figcaption> : image.alt ? <figcaption>{image.alt}</figcaption> : null}
                         </figure>
                       ))}
@@ -1891,7 +1891,7 @@ const mins = Math.floor(readSeconds / 60);
                             alt={`Article image from ${essay.source}: ${essay.title}`}
                             className="varc-essay-image"
                             loading="lazy"
-                            referrerPolicy="no-referrer"
+                            referrerPolicy="strict-origin-when-cross-origin"
                           />
                         </div>
                       )}

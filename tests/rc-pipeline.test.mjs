@@ -116,6 +116,11 @@ test("balances sixteen all-A answers while preserving each correct option text",
     assert.deepEqual(getRcAnswerDistribution(balanced), { A: 4, B: 4, C: 4, D: 4 });
 
     for (let passageIndex = 0; passageIndex < 4; passageIndex += 1) {
+      const passageDistribution = { A: 0, B: 0, C: 0, D: 0 };
+      for (const question of balanced.passages[passageIndex].questions) {
+        passageDistribution[question.correctAnswer] += 1;
+      }
+      assert.deepEqual(passageDistribution, { A: 1, B: 1, C: 1, D: 1 });
       for (let questionIndex = 0; questionIndex < 4; questionIndex += 1) {
         const original = fixture.passages[passageIndex].questions[questionIndex];
         const reordered = balanced.passages[passageIndex].questions[questionIndex];

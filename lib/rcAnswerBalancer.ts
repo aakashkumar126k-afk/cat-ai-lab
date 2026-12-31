@@ -35,19 +35,17 @@ export function rebalanceRcAnswerOptions(value: unknown): unknown {
     throw new Error("Cannot balance answer positions: exactly sixteen questions are required.");
   }
 
-  const targetPositions = shuffled([
-    ...Array<AnswerLetter>(4).fill("A"),
-    ...Array<AnswerLetter>(4).fill("B"),
-    ...Array<AnswerLetter>(4).fill("C"),
-    ...Array<AnswerLetter>(4).fill("D"),
-  ]);
-
-  let questionIndex = 0;
   const passages = value.passages.map((passage) => {
+    if (!isRecord(passage) || !Array.isArray(passage.questions) || passage.questions.length !== 4) {
+      throw new Error("Cannot balance answer positions: every passage must contain exactly four questions.");
+    }
+    // Balance each passage independently: exactly one correct A, B, C and D.
+    const targetPositions = shuffled<AnswerLetter>(["A", "B", "C", "D"]);
     if (!isRecord(passage) || !Array.isArray(passage.questions)) {
       throw new Error("Cannot balance answer positions: a passage has no questions array.");
     }
 
+    let questionIndex = 0;
     const questions = passage.questions.map((question) => {
       if (!isRecord(question) || !isRecord(question.options)) {
         throw new Error("Cannot balance answer positions: a question has invalid options.");
@@ -68,7 +66,6 @@ export function rebalanceRcAnswerOptions(value: unknown): unknown {
       }
 
       const targetLetter = targetPositions[questionIndex];
-      questionIndex += 1;
       const shuffledDistractors = shuffled(distractors as string[]);
       const options: Record<AnswerLetter, string> = {} as Record<AnswerLetter, string>;
       let distractorIndex = 0;
