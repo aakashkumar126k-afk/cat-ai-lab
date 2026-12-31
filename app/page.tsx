@@ -982,7 +982,13 @@ export default function Home() {
       "Modern Mathematics": 0,
     },
   });
-  const [attemptedIds, setAttemptedIds] = useState<string[]>([]);
+  const [attemptedIds, setAttemptedIds] = useState<string[]>(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      const value: unknown = JSON.parse(localStorage.getItem("cat_ai_attempted_ids") || "[]");
+      return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+    } catch { return []; }
+  });
   const [savedCustomMocks, setSavedCustomMocks] = useState<SavedCustomMock[]>([]);
 
   const [activeQuestions, setActiveQuestions] = useState<Question[]>([]);
@@ -1002,8 +1008,27 @@ export default function Home() {
   const [secondsLeft, setSecondsLeft] = useState(1200);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
-  const [history, setHistory] = useState<TestAttempt[]>([]);
-  const [mistakes, setMistakes] = useState<Question[]>([]);
+  const [history, setHistory] = useState<TestAttempt[]>(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      const value: unknown = JSON.parse(localStorage.getItem("cat_ai_history") || "[]");
+      return Array.isArray(value) ? value.filter((item): item is TestAttempt =>
+        !!item && typeof item === "object" && typeof (item as Record<string, unknown>).id === "string" &&
+        typeof (item as Record<string, unknown>).score === "number" &&
+        typeof (item as Record<string, unknown>).date === "string"
+      ) : [];
+    } catch { return []; }
+  });
+  const [mistakes, setMistakes] = useState<Question[]>(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      const value: unknown = JSON.parse(localStorage.getItem("cat_ai_mistakes") || "[]");
+      return Array.isArray(value) ? value.filter((item): item is Question =>
+        !!item && typeof item === "object" && typeof (item as Record<string, unknown>).question === "string" &&
+        Array.isArray((item as Record<string, unknown>).options)
+      ) : [];
+    } catch { return []; }
+  });
 
   async function refreshBankStats() {
     try {
@@ -1043,12 +1068,7 @@ export default function Home() {
 
   useEffect(() => {
     try {
-      const savedHistory = localStorage.getItem("cat_ai_history");
-      const savedMistakes = localStorage.getItem("cat_ai_mistakes");
-      const savedAttempted = localStorage.getItem("cat_ai_attempted_ids");
-      if (savedHistory) setHistory(JSON.parse(savedHistory));
-      if (savedMistakes) setMistakes(JSON.parse(savedMistakes));
-      if (savedAttempted) setAttemptedIds(JSON.parse(savedAttempted));
+
     } catch {
       // Ignore storage errors
     }
