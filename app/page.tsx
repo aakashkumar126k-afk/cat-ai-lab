@@ -1419,24 +1419,39 @@ export default function Home() {
     win.document.close();
   }
 
-  function formatApiQuestions(rawQuestions: any[], fallbackCat: string): Question[] {
+  function formatApiQuestions(rawQuestions: unknown[], fallbackCat: string): Question[] {
     const letterToIndex: Record<string, number> = { A: 0, B: 1, C: 2, D: 3 };
-    return rawQuestions.map((q, idx) => ({
-      id: q.id || Date.now() + idx,
-      category: q.section || fallbackCat,
-      topic: q.topic || fallbackCat,
-      questionType: q.questionType === "TITA" ? "TITA" : "MCQ",
-      question: q.question,
-      options: [
-        q.options?.A || "Option A",
-        q.options?.B || "Option B",
-        q.options?.C || "Option C",
-        q.options?.D || "Option D",
-      ],
-      answer: letterToIndex[q.correctAnswer?.toUpperCase()] ?? 0,
-      titaAnswer: q.titaAnswer || "",
-      explanation: q.explanation || "No explanation provided.",
-    }));
+    const formatted: Question[] = [];
+    rawQuestions.forEach((raw, idx) => {
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) return;
+      const q = raw as Record<string, unknown>;
+      const question = typeof q.question === "string" ? q.question.trim() : "";
+      if (!question) return;
+      const questionType = q.questionType === "TITA" ? "TITA" : "MCQ";
+      const rawOptions = q.options && typeof q.options === "object" && !Array.isArray(q.options)
+        ? q.options as Record<string, unknown>
+        : {};
+      const options = ["A", "B", "C", "D"].map((key) =>
+        typeof rawOptions[key] === "string" ? (rawOptions[key] as string).trim() : ""
+      );
+      const answerLetter = typeof q.correctAnswer === "string" ? q.correctAnswer.trim().toUpperCase() : "";
+      const answerIndex = letterToIndex[answerLetter];
+      const titaAnswer = typeof q.titaAnswer === "string" ? q.titaAnswer.trim() : "";
+      if (questionType === "MCQ" && (answerIndex === undefined || options.some((option) => !option))) return;
+      if (questionType === "TITA" && !titaAnswer) return;
+      formatted.push({
+        id: typeof q.id === "string" || typeof q.id === "number" ? q.id : Date.now() + idx,
+        category: typeof q.section === "string" && q.section ? q.section : fallbackCat,
+        topic: typeof q.topic === "string" && q.topic ? q.topic : fallbackCat,
+        questionType,
+        question,
+        options,
+        answer: answerIndex ?? 0,
+        titaAnswer,
+        explanation: typeof q.explanation === "string" && q.explanation ? q.explanation : "No explanation provided.",
+      });
+    });
+    return formatted;
   }
 
   async function tryFetchFromVault(practice: string, count: number): Promise<Question[] | null> {
