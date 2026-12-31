@@ -271,7 +271,7 @@ function normalizeQuestion(q: any, fallbackTopic: string): Question {
     options,
     correctAnswer: (["A", "B", "C", "D"].includes(answer)
       ? answer
-      : "A") as Question["correctAnswer"],
+      : "") as Question["correctAnswer"],
     titaAnswer,
     explanation: String(q?.explanation ?? "").trim(),
     topic: String(q?.topic ?? fallbackTopic).trim() || fallbackTopic,
