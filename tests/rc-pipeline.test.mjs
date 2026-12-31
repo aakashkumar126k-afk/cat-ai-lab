@@ -5,6 +5,7 @@ import {
 } from "../lib/rcSourcePassage.ts";
 import {
   getRcAnswerDistribution,
+  makeExplanationShuffleSafe,
   recoverExactEvidenceQuote,
   validateRcTestResponse,
 } from "../lib/rcTestVerifier.ts";
@@ -47,6 +48,24 @@ function makeFixture() {
     })),
   };
 }
+
+test("rewrites option-letter explanations to option text before shuffling", () => {
+  const question = {
+    explanation: "Option B is best because the answer is B, not option A.",
+    options: {
+      A: "An unsupported broad claim",
+      B: "A qualified interpretation supported by the passage",
+      C: "An unrelated conclusion",
+      D: "A reversal of the author's position",
+    },
+  };
+  const safe = makeExplanationShuffleSafe(question);
+  assert.equal(
+    safe.explanation,
+    "the statement “A qualified interpretation supported by the passage” is best because the correct answer is the statement “A qualified interpretation supported by the passage”, not the statement “An unsupported broad claim”."
+  );
+  assert.doesNotMatch(safe.explanation, /\\b(?:option|choice)\\s+[ABCD]\\b|\\banswer\\s*(?:is|:)\\s*[ABCD]\\b/i);
+});
 
 test("recovers only contiguous verbatim evidence from the source passage", () => {
   const source = "The radio transformed how writers imagined the future of literature, while writers tested new forms and challenged inherited conventions.";
