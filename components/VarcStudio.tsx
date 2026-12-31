@@ -1314,76 +1314,13 @@ const mins = Math.floor(readSeconds / 60);
             <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
               {activeEssay.source} &bull; {activeEssay.wordCount} words
             </p>
-            <h1 className="mt-1.5 text-2xl font-extrabold leading-snug text-slate-900">
-              {activeEssay.title}
-            </h1>
-              <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-500">
-                <span>Source: <strong className="text-slate-700">{activeEssay.source || "CAT Editorial Reader"}</strong></span>
-                {activeEssay.category ? <span>• {activeEssay.category}</span> : null}
-                {activeEssay.url ? (
-                  <a
-                    href={activeEssay.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-medium text-indigo-600 underline hover:text-indigo-800"
-                  >
-                    Open Original Source ↗
-                  </a>
-                ) : null}
-              </div>
-
-            {(() => {
-              const heroIdentity = activeEssay.imageUrl ? readerImageIdentity(activeEssay.imageUrl) : "";
-              const seen = new Set<string>(heroIdentity ? [heroIdentity] : []);
-              // Prefer the publisher's canonical hero. Some publishers expose
-              // the same artwork again in the article body using a transformed
-              // CDN URL, so don't render a second copy beside an existing hero.
-              const galleryImages = activeEssay.imageUrl ? [] : (activeEssay.articleImages || []).filter((image) => {
-                const identity = readerImageIdentity(image.url);
-                if (!identity || seen.has(identity)) return false;
-                seen.add(identity);
-                return true;
-              }).slice(0, 4);
-              return (activeEssay.imageUrl || galleryImages.length > 0) ? (
-                <section className="varc-reader-media mt-6" aria-label="Images from the original article">
-                  {activeEssay.imageUrl && (
-                    <figure className="varc-reader-hero">
-                      <img src={activeEssay.imageUrl} alt={activeEssay.title} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />
-                      <figcaption>Featured image · {activeEssay.source}</figcaption>
-                    </figure>
-                  )}
-                  {galleryImages.length > 0 && (
-                    <div className="varc-reader-gallery">
-                      {galleryImages.map((image, index) => (
-                        <figure className="varc-reader-figure" key={image.url}>
-                          <img src={image.url} alt={image.alt || `Article illustration ${index + 1}`} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />
-                          {image.caption ? <figcaption>{image.caption}</figcaption> : image.alt ? <figcaption>{image.alt}</figcaption> : null}
-                        </figure>
-                      ))}
-                    </div>
-                  )}
-                </section>
-              ) : null;
-            })()}
-
-            <div className={`mt-6 space-y-5 font-serif ${fontScale === "sm" ? "text-[15px] leading-7" : fontScale === "lg" ? "text-[19px] leading-9" : "text-[17px] leading-8"} text-slate-800 selection:bg-amber-200 selection:text-slate-900`}>
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 text-xs text-slate-500">
-                <span>~{Math.max(3, Math.round(activeEssay.wordCount / 210))} min read &bull; {activeEssay.wordCount} words</span>
-                <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1">
-                  <button type="button" onClick={() => setFontScale("sm")} className={fontScale === "sm" ? "rounded bg-white px-2 py-0.5 font-bold text-slate-900 shadow-xs" : "px-2 py-0.5 text-slate-600"}>A-</button>
-                  <button type="button" onClick={() => setFontScale("md")} className={fontScale === "md" ? "rounded bg-white px-2 py-0.5 font-bold text-slate-900 shadow-xs" : "px-2 py-0.5 text-slate-600"}>A</button>
-                  <button type="button" onClick={() => setFontScale("lg")} className={fontScale === "lg" ? "rounded bg-white px-2 py-0.5 font-bold text-slate-900 shadow-xs" : "px-2 py-0.5 text-slate-600"}>A+</button>
-                </div>
-              </div>
-              {cleanReaderParagraphs(String((activeEssay as VarcEssay | null)?.excerpt || "")).map((para, idx) => (
-                <p key={idx}>{renderHighlightedParagraph(String(para || ""), Boolean((activeEssay as VarcEssay | null)?.id && (subTab === "archive" || readHistory.some((r) => r.id === (activeEssay as VarcEssay | null)?.id))))}</p>
-              ))}
-            </div>
-          </div>
-
-          {/* Sticky Right Companion: Plain-English Explainer Box */}
-          <div className="lg:col-span-1">
-            <div className="varc-reader-side sticky top-6 rounded-2xl border p-5 shadow-sm">
+            <div className="mt-1.5 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+              <h1 className="min-w-0 flex-1 text-2xl font-extrabold leading-snug text-slate-900">
+                {activeEssay.title}
+              </h1>
+              {/* Easy-English Explainer pinned beside the passage heading */}
+          <div className="w-full lg:w-[340px] lg:shrink-0">
+            <div className="varc-reader-side rounded-2xl border p-4 shadow-sm">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-extrabold text-indigo-950">
                   Easy-English Explainer
@@ -1453,6 +1390,72 @@ const mins = Math.floor(readSeconds / 60);
               )}
             </div>
           </div>
+            </div>
+              <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-500">
+                <span>Source: <strong className="text-slate-700">{activeEssay.source || "CAT Editorial Reader"}</strong></span>
+                {activeEssay.category ? <span>• {activeEssay.category}</span> : null}
+                {activeEssay.url ? (
+                  <a
+                    href={activeEssay.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-indigo-600 underline hover:text-indigo-800"
+                  >
+                    Open Original Source ↗
+                  </a>
+                ) : null}
+              </div>
+
+            {(() => {
+              const heroIdentity = activeEssay.imageUrl ? readerImageIdentity(activeEssay.imageUrl) : "";
+              const seen = new Set<string>(heroIdentity ? [heroIdentity] : []);
+              // Prefer the publisher's canonical hero. Some publishers expose
+              // the same artwork again in the article body using a transformed
+              // CDN URL, so don't render a second copy beside an existing hero.
+              const galleryImages = activeEssay.imageUrl ? [] : (activeEssay.articleImages || []).filter((image) => {
+                const identity = readerImageIdentity(image.url);
+                if (!identity || seen.has(identity)) return false;
+                seen.add(identity);
+                return true;
+              }).slice(0, 4);
+              return (activeEssay.imageUrl || galleryImages.length > 0) ? (
+                <section className="varc-reader-media mt-6" aria-label="Images from the original article">
+                  {activeEssay.imageUrl && (
+                    <figure className="varc-reader-hero">
+                      <img src={activeEssay.imageUrl} alt={activeEssay.title} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />
+                      <figcaption>Featured image · {activeEssay.source}</figcaption>
+                    </figure>
+                  )}
+                  {galleryImages.length > 0 && (
+                    <div className="varc-reader-gallery">
+                      {galleryImages.map((image, index) => (
+                        <figure className="varc-reader-figure" key={image.url}>
+                          <img src={image.url} alt={image.alt || `Article illustration ${index + 1}`} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />
+                          {image.caption ? <figcaption>{image.caption}</figcaption> : image.alt ? <figcaption>{image.alt}</figcaption> : null}
+                        </figure>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              ) : null;
+            })()}
+
+            <div className={`mt-6 space-y-5 font-serif ${fontScale === "sm" ? "text-[15px] leading-7" : fontScale === "lg" ? "text-[19px] leading-9" : "text-[17px] leading-8"} text-slate-800 selection:bg-amber-200 selection:text-slate-900`}>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 text-xs text-slate-500">
+                <span>~{Math.max(3, Math.round(activeEssay.wordCount / 210))} min read &bull; {activeEssay.wordCount} words</span>
+                <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1">
+                  <button type="button" onClick={() => setFontScale("sm")} className={fontScale === "sm" ? "rounded bg-white px-2 py-0.5 font-bold text-slate-900 shadow-xs" : "px-2 py-0.5 text-slate-600"}>A-</button>
+                  <button type="button" onClick={() => setFontScale("md")} className={fontScale === "md" ? "rounded bg-white px-2 py-0.5 font-bold text-slate-900 shadow-xs" : "px-2 py-0.5 text-slate-600"}>A</button>
+                  <button type="button" onClick={() => setFontScale("lg")} className={fontScale === "lg" ? "rounded bg-white px-2 py-0.5 font-bold text-slate-900 shadow-xs" : "px-2 py-0.5 text-slate-600"}>A+</button>
+                </div>
+              </div>
+              {cleanReaderParagraphs(String((activeEssay as VarcEssay | null)?.excerpt || "")).map((para, idx) => (
+                <p key={idx}>{renderHighlightedParagraph(String(para || ""), Boolean((activeEssay as VarcEssay | null)?.id && (subTab === "archive" || readHistory.some((r) => r.id === (activeEssay as VarcEssay | null)?.id))))}</p>
+              ))}
+            </div>
+          </div>
+
+
         </div>
         </div>
       </div>
