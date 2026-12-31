@@ -55,6 +55,14 @@ const FORTY_EIGHT_HOURS_MS = 48 * 60 * 60 * 1000;
 const MIN_WORDS = 250;
 const BATCH_SIZE = 6;
 
+function hasVaultBoilerplate(essay: VarcEssay): boolean {
+  const paragraphs = String(essay.excerpt || "").split(/\\n\\n+/).map((part) => part.trim()).filter(Boolean);
+  if (paragraphs.length < 3) return true;
+  const suspicious = /(newsletter|subscribe|privacy policy|cookie policy|related articles|you may also like|read next|all rights reserved|follow us|sign up|support our work|funding as a member|provides funding|©|copyright|google to prioritize|click to tell google|moderators are staffed|business hours|advertisement)/i;
+  const authorBio = /^(?:is|was) (?:a|an|the) (?:historian|professor|writer|author|journalist|researcher|director|lecturer|fellow|editor|publisher|scientist|artist|curator)\\b|^(?:his|her) books include\\b/i;
+  return paragraphs.some((part) => suspicious.test(part) || authorBio.test(part));
+}
+
 const RSS_SOURCES: { name: string; url: string; category: VarcCategory }[] = [
   { name: "Aeon", url: "https://aeon.co/feed.rss", category: "Philosophy & Ethics" },
   { name: "Psyche", url: "https://psyche.co/feed.rss", category: "Sociology & Culture" },
@@ -233,10 +241,12 @@ async function fetchCompleteVaultArticle(url: string): Promise<string> {
     // Never extract from the entire webpage when article boundaries are absent.
     // A publisher-provided structured articleBody remains the fallback.
     const markup = container?.[1] || "";
-    const paragraphs = Array.from(markup.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi))
-      .map((match) => stripHtml(match[1]).replace(/\s+/g, " ").trim())
+    const paragraphs = Array.from(markup.matchAll(/<p\\b[^>]*>([\\s\\S]*?)<\\/p>/gi))
+      .map((match) => stripHtml(match[1]).replace(/\\s+/g, " ").trim())
       .filter((paragraph) => paragraph.length >= 60 &&
-        !/(newsletter|subscribe|privacy policy|cookie policy|related articles|you may also like|read next|all rights reserved)/i.test(paragraph));
+        !/(newsletter|subscribe|privacy policy|cookie policy|related articles|you may also like|read next|all rights reserved|follow us|sign up|support our work|funding as a member|provides funding|©|copyright|google to prioritize|click to tell google|moderators are staffed|business hours|advertisement)/i.test(paragraph) &&
+        !/^(?:is|was) (?:a|an|the) (?:historian|professor|writer|author|journalist|researcher|director|lecturer|fellow|editor|publisher|scientist|artist|curator)\\b/i.test(paragraph) &&
+        !/^(?:his|her) books include\\b/i.test(paragraph));
     const renderedText = paragraphs.join("\n\n");
     let complete = countWords(structuredText) > countWords(renderedText) ? structuredText : renderedText;
 
@@ -414,7 +424,7 @@ export async function GET(request: Request) {
   const needsRefresh =
     forceRefresh ||
     vault.queue.length === 0 ||
-    vault.queue.some((e) => (e.wordCount || 0) < MIN_WORDS || e.source === "CAT Editorial Reader") ||
+    vault.queue.some((e) => (e.wordCount || 0) < MIN_WORDS || e.source === "CAT Editorial Reader" || hasVaultBoilerplate(e)) ||
     now - vault.lastRefreshedAt >= FORTY_EIGHT_HOURS_MS;
 
   if (needsRefresh) {
