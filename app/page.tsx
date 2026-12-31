@@ -3,7 +3,7 @@
 import { BookVaultPanel, PhysicalMockPanel, useAutoLogMockToSheet } from "@/components/CatLabExtensions";
 import VarcStudio from "../components/VarcStudio";
 import CustomMockManager from "@/components/CustomMockManager";
-import VaultChapterViewer from "@/components/VaultChapterViewer";
+import VaultChapterViewer, { type VaultQuestion } from "@/components/VaultChapterViewer";
 import MockBookStudio from "@/components/MockBookStudio";
 import type { SavedCustomMock } from "@/app/api/custom-mocks/route";
 
@@ -914,7 +914,7 @@ export default function Home() {
   const [harvestLog, setHarvestLog] = useState<string>("Ready to harvest in background");
 
   const [vaultInspectorOpen, setVaultInspectorOpen] = useState(false);
-  const [vaultQuestionsList, setVaultQuestionsList] = useState<unknown[]>([]);
+  const [vaultQuestionsList, setVaultQuestionsList] = useState<VaultQuestion[]>([]);
   const [vaultSortBy, setVaultSortBy] = useState<"id" | "topic" | "question">("id");
   const [vaultCompact, setVaultCompact] = useState<boolean>(true);
   const [vaultCopiedMsg, setVaultCopiedMsg] = useState<string>("");
@@ -946,7 +946,22 @@ export default function Home() {
       const r = await fetch("/api/harvest?mode=fetch&count=500", { cache: "no-store" });
       if (r.ok) {
         const d = await r.json();
-        setVaultQuestionsList(Array.isArray(d.questions) ? d.questions : []);
+        setVaultQuestionsList(
+          Array.isArray(d.questions)
+            ? d.questions.filter((item): item is VaultQuestion => {
+                if (!item || typeof item !== "object" || Array.isArray(item)) return false;
+                const q = item as Record<string, unknown>;
+                if (typeof q.id !== "string" || typeof q.question !== "string" || !q.question.trim()) return false;
+                if (q.options !== undefined && !Array.isArray(q.options) &&
+                    (!q.options || typeof q.options !== "object" || Array.isArray(q.options))) return false;
+                if (q.questionType === "TITA") return true;
+                if (q.questionType !== undefined && q.questionType !== "MCQ") return false;
+                if (Array.isArray(q.options)) return q.options.length === 4 && q.options.every((v) => typeof v === "string");
+                const options = q.options as Record<string, unknown> | undefined;
+                return !!options && ["A", "B", "C", "D"].every((key) => typeof options[key] === "string");
+              })
+            : []
+        );
       } else {
         setVaultQuestionsList([]);
       }
