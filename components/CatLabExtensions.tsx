@@ -1012,10 +1012,7 @@ export function PhysicalMockPanel() {
                   <button
                     key={sec}
                     type="button"
-                    onClick={() => {
-                      setActiveSec(sec);
-                      setQIdx(0);
-                    }}
+                    onClick={() => goToSection(sec)}
                     className={
                       activeSec === sec
                         ? "rounded-xl bg-[#1D4ED8] px-3.5 py-2 text-xs font-extrabold text-white"
