@@ -54,8 +54,14 @@ function getRedisConfig(): { url: string; token: string } | null {
   return { url: url.replace(/\/$/, ""), token };
 }
 
-function isCleanQuestion(q: any): q is StoredQuestion {
-  if (!q || typeof q.question !== "string" || q.question.trim().length === 0) {
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isCleanQuestion(value: unknown): value is StoredQuestion {
+  if (!isRecord(value)) return false;
+  const q = value;
+  if (typeof q.question !== "string" || q.question.trim().length === 0) {
     return false;
   }
   if (q.questionType === "TITA") {
@@ -242,6 +248,7 @@ function sampleBalancedMock(bank: StoredQuestion[]): StoredQuestion[] {
 }
 
 export async function GET(request: Request) {
+  try {
   const { searchParams } = new URL(request.url);
   const mode = searchParams.get("mode") || "stats";
   const bank = await readBank();
@@ -319,43 +326,51 @@ export async function GET(request: Request) {
     stats,
     cloudConnected: Boolean(getRedisConfig()),
   });
-}
-
-
-function getNextPlannedChapter(): { pillar: string; chapter: string; deficit: number } | null {
-  try {
-    const fsSync = require("fs");
-    const pathMod = require("path");
-    const planFile = pathMod.join(process.cwd(), "data", "harvest_plan.json");
-    if (!fsSync.existsSync(planFile)) return null;
-    const list = JSON.parse(fsSync.readFileSync(planFile, "utf8"));
-    if (Array.isArray(list) && list.length > 0) return list[0];
-  } catch {}
-  return null;
-}
-
-function getHarvestPlanTargetChapter(section?: string): string {
-  try {
-    const fsSync = require("fs");
-    const pathMod = require("path");
-    const planFile = pathMod.join(process.cwd(), "data", "harvest_plan.json");
-    if (!fsSync.existsSync(planFile)) return "Percentages";
-    const list = JSON.parse(fsSync.readFileSync(planFile, "utf8"));
-    if (!Array.isArray(list) || list.length === 0) return "Percentages";
-    if (section) {
-      const secMatch = list.find((item: any) =>
-        detectSection(String(item?.pillar || "")) === detectSection(section)
-      );
-      if (secMatch?.chapter) return String(secMatch.chapter);
-    }
-    return String(list[0]?.chapter || "Percentages");
-  } catch {
-    return "Percentages";
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Vault read failed." },
+      { status: 503 }
+    );
   }
 }
 
+
+type HarvestPlanItem = { pillar: string; chapter: string; deficit: number; current?: number; target?: number };
+
+function readHarvestPlan(): HarvestPlanItem[] {
+  try {
+    const planFile = path.join(process.cwd(), "data", "harvest_plan.json");
+    if (!fs.existsSync(planFile)) return [];
+    const parsed: unknown = JSON.parse(fs.readFileSync(planFile, "utf8"));
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item): item is HarvestPlanItem =>
+      isRecord(item) && typeof item.pillar === "string" &&
+      typeof item.chapter === "string" && typeof item.deficit === "number"
+    );
+  } catch {
+    return [];
+  }
+}
+
+function getNextPlannedChapter(): HarvestPlanItem | null {
+  return readHarvestPlan()[0] ?? null;
+}
+
+function getHarvestPlanTargetChapter(section?: string): string {
+  const list = readHarvestPlan();
+  if (section) {
+    const secMatch = list.find((item) =>
+      detectSection(item.pillar) === detectSection(section)
+    );
+    if (secMatch?.chapter) return secMatch.chapter;
+  }
+  return list[0]?.chapter || "Percentages";
+}
+
 export async function POST(request: Request) {
-const body = await request.json().catch(() => ({} as Record<string, unknown>));
+  try {
+    const parsedBody: unknown = await request.json().catch(() => ({}));
+    const body = isRecord(parsedBody) ? parsedBody : {};
     if (body?.action === "import" && Array.isArray(body?.questions)) {
       const bank = await readBank();
       const seen = new Set(bank.map((q) => normalizeQuestionText(q.question)));
@@ -434,19 +449,7 @@ const body = await request.json().catch(() => ({} as Record<string, unknown>));
       });
     }
 
-  try {
-    let body: {
-      mode?: string;
-      ids?: string[];
-      questions?: Array<{ id?: string; question?: string }>;
-    } = {};
-    try {
-      body = await request.json();
-    } catch {
-      body = {};
-    }
-
-    if (body?.mode === "consume") {
+    if (body.mode === "consume") {
       const currentBank = await readBank();
       const usedIds = new Set(Array.isArray(body.ids) ? body.ids.filter(Boolean).map(String) : []);
       const usedPrefixes = new Set(
@@ -604,50 +607,10 @@ const body = await request.json().catch(() => ({} as Record<string, unknown>));
 }
 
 export async function DELETE() {
-  try {
-    const fsSync = require("fs");
-    const pathMod = require("path");
-    const dataDir = pathMod.join(process.cwd(), "data");
-    const bankFile = pathMod.join(dataDir, "verified_bank.json");
-
-    if (fsSync.existsSync(bankFile)) {
-      const ts = new Date().toISOString().replace(/[:.]/g, "-");
-      fsSync.copyFileSync(bankFile, pathMod.join(dataDir, `verified_bank.backup_${ts}.json`));
-    }
-
-    fsSync.writeFileSync(bankFile, "[]", "utf8");
-
-    // Reset harvest_plan.json back to full deficit if syllabus exists
-    const syllabusFile = pathMod.join(dataDir, "syllabus_chapters.json");
-    if (fsSync.existsSync(syllabusFile)) {
-      const syllabus = JSON.parse(fsSync.readFileSync(syllabusFile, "utf8"));
-      const PILLAR_TARGETS: Record<string, number> = {
-        "Arithmetic": 180,
-        "Algebra": 120,
-        "Geometry & Mensuration": 72,
-        "Number System & Speed Math": 60,
-        "Modern Maths & Trigonometry": 40,
-        "Data Interpretation & Data Sufficiency": 28,
-      };
-      const queue: any[] = [];
-      for (const p of syllabus) {
-        const perChapter = Math.ceil((PILLAR_TARGETS[p.pillar] || 24) / p.chapters.length);
-        for (const ch of p.chapters) {
-          queue.push({ pillar: p.pillar, chapter: ch, current: 0, target: perChapter, deficit: perChapter });
-        }
-      }
-      queue.sort((a, b) => b.deficit - a.deficit);
-      fsSync.writeFileSync(pathMod.join(dataDir, "harvest_plan.json"), JSON.stringify(queue, null, 2), "utf8");
-    }
-
-    return new Response(JSON.stringify({ ok: true, total: 0, message: "Vault reset to 0" }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    });
-  } catch (err: any) {
-    return new Response(JSON.stringify({ ok: false, error: err?.message || "Reset failed" }), {
-      status: 500,
-      headers: { "Content-Type": "application/json" },
-    });
-  }
+  // A reset endpoint must not silently clear only the ephemeral local file while
+  // leaving the Redis source of truth untouched. No UI currently calls this route.
+  return NextResponse.json(
+    { ok: false, error: "Vault reset is disabled. Use a separately verified, backed-up maintenance operation." },
+    { status: 405 }
+  );
 }
