@@ -1,6 +1,6 @@
 ﻿import { GoogleGenAI } from "@google/genai";
 import { NextResponse } from "next/server";
-import { validateRcTestResponse } from "@/lib/rcTestVerifier";
+import { recoverExactEvidenceQuote, validateRcTestResponse } from "@/lib/rcTestVerifier";
 import { rebalanceRcAnswerOptions } from "@/lib/rcAnswerBalancer";
 import { selectRcSourcePassage } from "@/lib/rcSourcePassage";
 
@@ -376,6 +376,17 @@ Return ONLY valid JSON with these exact keys:
         try {
           const raw = await generateJsonWithFallback(retryPrompt, 6500, true);
           parsed = attachRcSourcePassages(extractJsonObject(raw), preparedSources);
+          if (parsed && typeof parsed === "object" && "passages" in parsed && Array.isArray(parsed.passages)) {
+            parsed.passages.forEach((passage, passageIndex) => {
+              if (!passage || typeof passage !== "object" || !("questions" in passage) || !Array.isArray(passage.questions)) return;
+              const sourceText = preparedSources[passageIndex]?.text || "";
+              passage.questions.forEach((question) => {
+                if (!question || typeof question !== "object" || !("evidence" in question) || typeof question.evidence !== "string") return;
+                const exactQuote = recoverExactEvidenceQuote(sourceText, question.evidence);
+                if (exactQuote) question.evidence = exactQuote;
+              });
+            });
+          }
           validationErrors = validateRcTestResponse(parsed, expectedEssayIds);
           generationError = '';
           if (validationErrors.length === 0) break;
