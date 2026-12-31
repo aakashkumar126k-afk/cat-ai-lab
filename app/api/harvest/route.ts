@@ -34,6 +34,16 @@ const SECTION_WEIGHTS: Record<string, number> = {
 
 const CAT_SECTIONS = Object.keys(SECTION_WEIGHTS);
 
+// Compare the complete normalized stem, not an arbitrary 75-character prefix.
+function normalizeQuestionText(value: unknown): string {
+  return String(value ?? "")
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\\s+/g, " ")
+    .trim();
+}
+
 function getRedisConfig(): { url: string; token: string } | null {
   const url =
     process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || "";
@@ -48,10 +58,14 @@ function isCleanQuestion(q: any): q is StoredQuestion {
   if (!q || typeof q.question !== "string" || q.question.trim().length === 0) {
     return false;
   }
-  const qType = q.questionType === "TITA" ? "TITA" : "MCQ";
-  if (qType === "TITA") {
-    return Boolean(String(q.titaAnswer ?? "").trim());
+  if (q.questionType !== "TITA" && q.questionType !== "MCQ") return false;
+  if (typeof q.id !== "string" || !q.id.trim()) return false;
+  if (typeof q.section !== "string" || !CAT_SECTIONS.includes(detectSection(q.section))) return false;
+  if (typeof q.explanation !== "string" || !q.explanation.trim()) return false;
+  if (q.questionType === "TITA") {
+    return typeof q.titaAnswer === "string" && /^-?\\d+(?:\\.\\d+)?$/.test(q.titaAnswer.trim());
   }
+  if (!["A", "B", "C", "D"].includes(q.correctAnswer)) return false;
   const opts = q.options;
   if (!opts || typeof opts !== "object") return false;
   const vals = [
