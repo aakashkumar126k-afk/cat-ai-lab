@@ -1068,8 +1068,8 @@ export default function Home() {
       } catch {
         // Ignore malformed or unavailable local storage.
       }
+      refreshBankStats();
     }, 0);
-    refreshBankStats();
     fetch("/api/custom-mocks", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
