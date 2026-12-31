@@ -217,16 +217,33 @@ function getTopicBlueprints(topic: string): {
   };
 }
 
-function normalizeQuestion(q: any, fallbackTopic: string): Question {
+type UnknownRecord = Record<string, unknown>;
+
+function asRecord(value: unknown): UnknownRecord {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? value as UnknownRecord
+    : {};
+}
+
+function asText(value: unknown): string {
+  return typeof value === "string" || typeof value === "number"
+    ? String(value).trim()
+    : "";
+}
+
+function normalizeQuestion(input: unknown, fallbackTopic: string): Question {
+  const q = asRecord(input);
+  const rawOptions = asRecord(q.options);
+  const verification = asRecord(q.verification);
   const options = {
-    A: String(q?.options?.A ?? "").replace(/^Option\s*A\s*[:.)-]\s*/i, "").trim(),
-    B: String(q?.options?.B ?? "").replace(/^Option\s*B\s*[:.)-]\s*/i, "").trim(),
-    C: String(q?.options?.C ?? "").replace(/^Option\s*C\s*[:.)-]\s*/i, "").trim(),
-    D: String(q?.options?.D ?? "").replace(/^Option\s*D\s*[:.)-]\s*/i, "").trim(),
+    A: String(rawOptions.A ?? "").replace(/^Option\s*A\s*[:.)-]\s*/i, "").trim(),
+    B: String(rawOptions.B ?? "").replace(/^Option\s*B\s*[:.)-]\s*/i, "").trim(),
+    C: String(rawOptions.C ?? "").replace(/^Option\s*C\s*[:.)-]\s*/i, "").trim(),
+    D: String(rawOptions.D ?? "").replace(/^Option\s*D\s*[:.)-]\s*/i, "").trim(),
   };
 
   const rawAnswer = String(
-    q?.correctAnswer ?? q?.answer ?? ""
+    q.correctAnswer ?? q.answer ?? ""
   ).trim().toUpperCase();
 
   let answer = rawAnswer;
@@ -247,16 +264,16 @@ function normalizeQuestion(q: any, fallbackTopic: string): Question {
     answer = matchingOption?.[0] ?? "";
   }
 
-  const rawType = String(q?.questionType ?? "MCQ").trim().toUpperCase();
+  const rawType = String(q.questionType ?? "MCQ").trim().toUpperCase();
   const questionType: "MCQ" | "TITA" = rawType === "TITA" ? "TITA" : "MCQ";
 
   const expectedStr =
-    q?.verification?.expected === undefined ||
-    q?.verification?.expected === null
+    verification.expected === undefined ||
+    verification.expected === null
       ? ""
-      : String(q.verification.expected).trim();
+      : asText(verification.expected).trim();
 
-  const rawTita = String(q?.titaAnswer ?? "").trim();
+  const rawTita = String(q.titaAnswer ?? "").trim();
   const titaAnswer =
     rawTita ||
     expectedStr ||
@@ -265,24 +282,24 @@ function normalizeQuestion(q: any, fallbackTopic: string): Question {
       : "");
 
   return {
-    question: String(q?.question ?? "").trim(),
-    scratchpad_math: String(q?.scratchpad_math ?? "").trim(),
+    question: String(q.question ?? "").trim(),
+    scratchpad_math: String(q.scratchpad_math ?? "").trim(),
     questionType,
     options,
     correctAnswer: (["A", "B", "C", "D"].includes(answer)
       ? answer
       : "") as Question["correctAnswer"],
     titaAnswer,
-    explanation: String(q?.explanation ?? "").trim(),
-    topic: String(q?.topic ?? fallbackTopic).trim() || fallbackTopic,
+    explanation: String(q.explanation ?? "").trim(),
+    topic: String(q.topic ?? fallbackTopic).trim() || fallbackTopic,
     verification: {
-      expression: String(q?.verification?.expression ?? "").trim(),
+      expression: String(verification.expression ?? "").trim(),
       expected: expectedStr,
     },
   };
 }
 
-function safeJsonParse(raw: string): any {
+function safeJsonParse(raw: string): unknown {
   try {
     return JSON.parse(raw);
   } catch {
@@ -301,7 +318,7 @@ function parseQuestions(raw: string, fallbackTopic: string): Question[] {
     .replace(/```/g, "")
     .trim();
 
-  let parsed: any;
+  let parsed: unknown;
 
   try {
     parsed = safeJsonParse(cleaned);
@@ -316,29 +333,31 @@ function parseQuestions(raw: string, fallbackTopic: string): Question[] {
     parsed = safeJsonParse(cleaned.slice(start, end + 1));
   }
 
-  const questions = Array.isArray(parsed)
-    ? parsed
-    : parsed.questions;
+  const parsedRecord = asRecord(parsed);
+  const questions = Array.isArray(parsed) ? parsed : parsedRecord.questions;
 
   if (!Array.isArray(questions)) {
     throw new Error("AI response does not contain a questions array.");
   }
 
-  return questions.map((item: any) => normalizeQuestion(item, fallbackTopic));
+  return questions.map((item: unknown) => normalizeQuestion(item, fallbackTopic));
 }
 
-function isValidQuestion(q: any): q is Question {
+function isValidQuestion(value: unknown): value is Question {
+  const q = asRecord(value);
+  const options = asRecord(q.options);
+  const verification = asRecord(q.verification);
   if (
-    typeof q?.question !== "string" ||
+    typeof q.question !== "string" ||
     q.question.trim().length === 0 ||
-    typeof q?.scratchpad_math !== "string" ||
+    typeof q.scratchpad_math !== "string" ||
     q.scratchpad_math.trim().length < 25 ||
-    typeof q?.explanation !== "string" ||
+    typeof q.explanation !== "string" ||
     q.explanation.trim().length === 0 ||
-    typeof q?.verification?.expression !== "string" ||
-    q.verification.expression.trim().length === 0 ||
-    typeof q?.verification?.expected !== "string" ||
-    q.verification.expected.trim().length === 0
+    typeof verification.expression !== "string" ||
+    String(verification.expression).trim().length === 0 ||
+    typeof verification.expected !== "string" ||
+    String(verification.expected).trim().length === 0
   ) {
     return false;
   }
@@ -1046,7 +1065,7 @@ async function generateExactTopicQuestions(
 
 export async function POST(request: Request) {
   try {
-    let body: any;
+    let body: unknown;
 
     try {
       body = await request.json();
