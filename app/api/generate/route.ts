@@ -13,6 +13,7 @@ const OPENROUTER_MODELS = [
 
 type Question = {
   question: string;
+  scratchpad_math: string;
   questionType: "MCQ" | "TITA";
   options: {
     A: string;
@@ -267,6 +268,7 @@ function normalizeQuestion(q: any, fallbackTopic: string): Question {
 
   return {
     question: String(q?.question ?? "").trim(),
+    scratchpad_math: String(q?.scratchpad_math ?? "").trim(),
     questionType,
     options,
     correctAnswer: (["A", "B", "C", "D"].includes(answer)
@@ -331,6 +333,8 @@ function isValidQuestion(q: any): q is Question {
   if (
     typeof q?.question !== "string" ||
     q.question.trim().length === 0 ||
+    typeof q?.scratchpad_math !== "string" ||
+    q.scratchpad_math.trim().length < 25 ||
     typeof q?.explanation !== "string" ||
     q.explanation.trim().length === 0 ||
     typeof q?.verification?.expression !== "string" ||
@@ -842,6 +846,9 @@ function passesDifficultyGate(
 ): { passed: boolean; reason?: string } {
   const text = q.question.trim();
   const lower = text.toLowerCase();
+  if (q.scratchpad_math.trim().length < 40) {
+    return { passed: false, reason: "Missing or insufficient scratchpad solution." };
+  }
   const { sectionLabel } = getTopicBlueprints(requestedTopic);
   const words = text.match(/[a-zA-Z]+/g) ?? [];
   const numbers = text.match(/\d+(?:\.\d+)?%?/g) ?? [];
