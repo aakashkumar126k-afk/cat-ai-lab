@@ -1810,7 +1810,7 @@ export default function Home() {
     if (currentIndex === sessionQuestionCount - 1) {
       finalizeTest();
     } else {
-      setCurrentIndex((prev) => prev + 1);
+      goToPracticeQuestion(Math.min(activeQuestions.length - 1, currentIndex + 1));
     }
   }
 
@@ -3030,7 +3030,7 @@ export default function Home() {
                               <button
                                 key={index}
                                 type="button"
-                                onClick={() => goToPracticeQuestion(index))}
+                                onClick={() => goToPracticeQuestion(index)}
                                 className={`h-10 w-10 text-sm font-bold transition ${paletteStyle} ${
                                   isCurrent ? "ring-2 ring-blue-600 ring-offset-2" : ""
                                 }`}
