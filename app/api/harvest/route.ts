@@ -40,7 +40,7 @@ function normalizeQuestionText(value: unknown): string {
     .normalize("NFKC")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
-    .replace(/\\s+/g, " ")
+    .replace(/\s+/g, " ")
     .trim();
 }
 
@@ -95,56 +95,46 @@ async function readBank(): Promise<StoredQuestion[]> {
   const redis = getRedisConfig();
   const localSeed = readLocalSeedBank();
 
-  if (!redis) {
+  // Local JSON is a development seed only. In a deployed environment with Redis
+  // configured, never silently substitute a stale local snapshot for cloud data.
+  if (!redis) return localSeed;
+
+  const res = await fetch(redis.url, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${redis.token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(["GET", REDIS_KEY]),
+    cache: "no-store",
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) {
+    throw new Error(`Vault cloud read failed (HTTP ${res.status}). No local fallback was used.`);
+  }
+
+  const data = await res.json();
+  if (data?.result === null || data?.result === undefined) {
+    if (localSeed.length > 0) {
+      const migrated = await writeBank(localSeed);
+      if (!migrated) throw new Error("Vault seed migration could not be persisted to Redis.");
+    }
     return localSeed;
   }
 
-  try {
-    const res = await fetch(redis.url, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${redis.token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(["GET", REDIS_KEY]),
-      cache: "no-store",
-    });
+  let parsed: unknown = data.result;
+  if (typeof parsed === "string") parsed = JSON.parse(parsed);
+  if (typeof parsed === "string") parsed = JSON.parse(parsed);
+  if (!Array.isArray(parsed)) throw new Error("Vault cloud data has an invalid format.");
 
-    if (!res.ok) return localSeed;
-
-    const data = await res.json();
-    if (!data?.result) {
-      if (localSeed.length > 0) {
-        await writeBank(localSeed);
-      }
-      return localSeed;
-    }
-
-    let parsed: unknown = data.result;
-    if (typeof parsed === "string") {
-      parsed = JSON.parse(parsed);
-    }
-    if (typeof parsed === "string") {
-      parsed = JSON.parse(parsed);
-    }
-
-    if (Array.isArray(parsed) && parsed.length > 0) {
-      const cleaned = parsed.filter(isCleanQuestion);
-      return cleaned.length > 0 ? cleaned : localSeed;
-    }
-
-    return localSeed;
-  } catch {
-    return localSeed;
-  }
+  // An intentionally empty cloud bank is valid and must not resurrect stale seed data.
+  return parsed.filter(isCleanQuestion);
 }
 
 async function writeBank(questions: StoredQuestion[]): Promise<boolean> {
   if (!Array.isArray(questions)) return false;
-
   const cleaned = questions.filter(isCleanQuestion);
   const redis = getRedisConfig();
-  let redisSaved = false;
 
   if (redis) {
     try {
@@ -155,27 +145,29 @@ async function writeBank(questions: StoredQuestion[]): Promise<boolean> {
           "Content-Type": "application/json",
         },
         body: JSON.stringify(["SET", REDIS_KEY, JSON.stringify(cleaned)]),
+        signal: AbortSignal.timeout(8000),
       });
-      if (res.ok) {
-        const data = await res.json();
-        redisSaved = data?.result === "OK";
-      }
+      if (!res.ok) return false;
+      const data = await res.json();
+      return data?.result === "OK";
     } catch (err) {
       console.error("Redis write failed:", err);
+      return false;
     }
   }
 
+  // Local persistence is supported only for local development. Vercel's
+  // filesystem is ephemeral/read-only and must never be reported as durable.
+  if (process.env.VERCEL) return false;
   try {
     const dir = path.dirname(BANK_PATH);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(BANK_PATH, JSON.stringify(cleaned, null, 2), "utf-8");
-  } catch {
-    // Read-only filesystem fallback
+    return true;
+  } catch (err) {
+    console.error("Local Vault write failed:", err);
+    return false;
   }
-
-  return redisSaved;
 }
 
 function detectSection(sectionOrTopic: string): string {
@@ -539,16 +531,11 @@ const body = await request.json().catch(() => ({} as Record<string, unknown>));
       );
     }
 
-    const existingPrefixes = new Set(
-      const prefix = normalizeQuestionText(q.question);
-    );
+    const existingPrefixes = new Set(bank.map((item) => normalizeQuestionText(item.question)));
 
     let added = 0;
     for (const q of genData.questions) {
-      const prefix = String(q.question || "")
-        .toLowerCase()
-        .replace(/\s+/g, " ")
-        .slice(0, 75);
+      const prefix = normalizeQuestionText(q.question);
 
       if (!prefix || existingPrefixes.has(prefix)) continue;
 
