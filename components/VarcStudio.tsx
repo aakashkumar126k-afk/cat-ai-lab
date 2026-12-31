@@ -794,10 +794,16 @@ export default function VarcStudio() {
 
       if (!res.ok) {
         const failure = await res.json().catch(() => ({}));
+        const details = Array.isArray(failure?.validationErrors)
+          ? failure.validationErrors
+              .filter((item: unknown): item is string => typeof item === "string" && item.trim())
+              .slice(0, 3)
+          : [];
         const message =
-          typeof failure?.error === "string" && failure.error.trim()
+          (typeof failure?.error === "string" && failure.error.trim()
             ? failure.error
-            : "RC test generation failed (HTTP " + res.status + "). Please retry.";
+            : "RC test generation failed (HTTP " + res.status + "). Please retry.") +
+          (details.length ? "\\n\\nValidation details:\\n• " + details.join("\\n• ") : "");
         alert(message);
         return;
       }
