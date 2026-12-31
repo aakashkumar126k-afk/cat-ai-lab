@@ -246,12 +246,14 @@ async function fetchFullArticleText(url: string): Promise<string> {
     const articleText = articleParagraphs.join("\n\n").trim();
     const pageText = pageParagraphs.join("\n\n").trim();
 
-    // Prefer publisher-defined content containers regardless of an arbitrary
-    // word threshold. Use page-wide extraction only when no article body exists.
-    const semanticTexts = [articleText, namedArticleText]
+    // Some publishers expose a short semantic <article> shell while the
+    // complete article paragraphs sit elsewhere in the page. Compare all
+    // cleaned candidates and keep the richest text; downstream contamination,
+    // provenance, opening and completeness checks remain strict.
+    const semanticTexts = [articleText, namedArticleText, pageText]
       .filter((candidate) => countWords(candidate) > 0)
       .sort((left, right) => countWords(right) - countWords(left));
-    let bestText = semanticTexts[0] || pageText;
+    let bestText = semanticTexts[0] || "";
 
     // Prefer publisher-provided Article/NewsArticle JSON-LD when it contains
     // a full-length body. It is usually cleaner than rendered page markup,
