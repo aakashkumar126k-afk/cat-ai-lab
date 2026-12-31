@@ -659,16 +659,19 @@ export function PhysicalMockPanel() {
     const nextSection = activeSections.slice(currentPosition + 1).find(
       (section) => (parsedMock.sections[section] || []).length > 0
     );
-    if (nextSection) {
-      setActiveSec(nextSection);
-      setQIdx(0);
-      setVisited((prev) => ({ ...prev, [nextSection + "-0"]: true }));
-      setStatusMsg(activeSec + " time is over. Moved to " + nextSection + ".");
-    } else {
-      setSubmitted(true);
-      setActiveNav("review");
-      setStatusMsg("Section time is over. Mock submitted for review.");
-    }
+    const timeout = window.setTimeout(() => {
+      if (nextSection) {
+        setActiveSec(nextSection);
+        setQIdx(0);
+        setVisited((prev) => ({ ...prev, [nextSection + "-0"]: true }));
+        setStatusMsg(activeSec + " time is over. Moved to " + nextSection + ".");
+      } else {
+        setSubmitted(true);
+        setActiveNav("review");
+        setStatusMsg("Section time is over. Mock submitted for review.");
+      }
+    }, 0);
+    return () => window.clearTimeout(timeout);
   }, [parsedMock, submitted, activeNav, activeSec, timers, mode, sectionalTarget]);
 
   const sectionsList: SecKey[] =
