@@ -622,14 +622,24 @@ export default function VarcStudio() {
   }
 
   async function toggleBookmark(essay: VarcEssay) {
-    const res = await fetch("/api/varc", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "bookmark", essay }),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      setBookmarks(data.bookmarks || []);
+    try {
+      const res = await fetch("/api/varc", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "bookmark", essay }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        alert(data?.error || "Bookmark could not be saved. Your existing bookmarks are unchanged; please retry.");
+        return;
+      }
+      if (!Array.isArray(data?.bookmarks)) {
+        alert("The Vault returned an invalid bookmark response. Your local bookmark list was not changed.");
+        return;
+      }
+      setBookmarks(data.bookmarks);
+    } catch {
+      alert("Bookmark could not be saved because the Vault is unreachable. Please check your connection and retry.");
     }
   }
 
@@ -752,9 +762,12 @@ export default function VarcStudio() {
 
       const data = await res.json();
       const passages: RcPassageSet[] = Array.isArray(data?.passages) ? data.passages : [];
+      const expectedEssayIds = new Set(chosen.map((essay) => essay.id));
+      const returnedEssayIds = passages.map((passage) => String(passage?.essayId || ""));
       const validTest =
         passages.length === 4 &&
-        new Set(passages.map((passage) => String(passage?.essayId || ""))).size === 4 &&
+        new Set(returnedEssayIds).size === 4 &&
+        returnedEssayIds.every((id) => expectedEssayIds.has(id)) &&
         passages.every((passage) =>
           Array.isArray(passage?.questions) &&
           passage.questions.length === 4 &&
