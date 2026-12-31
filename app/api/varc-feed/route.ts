@@ -893,14 +893,14 @@ export async function POST(req: Request) {
         if (relevanceScore < -20) {
           return { item, passage: null as string | null, reason: "Low CAT-RC relevance after full-article review (score " + relevanceScore + ")" };
         }
-        const sourceWords = rawText.trim().split(/\\s+/).filter(Boolean).length;
+        const sourceWords = rawText.trim().split(/\s+/).filter(Boolean).length;
         const passage = condenseToCatPassage(rawText);
         if (!passage) {
           return { item, passage: null as string | null, reason: rawText ? "Full article extraction did not yield a complete, coherent article body (" + sourceWords + " words)" : "Full article could not be extracted; RSS metadata is not accepted as article text" };
         }
         const contextIssue = getRcPassageOpeningIssue(passage);
         if (contextIssue) return { item, passage: null as string | null, reason: contextIssue };
-        const actualWords = passage.trim().split(/\\s+/).filter(Boolean).length;
+        const actualWords = passage.trim().split(/\s+/).filter(Boolean).length;
         const quality = verifyCatEssay({
           id: item.id, title: item.title, source: item.source, url: item.url,
           category: item.category, excerpt: passage, provenance: "publisher_article",
@@ -925,7 +925,7 @@ export async function POST(req: Request) {
           diagnostics.push({ source: result.item.source, title: result.item.title, status: "rejected", detail: "Another essay from this publication is already in this batch" });
           continue;
         }
-        const actualWords = result.passage.trim().split(/\\s+/).filter(Boolean).length;
+        const actualWords = result.passage.trim().split(/\s+/).filter(Boolean).length;
         usedSources.add(srcKey);
         enriched.push({
           ...result.item, excerpt: result.passage, content: result.passage,
