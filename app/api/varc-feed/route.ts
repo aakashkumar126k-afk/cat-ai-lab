@@ -819,7 +819,11 @@ async function fetchArticleMedia(articleUrl: string): Promise<{ hero?: string; i
 export async function POST(req: Request) {
   try {
     const body = await req.json().catch(() => ({}));
-    const seenIds = new Set<string>(Array.isArray(body?.seenIds) ? body.seenIds.map(String) : []);
+    // Client exclusions represent this user's completed/read/currently queued
+    // essays. Keep them separate from the shared Redis rotation ledger so a
+    // small global candidate pool cannot starve an individual user's feed.
+    const clientSeenIds = new Set<string>(Array.isArray(body?.seenIds) ? body.seenIds.map(String) : []);
+    const seenIds = new Set<string>(clientSeenIds);
     const count = Math.min(8, Math.max(6, Number(body?.count) || 6));
 
     const activeSources = VARC_SOURCES_20.filter((s) => !s.paywalled);
@@ -892,6 +896,15 @@ export async function POST(req: Request) {
     // Search the full discovered pool when necessary; the previous 20-per-slot
     // cap could stop before usable articles later in the ranked source rotation.
     const candidates = pickMixedUnseenEssays(relevanceRanked, seenIds, count * 40);
+    // First prefer articles not served anywhere in the last 48 hours. If that
+    // shared rotation pool cannot supply six complete essays, fall back to
+    // publisher-verified articles that this user has not read or queued.
+    // This preserves personal deduplication without allowing other refreshes
+    // or users to exhaust the feed for everyone.
+    const primaryIds = new Set(candidates.map((item) => essayFingerprint(item)));
+    const fallbackCandidates = pickMixedUnseenEssays(relevanceRanked, clientSeenIds, count * 40)
+      .filter((item) => !primaryIds.has(essayFingerprint(item)));
+    const candidatePool = [...candidates, ...fallbackCandidates];
 
     const enriched: FeedEssay[] = [];
     const usedSources = new Set<string>();
@@ -900,7 +913,7 @@ export async function POST(req: Request) {
     // Inspect a wider candidate pool without opening every publisher request
     // at once. A 24-article wave is processed at a time, and later waves are
     // skipped as soon as six distinct, verified publications are available.
-    const candidateWindow = candidates.slice(0, Math.min(candidates.length, count * 16));
+    const candidateWindow = candidatePool.slice(0, Math.min(candidatePool.length, count * 32));
     const candidateBatches = Array.from({ length: Math.ceil(candidateWindow.length / 24) }, (_, index) =>
       candidateWindow.slice(index * 24, (index + 1) * 24)
     );
