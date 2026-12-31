@@ -1309,7 +1309,7 @@ const mins = Math.floor(readSeconds / 60);
             ref={passageContainerRef}
             onMouseUp={handleTextSelection}
             onTouchEnd={handleTextSelection}
-            className="varc-reader-paper rounded-2xl border p-7 shadow-sm lg:col-span-2"
+            className="varc-reader-paper rounded-2xl border p-7 shadow-sm"
           >
             <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
               {activeEssay.source} &bull; {activeEssay.wordCount} words
