@@ -215,6 +215,16 @@ export function validateRcTestResponse(
         }
       }
 
+      const qualityAudit = isRecord(question.qualityAudit) ? question.qualityAudit : null;
+      if (!qualityAudit || !nonEmptyString(qualityAudit.reasoningPath) || !nonEmptyString(qualityAudit.closestDistractor) || !nonEmptyString(qualityAudit.whyClosestDistractorFails) || !nonEmptyString(qualityAudit.whyCorrectAnswerWins)) {
+        errors.push(questionLabel + " is missing its independent difficulty and closest-distractor audit.");
+      } else {
+        const reasoningWords = wordCount(qualityAudit.reasoningPath);
+        const distractorWords = wordCount(qualityAudit.whyClosestDistractorFails);
+        if (reasoningWords < 12 || distractorWords < 8) errors.push(questionLabel + " quality audit is too superficial to demonstrate multi-step reasoning and distractor review.");
+        if (String(qualityAudit.closestDistractor).trim() === String(question.correctAnswer).trim()) errors.push(questionLabel + " identifies the correct answer as its closest distractor.");
+      }
+
       if (!nonEmptyString(question.explanation)) {
         errors.push(questionLabel + " is missing its explanation.");
       } else if (/\b(?:option|choice)\s+[ABCD]\b|\b(?:correct answer|answer)\s*(?:is|:)\s*[ABCD]\b/i.test(question.explanation)) {
