@@ -1157,9 +1157,9 @@ export async function POST(request: Request) {
         res.providers.forEach((p) => allProviders.add(p));
       });
 
-      if (allQuestions.length === 0) {
+      if (allQuestions.length !== requestedCount) {
         throw new Error(
-          "Could not generate verified questions for Full Quant. Please try again."
+          `Full Quant generation incomplete: verified ${allQuestions.length}/${requestedCount} questions. No partial mock was returned.`
         );
       }
 
@@ -1178,9 +1178,9 @@ export async function POST(request: Request) {
       requestedCount
     );
 
-    if (result.questions.length === 0) {
+    if (result.questions.length !== requestedCount) {
       throw new Error(
-        "All generated questions failed quality or mathematical verification. Please try again."
+        `Question generation incomplete: verified ${result.questions.length}/${requestedCount}. Please retry rather than using a partial set.`
       );
     }
 
