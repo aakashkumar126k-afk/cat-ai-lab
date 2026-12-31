@@ -897,16 +897,16 @@ export async function POST(req: Request) {
     const usedSources = new Set<string>();
     const diagnostics: Array<{ source: string; title: string; status: string; detail?: string }> = [];
 
-    // Keep the candidate window bounded, but evaluate its two 24-item waves
-    // concurrently. Sequential waves can consume the full 60-second route
-    // budget when several publishers are slow or time out.
-    const candidateWindow = candidates.slice(0, Math.min(candidates.length, count * 8));
+    // Inspect a wider candidate pool without opening every publisher request
+    // at once. A 24-article wave is processed at a time, and later waves are
+    // skipped as soon as six distinct, verified publications are available.
+    const candidateWindow = candidates.slice(0, Math.min(candidates.length, count * 16));
     const candidateBatches = Array.from({ length: Math.ceil(candidateWindow.length / 24) }, (_, index) =>
       candidateWindow.slice(index * 24, (index + 1) * 24)
     );
 
-    const checkedBatches = await Promise.all(candidateBatches.map((batch) =>
-      Promise.all(batch.map(async (item) => {
+    for (const batch of candidateBatches) {
+      const checked = await Promise.all(batch.map(async (item) => {
         const fetchedText = await fetchFullArticleText(item.url);
         // The Marginalian publishes its essay in RSS content:encoded. Its
         // rendered page may expose only a partial body, so prefer the fuller
@@ -944,10 +944,8 @@ export async function POST(req: Request) {
           item: { ...item, imageUrl: articleMedia.hero, articleImages: articleMedia.images, category: inferEssayCategory(item.title, passage) },
           passage, reason: "",
         };
-      }))
-    ));
+      }));
 
-    for (const checked of checkedBatches) {
       for (const result of checked) {
         const srcKey = result.item.source.trim().toLowerCase();
         if (!result.passage) {
