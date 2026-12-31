@@ -1223,7 +1223,7 @@ export default function Home() {
 
   useEffect(() => {
     if (showTest && !submitted && timerMode === "Timed Practice" && secondsLeft === 0) {
-      finalizeTest();
+      finalizeTest(true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [secondsLeft, showTest, submitted, timerMode]);
@@ -1299,68 +1299,23 @@ export default function Home() {
   ) {
     const duration = fullMock ? 2400 : questionsList.length * 120;
 
-    const newIds = questionsList
-      .map((q) => String(q.id))
-      .filter((id) => id.startsWith("q_"));
-    if (newIds.length > 0) {
-      const mergedIds = Array.from(new Set([...attemptedIds, ...newIds]));
-      setAttemptedIds(mergedIds);
-      try {
-        localStorage.setItem("cat_ai_attempted_ids", JSON.stringify(mergedIds));
-      } catch {
-        // Ignore storage errors
-      }
-    }
-
+    // A launched session may be abandoned. Only record usage after submission.
     let freshList = questionsList;
     try {
-      const storageKey = "cat_used_question_prefixes_v1";
-      const prevRaw = localStorage.getItem(storageKey);
-      const prevList: string[] = prevRaw ? JSON.parse(prevRaw) : [];
-      const seenSet = new Set(prevList);
+      const raw = localStorage.getItem("cat_used_question_prefixes_v1");
+      const previous: string[] = raw ? JSON.parse(raw) : [];
+      const seen = new Set(previous);
+      const normalize = (value: string) => value.normalize("NFKC").toLowerCase().replace(/[^a-z0-9]+/g, " ").replace(/\\s+/g, " ").trim();
       const filtered = questionsList.filter((q) => {
-        const p = String(q.question || "").toLowerCase().replace(/\s+/g, " ").slice(0, 75);
-        return !p || !seenSet.has(p);
+        const stem = normalize(String(q.question || ""));
+        return !stem || !seen.has(stem);
       });
-      if (filtered.length >= Math.min(5, questionsList.length)) {
-        freshList = filtered;
-      }
-      const nextSet = new Set(prevList);
-      freshList.forEach((q) => {
-        const p = String(q.question || "").toLowerCase().replace(/\s+/g, " ").slice(0, 75);
-        if (p) nextSet.add(p);
-      });
-      localStorage.setItem(storageKey, JSON.stringify([...nextSet].slice(-1500)));
+      if (filtered.length >= Math.min(5, questionsList.length)) freshList = filtered;
     } catch {
-      // Ignore storage errors
+      // Ignore storage errors; the session can still start.
     }
 
     setActiveQuestions(freshList);
-    if (source === "Verified Vault (Instant)" && freshList.length > 0) {
-      const consumedIds = freshList.map((q) => q.id).filter(Boolean);
-      const consumedQs = freshList.map((q) => ({ id: String(q.id), question: q.question }));
-      setBankStats((prev) => {
-        const nextTotal = Math.max(0, (prev?.total ?? 0) - freshList.length);
-        return { ...prev, total: nextTotal, readyForMock: nextTotal >= 22 };
-      });
-      fetch("/api/harvest", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode: "consume", ids: consumedIds, questions: consumedQs }),
-      })
-        .then((r) => r.json())
-        .then((d) => {
-          if (d && typeof d.total === "number") {
-            setBankStats((prev) => ({
-              ...prev,
-              total: d.total,
-              counts: d.counts || prev?.counts,
-              readyForMock: d.total >= 22,
-            }));
-          }
-        })
-        .catch(() => {});
-    }
     setQuestionSource(source);
     setIsFullMockMode(fullMock);
     setCurrentIndex(0);
@@ -1747,10 +1702,51 @@ export default function Home() {
     });
   }
 
-  function finalizeTest() {
+  function finalizeTest(autoSubmit = false) {
     if (submitted) return;
+    if (!autoSubmit && !window.confirm("Submit this test now? You will not be able to change your answers after submission.")) return;
     setSubmitted(true);
     setShowCalculator(false);
+
+    const completedIds = activeQuestions.map((q) => String(q.id)).filter((id) => id.startsWith("q_"));
+    if (completedIds.length > 0) {
+      const mergedIds = Array.from(new Set([...attemptedIds, ...completedIds]));
+      setAttemptedIds(mergedIds);
+      try {
+        localStorage.setItem("cat_ai_attempted_ids", JSON.stringify(mergedIds));
+        const raw = localStorage.getItem("cat_used_question_prefixes_v1");
+        const previous: string[] = raw ? JSON.parse(raw) : [];
+        const normalize = (value: string) => value.normalize("NFKC").toLowerCase().replace(/[^a-z0-9]+/g, " ").replace(/\\s+/g, " ").trim();
+        const next = new Set(previous);
+        activeQuestions.forEach((q) => {
+          const stem = normalize(String(q.question || ""));
+          if (stem) next.add(stem);
+        });
+        localStorage.setItem("cat_used_question_prefixes_v1", JSON.stringify([...next].slice(-1500)));
+      } catch {
+        // Ignore storage errors; scoring remains available.
+      }
+    }
+
+    if (questionSource === "Verified Vault (Instant)" && activeQuestions.length > 0) {
+      fetch("/api/harvest", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "consume",
+          ids: activeQuestions.map((q) => q.id).filter(Boolean),
+          questions: activeQuestions.map((q) => ({ id: String(q.id), question: q.question })),
+        }),
+      })
+        .then(async (response) => {
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || "Vault usage could not be saved.");
+          if (typeof data.total === "number") {
+            setBankStats((prev) => ({ ...prev, total: data.total, counts: data.counts || prev?.counts, readyForMock: data.total >= 22 }));
+          }
+        })
+        .catch((error) => console.error("Vault usage persistence failed:", error));
+    }
 
     const totalSpentSeconds = Object.values(questionTimes).reduce((a, b) => a + b, 0);
     const avgTime = sessionQuestionCount
