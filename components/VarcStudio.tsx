@@ -664,6 +664,10 @@ export default function VarcStudio() {
     await new Promise((resolve) => window.setTimeout(resolve, 80));
     const selection = window.getSelection();
     const text = selection ? selection.toString().trim() : "";
+    const selectedNode = selection?.anchorNode;
+    // Ignore selections outside the article (browser chrome, side panel, controls).
+    // This prevents accidental explainer requests with unrelated page text.
+    if (!selectedNode || !passageContainerRef.current?.contains(selectedNode)) return;
     if (!text || text.length < 2 || text.length > 450 || (text === selectedSnippet && !explainerError)) return;
     await explainSnippet(text);
   }
