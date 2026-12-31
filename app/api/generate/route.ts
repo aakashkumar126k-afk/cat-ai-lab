@@ -370,24 +370,24 @@ function isValidQuestion(value: unknown): value is Question {
   }
 
   if (
-    typeof q?.options?.A !== "string" ||
-    q.options.A.trim().length === 0 ||
-    typeof q?.options?.B !== "string" ||
-    q.options.B.trim().length === 0 ||
-    typeof q?.options?.C !== "string" ||
-    q.options.C.trim().length === 0 ||
-    typeof q?.options?.D !== "string" ||
-    q.options.D.trim().length === 0 ||
-    !["A", "B", "C", "D"].includes(q?.correctAnswer)
+    typeof options.A !== "string" ||
+    String(options.A).trim().length === 0 ||
+    typeof options.B !== "string" ||
+    String(options.B).trim().length === 0 ||
+    typeof options.C !== "string" ||
+    String(options.C).trim().length === 0 ||
+    typeof options.D !== "string" ||
+    String(options.D).trim().length === 0 ||
+    (typeof q.correctAnswer !== "string" || !["A", "B", "C", "D"].includes(q.correctAnswer))
   ) {
     return false;
   }
 
   const rawOpts = [
-    q.options.A.trim(),
-    q.options.B.trim(),
-    q.options.C.trim(),
-    q.options.D.trim(),
+    String(options.A).trim(),
+    String(options.B).trim(),
+    String(options.C).trim(),
+    String(options.D).trim(),
   ];
 
   // Reject blank or all-zero placeholder options like {"A":"0","B":"0","C":"0","D":"0"}
@@ -1076,11 +1076,12 @@ export async function POST(request: Request) {
       );
     }
 
-    const topic = String(body.topic || "Arithmetic")
+    const requestBody = asRecord(body);
+    const topic = String(requestBody.topic || "Arithmetic")
       .trim()
       .slice(0, 150);
 
-    const requestedCount = Number(body.count ?? 5);
+    const requestedCount = Number(requestBody.count ?? 5);
 
     if (
       !Number.isInteger(requestedCount) ||
@@ -1093,7 +1094,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const difficulty = String(body.difficulty || "CAT Level").slice(0, 80);
+    const difficulty = String(requestBody.difficulty || "CAT Level").slice(0, 80);
 
     const geminiKeys = getApiKeys("GEMINI_API_KEY");
     const openRouterKeys = getApiKeys("OPENROUTER_API_KEY");
