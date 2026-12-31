@@ -1314,12 +1314,13 @@ const mins = Math.floor(readSeconds / 60);
             <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
               {activeEssay.source} &bull; {activeEssay.wordCount} words
             </p>
-            <div className="mt-1.5 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+            <div className="mt-1.5 flex flex-col gap-4">
               <h1 className="min-w-0 flex-1 text-2xl font-extrabold leading-snug text-slate-900">
                 {activeEssay.title}
               </h1>
-              {/* Easy-English Explainer pinned beside the passage heading */}
-          <div className="w-full lg:w-[340px] lg:shrink-0">
+            </div>
+              {/* Easy-English Explainer pinned above the reading passage */}
+          <div className="varc-reader-explainer-sticky">
             <div className="varc-reader-side rounded-2xl border p-4 shadow-sm">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-extrabold text-indigo-950">
@@ -1390,7 +1391,7 @@ const mins = Math.floor(readSeconds / 60);
               )}
             </div>
           </div>
-            </div>
+
               <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-500">
                 <span>Source: <strong className="text-slate-700">{activeEssay.source || "CAT Editorial Reader"}</strong></span>
                 {activeEssay.category ? <span>• {activeEssay.category}</span> : null}
