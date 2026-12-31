@@ -1,6 +1,4 @@
 import { GoogleGenAI } from "@google/genai";
-import { spawnSync } from "child_process";
-import fs from "fs";
 import { NextResponse } from "next/server";
 import path from "path";const GEMINI_MODELS = [
   "gemini-3.5-flash-lite",
@@ -468,68 +466,92 @@ function parseNumericOption(value: string): ParsedOption | null {
   return { primary: cleaned };
 }
 
-function resolvePythonScriptPath(): string | null {
-  const candidates = [
-    path.join(process.cwd(), "verify_math.py"),
-    path.join(process.cwd(), "verefy math.py"),
-  ];
-  for (const candidate of candidates) {
-    if (fs.existsSync(/*turbopackIgnore: true*/ candidate)) return candidate;
+function evaluateArithmeticExpression(source: string): number | null {
+  // Deliberately support only numeric arithmetic; never execute model-provided code.
+  const tokens = source.match(/(?:\\d+(?:\\.\\d*)?|\\.\\d+)|\\*\\*|[()+\\-*/^]/g) ?? [];
+  const compact = source.replace(/\\s+/g, "");
+  if (!tokens.length || tokens.join("") !== compact) return null;
+
+  let index = 0;
+  const peek = () => tokens[index];
+  const consume = (token?: string) => {
+    const current = tokens[index];
+    if (token && current !== token) throw new Error("Unexpected token");
+    index += 1;
+    return current;
+  };
+
+  const primary = (): number => {
+    if (peek() === "+") { consume("+"); return primary(); }
+    if (peek() === "-") { consume("-"); return -primary(); }
+    if (peek() === "(") {
+      consume("(");
+      const value = addSub();
+      consume(")");
+      return value;
+    }
+    const token = consume();
+    if (!token || !/^(?:\\d+(?:\\.\\d*)?|\\.\\d+)$/.test(token)) {
+      throw new Error("Expected a number");
+    }
+    return Number(token);
+  };
+
+  const power = (): number => {
+    const left = primary();
+    if (peek() === "**" || peek() === "^") {
+      consume();
+      const right = unary();
+      return left ** right;
+    }
+    return left;
+  };
+
+  const unary = (): number => {
+    if (peek() === "+") { consume("+"); return unary(); }
+    if (peek() === "-") { consume("-"); return -unary(); }
+    return power();
+  };
+
+  const multiplyDivide = (): number => {
+    let value = unary();
+    while (peek() === "*" || peek() === "/") {
+      const op = consume();
+      const right = unary();
+      value = op === "*" ? value * right : value / right;
+    }
+    return value;
+  };
+
+  function addSub(): number {
+    let value = multiplyDivide();
+    while (peek() === "+" || peek() === "-") {
+      const op = consume();
+      const right = multiplyDivide();
+      value = op === "+" ? value + right : value - right;
+    }
+    return value;
   }
-  return null;
+
+  try {
+    const result = addSub();
+    if (index !== tokens.length || !Number.isFinite(result)) return null;
+    return result;
+  } catch {
+    return null;
+  }
 }
 
 async function runPython(
   expression: string,
   expected: string
 ): Promise<{ verified: boolean }> {
-  const scriptPath = resolvePythonScriptPath();
-
-  if (scriptPath) {
-    const pyBins = ["python", "python3"];
-    for (const bin of pyBins) {
-      try {
-        const proc = spawnSync(/*turbopackIgnore: true*/ bin,
-          [scriptPath],
-          {
-            input: JSON.stringify({ expression, expected }),
-            encoding: "utf-8",
-            timeout: 4000,
-          }
-        );
-        if (!proc.error && proc.status === 0 && proc.stdout) {
-          const parsed = JSON.parse(proc.stdout.trim());
-          if (typeof parsed?.verified === "boolean") {
-            return { verified: parsed.verified };
-          }
-        }
-      } catch {
-        // Fallback below
-      }
-    }
-  }
-
-  try {
-    if (
-      !/^[0-9+\-*/().\s^]+$/.test(expression) ||
-      !/^[0-9+\-*/().\s^]+$/.test(expected)
-    ) {
-      return { verified: false };
-    }
-    const calcVal = Function(`"use strict"; return (${expression.replace(/\^/g, "**")});`)();
-    const expVal = Function(`"use strict"; return (${expected.replace(/\^/g, "**")});`)();
-    if (
-      typeof calcVal !== "number" ||
-      typeof expVal !== "number" ||
-      !isFinite(calcVal) ||
-      !isFinite(expVal)
-    ) {
-      return { verified: false };
-    }
-    return { verified: Math.abs(calcVal - expVal) < 1e-4 };
-  } catch {
-    return { verified: false };
-  }
+  const calcVal = evaluateArithmeticExpression(expression);
+  const expectedVal = evaluateArithmeticExpression(expected);
+  if (calcVal === null || expectedVal === null) return { verified: false };
+  return {
+    verified: Math.abs(calcVal - expectedVal) <= 1e-8 * Math.max(1, Math.abs(expectedVal)),
+  };
 }
 
 async function generateWithGemini(
@@ -1166,7 +1188,7 @@ export async function POST(request: Request) {
       return NextResponse.json({
         questions: allQuestions,
         provider: Array.from(allProviders).join(" + "),
-        verification: "Math PASS + All-5-Chapters CAT Blueprint PASS",
+        verification: "Arithmetic consistency PASS + All-5-Chapters CAT Blueprint PASS",
         verifiedCount: allQuestions.length,
         requestedCount,
       });
@@ -1187,7 +1209,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       questions: result.questions,
       provider: result.providers.join(" + "),
-      verification: "Math PASS + CAT Quality Gate PASS",
+      verification: "Arithmetic consistency PASS + CAT Quality Gate PASS",
       verifiedCount: result.questions.length,
       requestedCount,
     });
