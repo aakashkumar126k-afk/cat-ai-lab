@@ -1310,7 +1310,7 @@ export default function Home() {
         const stem = normalize(String(q.question || ""));
         return !stem || !seen.has(stem);
       });
-      if (filtered.length >= Math.min(5, questionsList.length)) freshList = filtered;
+      if (filtered.length === questionsList.length) freshList = filtered;
     } catch {
       // Ignore storage errors; the session can still start.
     }
@@ -1719,20 +1719,22 @@ export default function Home() {
     if (completedIds.length > 0) {
       const mergedIds = Array.from(new Set([...attemptedIds, ...completedIds]));
       setAttemptedIds(mergedIds);
-      try {
-        localStorage.setItem("cat_ai_attempted_ids", JSON.stringify(mergedIds));
-        const raw = localStorage.getItem("cat_used_question_prefixes_v1");
-        const previous: string[] = raw ? JSON.parse(raw) : [];
-        const normalize = (value: string) => value.normalize("NFKC").toLowerCase().replace(/[^a-z0-9]+/g, " ").replace(/\\s+/g, " ").trim();
-        const next = new Set(previous);
-        activeQuestions.forEach((q) => {
-          const stem = normalize(String(q.question || ""));
-          if (stem) next.add(stem);
-        });
-        localStorage.setItem("cat_used_question_prefixes_v1", JSON.stringify([...next].slice(-1500)));
-      } catch {
-        // Ignore storage errors; scoring remains available.
+    }
+    try {
+      if (completedIds.length > 0) {
+        localStorage.setItem("cat_ai_attempted_ids", JSON.stringify(Array.from(new Set([...attemptedIds, ...completedIds]))));
       }
+      const raw = localStorage.getItem("cat_used_question_prefixes_v1");
+      const previous: string[] = raw ? JSON.parse(raw) : [];
+      const normalize = (value: string) => value.normalize("NFKC").toLowerCase().replace(/[^a-z0-9]+/g, " ").replace(/\\s+/g, " ").trim();
+      const next = new Set(previous);
+      activeQuestions.forEach((q) => {
+        const stem = normalize(String(q.question || ""));
+        if (stem) next.add(stem);
+      });
+      localStorage.setItem("cat_used_question_prefixes_v1", JSON.stringify([...next].slice(-1500)));
+    } catch {
+      // Ignore storage errors; scoring remains available.
     }
 
     if (questionSource === "Verified Vault (Instant)" && activeQuestions.length > 0) {
