@@ -24,6 +24,13 @@ export type SavedCustomMock = {
 
 const MOCKS_FILE = path.join(process.cwd(), "data", "custom_mocks.json");
 
+function asRecord(value: unknown): Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : {};
+}
+
+
 function readMocks(): SavedCustomMock[] {
   try {
     if (!fs.existsSync(/*turbopackIgnore: true*/ MOCKS_FILE)) {
@@ -92,17 +99,20 @@ export async function POST(request: Request) {
 
     const incomingQuestions: CustomMockQuestion[] = Array.isArray(body?.questions)
       ? body.questions
-          .map((q: any, idx: number): CustomMockQuestion | null => {
-            const text = String(q?.question || "").trim();
+          .map((raw: unknown, idx: number): CustomMockQuestion | null => {
+            const q = asRecord(raw);
+            const rawOptionsValue = q.options;
+            const optionRecord = asRecord(rawOptionsValue);
+            const text = String(q.question || "").trim();
             if (!text) return null;
 
-            const rawType = String(q?.questionType || "MCQ").trim().toUpperCase();
+            const rawType = String(q.questionType || "MCQ").trim().toUpperCase();
             if (rawType !== "MCQ" && rawType !== "TITA") return null;
             const qType = rawType as "MCQ" | "TITA";
 
-            const rawOpts = Array.isArray(q?.options)
-              ? q.options
-              : [q?.options?.A ?? "", q?.options?.B ?? "", q?.options?.C ?? "", q?.options?.D ?? ""];
+            const rawOpts = Array.isArray(rawOptionsValue)
+              ? rawOptionsValue
+              : [optionRecord.A ?? "", optionRecord.B ?? "", optionRecord.C ?? "", optionRecord.D ?? ""];
             if (rawOpts.length !== 4) return null;
             const opts: [string, string, string, string] = [
               String(rawOpts[0] ?? "").trim(),
@@ -112,14 +122,14 @@ export async function POST(request: Request) {
             ];
 
             let ansIdx: number | null = null;
-            if (Number.isInteger(q?.answer) && q.answer >= 0 && q.answer <= 3) {
+            if (Number.isInteger(q.answer) && q.answer >= 0 && q.answer <= 3) {
               ansIdx = q.answer;
-            } else if (typeof q?.correctAnswer === "string") {
+            } else if (typeof q.correctAnswer === "string") {
               const map: Record<string, number> = { A: 0, B: 1, C: 2, D: 3 };
               ansIdx = map[q.correctAnswer.trim().toUpperCase()] ?? null;
             }
 
-            const titaAnswer = String(q?.titaAnswer ?? "").trim();
+            const titaAnswer = String(q.titaAnswer ?? "").trim();
             if (qType === "TITA" && !titaAnswer) return null;
             if (qType === "MCQ") {
               if (opts.some((value) => !value) || new Set(opts.map((value) => value.toLowerCase())).size !== 4 || ansIdx === null) return null;
@@ -127,15 +137,15 @@ export async function POST(request: Request) {
             }
 
             return {
-              id: String(q?.id || `cmq_${Date.now()}_${idx}`),
-              section: String(q?.section || "Unclassified").trim() || "Unclassified",
-              topic: String(q?.topic || q?.section || "Custom Mock").trim(),
+              id: String(q.id || `cmq_${Date.now()}_${idx}`),
+              section: String(q.section || "Unclassified").trim() || "Unclassified",
+              topic: String(q.topic || q?.section || "Custom Mock").trim(),
               questionType: qType,
               question: text,
               options: opts,
               answer: ansIdx ?? 0,
               titaAnswer,
-              explanation: String(q?.explanation || "").trim(),
+              explanation: String(q.explanation || "").trim(),
             };
           })
           .filter((item: CustomMockQuestion | null): item is CustomMockQuestion => item !== null)
