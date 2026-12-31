@@ -438,16 +438,32 @@
 }
 @media (min-width: 1024px) {
   .varc-reader-view .grid.grid-cols-1.gap-6.lg\:grid-cols-3 {
-    grid-template-columns: minmax(0, 2fr) minmax(300px, .92fr) !important;
+    grid-template-columns: minmax(0, min(100%, 1080px)) !important;
+    justify-content: center;
     align-items: start;
     gap: 24px !important;
   }
 }
+.varc-reader-view .varc-reader-paper .font-serif > p {
+  text-align: left;
+}
+.varc-reader-explainer-sticky {
+  position: sticky;
+  top: 92px;
+  z-index: 15;
+  width: 100%;
+  margin: 18px auto 22px;
+}
+.varc-reader-explainer-sticky .varc-reader-side {
+  width: 100%;
+}
+
 @media (max-width: 700px) {
   .varc-reader-view { padding: 14px !important; }
   .varc-reader-view .varc-reader-paper { padding: 20px !important; }
   .varc-reader-view .varc-reader-gallery { grid-template-columns: 1fr; }
   .varc-reader-view .varc-reader-hero img { max-height: 320px; }
   .varc-reader-view .varc-reader-side { position: static !important; }
+  .varc-reader-explainer-sticky { position: static !important; margin: 16px 0; }
   .varc-reader-view > .varc-reader-container > .mb-5 { position: static; }
 }
