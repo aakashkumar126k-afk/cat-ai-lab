@@ -368,42 +368,73 @@ export async function POST(request: Request) {
 const body = await request.json().catch(() => ({} as Record<string, unknown>));
     if (body?.action === "import" && Array.isArray(body?.questions)) {
       const bank = await readBank();
-      const seen = new Set(
-        normalizeQuestionText(q.question)
-      );
+      const seen = new Set(bank.map((q) => normalizeQuestionText(q.question)));
       let added = 0;
+      let rejected = 0;
+      let duplicates = 0;
       const newItems: StoredQuestion[] = [];
+
       for (let i = 0; i < body.questions.length; i++) {
         const rawQ = body.questions[i];
-        const text = String(rawQ?.question || "").trim();
-        const key = normalizeQuestionText(text);
-        if (!key || seen.has(key)) continue;
-        seen.add(key);
-        const optsObj = rawQ?.options && typeof rawQ.options === "object"
+        const question = String(rawQ?.question || "").trim();
+        const key = normalizeQuestionText(question);
+        if (!key) {
+          rejected += 1;
+          continue;
+        }
+        if (seen.has(key)) {
+          duplicates += 1;
+          continue;
+        }
+
+        const questionType = String(rawQ?.questionType || "MCQ").trim().toUpperCase();
+        const section = detectSection(String(rawQ?.section || rawQ?.topic || ""));
+        const options = rawQ?.options && typeof rawQ.options === "object"
           ? {
-              A: String(rawQ.options.A || "Option A"),
-              B: String(rawQ.options.B || "Option B"),
-              C: String(rawQ.options.C || "Option C"),
-              D: String(rawQ.options.D || "Option D"),
+              A: String(rawQ.options.A ?? "").trim(),
+              B: String(rawQ.options.B ?? "").trim(),
+              C: String(rawQ.options.C ?? "").trim(),
+              D: String(rawQ.options.D ?? "").trim(),
             }
-          : { A: "Option A", B: "Option B", C: "Option C", D: "Option D" };
-        newItems.push({
+          : { A: "", B: "", C: "", D: "" };
+        const correctAnswer = String(rawQ?.correctAnswer ?? "").trim().toUpperCase();
+        const candidate: StoredQuestion = {
           id: String(rawQ?.id || `book_${Date.now()}_${i}`),
-          section: detectSection(String(rawQ?.section || "Arithmetic")),
+          section,
           topic: String(rawQ?.topic || rawQ?.section || "Book Practice").trim(),
-          questionType: String(rawQ?.questionType || "MCQ").toUpperCase() === "TITA" ? "TITA" : "MCQ",
-          question: text,
-          options: optsObj,
-          correctAnswer: (["A", "B", "C", "D"].includes(String(rawQ?.correctAnswer || "A").trim().toUpperCase()) ? String(rawQ?.correctAnswer || "A").trim().toUpperCase() : "A") as "A" | "B" | "C" | "D",
-          titaAnswer: String(rawQ?.titaAnswer || ""),
-          explanation: String(rawQ?.explanation || "Book practice question.").trim(),
+          questionType: questionType === "TITA" ? "TITA" : "MCQ",
+          question,
+          options,
+          correctAnswer: correctAnswer as "A" | "B" | "C" | "D",
+          titaAnswer: String(rawQ?.titaAnswer || "").trim(),
+          explanation: String(rawQ?.explanation || "").trim(),
           createdAt: new Date().toISOString(),
-        });
+          chapter: String(rawQ?.chapter || rawQ?.topic || "").trim() || undefined,
+        };
+
+        if (
+          (questionType !== "TITA" && questionType !== "MCQ") ||
+          !isCleanQuestion(candidate)
+        ) {
+          rejected += 1;
+          continue;
+        }
+
+        seen.add(key);
+        newItems.push(candidate);
         added += 1;
       }
+
       const merged = [...newItems, ...bank];
-      await writeBank(merged);
-      return NextResponse.json({ ok: true, added, total: merged.length });
+      const persisted = added === 0 ? true : await writeBank(merged);
+      return NextResponse.json({
+        ok: true,
+        added,
+        rejected,
+        duplicates,
+        total: merged.length,
+        persisted,
+      });
     }
 
   try {
