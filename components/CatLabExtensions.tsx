@@ -652,6 +652,24 @@ export function PhysicalMockPanel() {
     return () => window.clearInterval(t);
   }, [parsedMock, activeSec, qIdx, submitted, activeNav]);
 
+  useEffect(() => {
+    if (!parsedMock || submitted || activeNav !== "exam" || timers[activeSec] > 0) return;
+    const currentPosition = sectionsList.indexOf(activeSec);
+    const nextSection = sectionsList.slice(currentPosition + 1).find(
+      (section) => (parsedMock.sections[section] || []).length > 0
+    );
+    if (nextSection) {
+      setActiveSec(nextSection);
+      setQIdx(0);
+      setVisited((prev) => ({ ...prev, [nextSection + "-0"]: true }));
+      setStatusMsg(activeSec + " time is over. Moved to " + nextSection + ".");
+    } else {
+      setSubmitted(true);
+      setActiveNav("review");
+      setStatusMsg("Section time is over. Mock submitted for review.");
+    }
+  }, [parsedMock, submitted, activeNav, activeSec, timers, sectionsList]);
+
   const sectionsList: SecKey[] =
     mode === "sectional" ? [sectionalTarget] : ["VARC", "LRDI", "QA"];
 
@@ -1030,6 +1048,7 @@ export function PhysicalMockPanel() {
                 <button
                   type="button"
                   onClick={() => {
+                    if (!window.confirm("Submit this physical mock now? You will move to the review screen and cannot change responses.")) return;
                     setSubmitted(true);
                     setActiveNav("review");
                   }}
