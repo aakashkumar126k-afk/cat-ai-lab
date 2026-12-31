@@ -380,7 +380,7 @@ Return ONLY valid JSON with these exact keys:
             parsed.passages.forEach((passage, passageIndex) => {
               if (!passage || typeof passage !== "object" || !("questions" in passage) || !Array.isArray(passage.questions)) return;
               const sourceText = preparedSources[passageIndex]?.text || "";
-              passage.questions.forEach((question) => {
+              passage.questions.forEach((question: unknown) => {
                 if (!question || typeof question !== "object" || !("evidence" in question) || typeof question.evidence !== "string") return;
                 const exactQuote = recoverExactEvidenceQuote(sourceText, question.evidence);
                 if (exactQuote) question.evidence = exactQuote;
