@@ -861,9 +861,14 @@ export async function POST(req: Request) {
     const usedSources = new Set<string>();
     const diagnostics: Array<{ source: string; title: string; status: string; detail?: string }> = [];
 
-    for (let offset = 0; offset < candidates.length && enriched.length < count; offset += 24) {
-      const batch = candidates.slice(offset, offset + 24);
-      const checked = await Promise.all(batch.map(async (item) => {
+    // Bound work and evaluate up to three source batches concurrently so the
+    // 60-second route budget is not consumed by sequential 10-second fetch rounds.
+    const candidateWindow = candidates.slice(0, Math.min(candidates.length, count * 12));
+    const candidateBatches = Array.from({ length: Math.ceil(candidateWindow.length / 24) }, (_, index) =>
+      candidateWindow.slice(index * 24, (index + 1) * 24)
+    );
+    const checkedBatches = await Promise.all(candidateBatches.map((batch) =>
+      Promise.all(batch.map(async (item) => {
         const rawText = await fetchFullArticleText(item.url);
         if (isStudyNewsBrief(item.title, rawText)) {
           return { item, passage: null as string | null, reason: "Study-news report format is not suitable for CAT RC argument practice" };
@@ -901,8 +906,10 @@ export async function POST(req: Request) {
           passage,
           reason: "",
         };
-      }));
+      }))
+    ));
 
+    for (const checked of checkedBatches) {
       for (const result of checked) {
         const srcKey = result.item.source.trim().toLowerCase();
         if (!result.passage) {
