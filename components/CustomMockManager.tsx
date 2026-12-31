@@ -124,7 +124,7 @@ export default function CustomMockManager({
       const lines = block.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
       if (lines.length === 0) return;
 
-      let questionLines: string[] = [];
+      const questionLines: string[] = [];
       let optAVal = "";
       let optBVal = "";
       let optCVal = "";
@@ -215,14 +215,20 @@ export default function CustomMockManager({
       }
 
       const converted: CustomMockQuestion[] = arr
-        .map((q: any, i: number): CustomMockQuestion | null => {
-          const text = String(q?.question || "").trim();
+        .map((raw: unknown, i: number): CustomMockQuestion | null => {
+          const q = raw && typeof raw === "object" && !Array.isArray(raw)
+            ? raw as Record<string, unknown>
+            : null;
+          if (!q) return null;
+          const text = String(q.question || "").trim();
           if (!text) return null;
           const qType: "MCQ" | "TITA" =
-            String(q?.questionType || "MCQ").toUpperCase() === "TITA" ? "TITA" : "MCQ";
-          const rawOpts = Array.isArray(q?.options)
+            String(q.questionType || "MCQ").toUpperCase() === "TITA" ? "TITA" : "MCQ";
+          const rawOpts = Array.isArray(q.options)
             ? q.options
-            : [q?.options?.A, q?.options?.B, q?.options?.C, q?.options?.D];
+            : q.options && typeof q.options === "object"
+              ? ["A", "B", "C", "D"].map((key) => (q.options as Record<string, unknown>)[key])
+              : [];
           const opts: [string, string, string, string] = [
             String(rawOpts[0] ?? "Option A").trim() || "Option A",
             String(rawOpts[1] ?? "Option B").trim() || "Option B",
@@ -238,14 +244,14 @@ export default function CustomMockManager({
           }
           return {
             id: `bulk_${Date.now()}_${i}`,
-            section: String(q?.section || draftSection),
-            topic: String(q?.topic || q?.section || draftSection),
+            section: String(q.section || draftSection),
+            topic: String(q.topic || q.section || draftSection),
             questionType: qType,
             question: text,
             options: opts,
             answer: ans,
-            titaAnswer: String(q?.titaAnswer ?? "").trim(),
-            explanation: String(q?.explanation || "Imported question.").trim(),
+            titaAnswer: String(q.titaAnswer ?? "").trim(),
+            explanation: String(q.explanation || "Imported question.").trim(),
           };
         })
         .filter((x: CustomMockQuestion | null): x is CustomMockQuestion => x !== null);
