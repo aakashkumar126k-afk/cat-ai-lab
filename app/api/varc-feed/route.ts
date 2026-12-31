@@ -128,6 +128,22 @@ function cleanEssayWords(input: string): string {
     .trim();
 }
 
+function extractBalancedHtmlElement(markup: string, tagName: "article" | "main"): string {
+  const opening = new RegExp("<" + tagName + "\\b[^>]*>", "ig");
+  const match = opening.exec(markup);
+  if (!match) return "";
+  const tags = new RegExp("<\\\\/?" + tagName + "\\\\b[^>]*>", "ig");
+  tags.lastIndex = match.index;
+  let depth = 0;
+  let token: RegExpExecArray | null;
+  while ((token = tags.exec(markup))) {
+    if (/^<\\\\//.test(token[0])) depth -= 1;
+    else if (!/\\\\/\\\\s*>$/.test(token[0])) depth += 1;
+    if (depth === 0) return markup.slice(match.index + match[0].length, token.index);
+  }
+  return "";
+}
+
 async function fetchFullArticleText(url: string): Promise<string> {
   if (!url || !/^https?:\/\//i.test(url)) return "";
   const controller = new AbortController();
@@ -168,9 +184,9 @@ async function fetchFullArticleText(url: string): Promise<string> {
           !/^(?:©|copyright|privacy policy|terms of use|subscribe|sign up|related articles|you may also like)\b/i.test(p)
         );
 
-    const articleMatch =
-      html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i) ||
-      html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i);
+    const articleMarkup =
+      extractBalancedHtmlElement(html, "article") ||
+      extractBalancedHtmlElement(html, "main");
 
     // Some publishers, notably the Stanford Encyclopedia of Philosophy,
     // place the actual entry in named content divs rather than <article>/<main>.
@@ -198,7 +214,7 @@ async function fetchFullArticleText(url: string): Promise<string> {
       return "";
     };
 
-    const articleParagraphs = articleMatch ? extractParagraphs(articleMatch[1]) : [];
+    const articleParagraphs = articleMarkup ? extractParagraphs(articleMarkup) : [];
     // Prefer the exact publisher article body where a site exposes one;
     // these selectors avoid including the page footer and publication metadata.
     const namedArticleMarkup =
@@ -206,6 +222,13 @@ async function fetchFullArticleText(url: string): Promise<string> {
       extractDivContainer(html, "class", "entry-content") ||
       extractDivContainer(html, "class", "post_content") ||
       extractDivContainer(html, "class", "post-content") ||
+      extractDivContainer(html, "class", "article-content") ||
+      extractDivContainer(html, "class", "article__content") ||
+      extractDivContainer(html, "class", "article-body") ||
+      extractDivContainer(html, "class", "article__body") ||
+      extractDivContainer(html, "class", "story-body") ||
+      extractDivContainer(html, "class", "story__body") ||
+      extractDivContainer(html, "class", "post-body") ||
       extractDivContainer(html, "id", "article-content") ||
       extractDivContainer(html, "id", "main-text") ||
       extractDivContainer(html, "id", "article");
