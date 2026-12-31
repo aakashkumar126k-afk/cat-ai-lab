@@ -197,6 +197,20 @@ test("server feed ledger expires served articles after the rolling 48-hour windo
 });
 
 
+test("rejects BBC Audio and Front Row programme listings as non-article sources", async () => {
+  const { verifyCatEssay } = await import("../lib/catEssayVerifier.ts");
+  const result = verifyCatEssay({
+    id: "bbc-audio-front-row",
+    title: "BBC Audio | Front Row | Mad Musicals, Eric Whitacre and the Women's Prize",
+    source: "BBC",
+    url: "https://www.bbc.co.uk/programmes/example",
+    excerpt: sourceText,
+    provenance: "publisher_article",
+  });
+  assert.equal(result.passed, false);
+  assert.ok(result.reasons.some((reason) => reason.includes("Listicle/roundup/digest title")));
+});
+
 test("Stanford entry extraction preserves the preamble before the numbered article body", async () => {
   const { combineStanfordEntrySections } = await import("../lib/varcSourceAdapters.ts");
   const result = combineStanfordEntrySections("Opening overview.", "1. Main argument.");
