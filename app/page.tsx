@@ -3048,7 +3048,7 @@ export default function Home() {
 
                     <button
                       type="button"
-                      onClick={finalizeTest}
+                      onClick={() => finalizeTest()}
                       className="mt-8 w-full rounded-xl bg-red-600 py-3.5 text-sm font-bold text-white transition hover:bg-red-700"
                     >
                       Submit Section &amp; Finish
