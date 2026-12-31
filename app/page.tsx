@@ -1042,11 +1042,33 @@ export default function Home() {
   }
 
   useEffect(() => {
-    try {
-
-    } catch {
-      // Ignore storage errors
-    }
+    const hydrateLocalState = window.setTimeout(() => {
+      try {
+        const historyValue: unknown = JSON.parse(localStorage.getItem("cat_ai_history") || "[]");
+        if (Array.isArray(historyValue)) {
+          setHistory(historyValue.filter((item): item is TestAttempt =>
+            !!item && typeof item === "object" &&
+            typeof (item as Record<string, unknown>).id === "string" &&
+            typeof (item as Record<string, unknown>).score === "number" &&
+            typeof (item as Record<string, unknown>).date === "string"
+          ));
+        }
+        const mistakesValue: unknown = JSON.parse(localStorage.getItem("cat_ai_mistakes") || "[]");
+        if (Array.isArray(mistakesValue)) {
+          setMistakes(mistakesValue.filter((item): item is Question =>
+            !!item && typeof item === "object" &&
+            typeof (item as Record<string, unknown>).question === "string" &&
+            Array.isArray((item as Record<string, unknown>).options)
+          ));
+        }
+        const attemptedValue: unknown = JSON.parse(localStorage.getItem("cat_ai_attempted_ids") || "[]");
+        if (Array.isArray(attemptedValue)) {
+          setAttemptedIds(attemptedValue.filter((item): item is string => typeof item === "string"));
+        }
+      } catch {
+        // Ignore malformed or unavailable local storage.
+      }
+    }, 0);
     refreshBankStats();
     fetch("/api/custom-mocks", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
