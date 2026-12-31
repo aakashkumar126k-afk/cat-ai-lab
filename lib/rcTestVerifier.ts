@@ -98,9 +98,9 @@ export function makeExplanationShuffleSafe(question: unknown): unknown {
     if (typeof optionText !== "string" || !optionText.trim()) continue;
     const quoted = "the statement “" + optionText.trim() + "”";
     explanation = explanation
-      .replace(new RegExp("\\\\b(option|choice)\\\\s+" + letter + "\\\\b", "gi"), quoted)
-      .replace(new RegExp("\\\\b(?:the\\\\s+)?correct\\\\s+answer\\\\s*(?:is|:)\\\\s*" + letter + "\\\\b", "gi"), "the correct statement “" + optionText.trim() + "”")
-      .replace(new RegExp("\\\\b(?:the\\\\s+)?answer\\\\s*(?:is|:)\\\\s*" + letter + "\\\\b", "gi"), quoted);
+      .replace(new RegExp("\\b(option|choice)\\s+" + letter + "\\b", "gi"), quoted)
+      .replace(new RegExp("\\b(?:the\\s+)?correct\\s+answer\\s*(?:is|:)\\s*" + letter + "\\b", "gi"), "the correct statement “" + optionText.trim() + "”")
+      .replace(new RegExp("\\b(?:the\\s+)?answer\\s*(?:is|:)\\s*" + letter + "\\b", "gi"), quoted);
   }
   return { ...question, explanation };
 }
