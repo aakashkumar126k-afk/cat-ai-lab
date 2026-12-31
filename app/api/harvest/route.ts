@@ -412,6 +412,7 @@ const body = await request.json().catch(() => ({} as Record<string, unknown>));
 
         if (
           (questionType !== "TITA" && questionType !== "MCQ") ||
+          section === "Unclassified" ||
           !isCleanQuestion(candidate)
         ) {
           rejected += 1;
