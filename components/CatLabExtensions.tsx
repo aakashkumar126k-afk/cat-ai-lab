@@ -139,7 +139,15 @@ export function useAutoLogMockToSheet(params: {
 }
 
 export function BookVaultPanel() {
-  const [vaultItems, setVaultItems] = useState<BookVaultItem[]>([]);
+  const [vaultItems, setVaultItems] = useState<BookVaultItem[]>(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      const saved: unknown = JSON.parse(localStorage.getItem("cat_ai_book_vault_v1") || "[]");
+      return Array.isArray(saved) ? saved as BookVaultItem[] : [];
+    } catch {
+      return [];
+    }
+  });
   const [bookName, setBookName] = useState("CAT Quant & LRDI Book");
   const [defaultSection, setDefaultSection] = useState<"Quant" | "LRDI">("Quant");
   const [rawText, setRawText] = useState("");
@@ -157,15 +165,6 @@ export function BookVaultPanel() {
   const [responses, setResponses] = useState<Record<number, string>>({});
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const [finished, setFinished] = useState(false);
-
-  useEffect(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem("cat_ai_book_vault_v1") || "[]");
-      if (Array.isArray(saved)) setVaultItems(saved);
-    } catch {
-      // ignore
-    }
-  }, []);
 
   useEffect(() => {
     try {
@@ -625,17 +624,18 @@ export function PhysicalMockPanel() {
   });
 
   // Extra feature: Post-mock mistake reason tagging (persisted in localStorage)
-  const [mistakeTags, setMistakeTags] = useState<Record<string, MistakeTag>>({});
-  const [keyOverrides, setKeyOverrides] = useState<Record<string, string>>({});
-
-  useEffect(() => {
+  const [mistakeTags, setMistakeTags] = useState<Record<string, MistakeTag>>(() => {
+    if (typeof window === "undefined") return {};
     try {
-      const saved = localStorage.getItem("cat_physical_mock_tags_v1");
-      if (saved) setMistakeTags(JSON.parse(saved));
+      const saved: unknown = JSON.parse(localStorage.getItem("cat_physical_mock_tags_v1") || "{}");
+      return saved && typeof saved === "object" && !Array.isArray(saved)
+        ? saved as Record<string, MistakeTag>
+        : {};
     } catch {
-      // ignore storage errors
+      return {};
     }
-  }, []);
+  });
+  const [keyOverrides, setKeyOverrides] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (!parsedMock || submitted || activeNav !== "exam") return;
