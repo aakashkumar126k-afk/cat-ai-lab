@@ -61,23 +61,30 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function isCleanQuestion(value: unknown): value is StoredQuestion {
   if (!isRecord(value)) return false;
   const q = value;
-  if (typeof q.question !== "string" || q.question.trim().length === 0) {
-    return false;
-  }
+  if (
+    typeof q.id !== "string" ||
+    typeof q.section !== "string" ||
+    typeof q.topic !== "string" ||
+    typeof q.question !== "string" ||
+    q.question.trim().length === 0 ||
+    typeof q.explanation !== "string" ||
+    typeof q.createdAt !== "string"
+  ) return false;
+
   if (q.questionType === "TITA") {
-    return Boolean(String(q.titaAnswer ?? "").trim());
+    return typeof q.titaAnswer === "string" && q.titaAnswer.trim().length > 0;
   }
-  if (q.questionType !== "MCQ" || !["A", "B", "C", "D"].includes(q.correctAnswer)) {
-    return false;
-  }
-  const opts = q.options;
-  if (!opts || typeof opts !== "object") return false;
-  const vals = [
-    String(opts.A ?? "").trim(),
-    String(opts.B ?? "").trim(),
-    String(opts.C ?? "").trim(),
-    String(opts.D ?? "").trim(),
-  ];
+  if (
+    q.questionType !== "MCQ" ||
+    typeof q.correctAnswer !== "string" ||
+    !["A", "B", "C", "D"].includes(q.correctAnswer)
+  ) return false;
+
+  if (!isRecord(q.options)) return false;
+  const vals = ["A", "B", "C", "D"].map((key) => {
+    const option = q.options[key];
+    return typeof option === "string" ? option.trim() : "";
+  });
   if (vals.some((v) => v.length === 0)) return false;
   if (vals.every((v) => v === "0" || v === "0.0")) return false;
   return new Set(vals.map((v) => v.toLowerCase())).size === 4;
