@@ -58,14 +58,12 @@ function isCleanQuestion(q: any): q is StoredQuestion {
   if (!q || typeof q.question !== "string" || q.question.trim().length === 0) {
     return false;
   }
-  if (q.questionType !== "TITA" && q.questionType !== "MCQ") return false;
-  if (typeof q.id !== "string" || !q.id.trim()) return false;
-  if (typeof q.section !== "string" || !CAT_SECTIONS.includes(detectSection(q.section))) return false;
-  if (typeof q.explanation !== "string" || !q.explanation.trim()) return false;
   if (q.questionType === "TITA") {
-    return typeof q.titaAnswer === "string" && /^-?\\d+(?:\\.\\d+)?$/.test(q.titaAnswer.trim());
+    return Boolean(String(q.titaAnswer ?? "").trim());
   }
-  if (!["A", "B", "C", "D"].includes(q.correctAnswer)) return false;
+  if (q.questionType !== "MCQ" || !["A", "B", "C", "D"].includes(q.correctAnswer)) {
+    return false;
+  }
   const opts = q.options;
   if (!opts || typeof opts !== "object") return false;
   const vals = [
