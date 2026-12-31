@@ -211,35 +211,89 @@ export async function POST(request: Request) {
 
     if (mode === "explain") {
       const selectedText = String(body.selectedText || "").trim();
-      const contextText = String(body.contextText || "").slice(0, 2000);
+      const fullContext = String(body.contextText || "").slice(0, 60000);
 
-      if (!selectedText) {
-        return NextResponse.json({ error: "No text selected" }, { status: 400 });
+      if (!selectedText || selectedText.length > 450) {
+        return NextResponse.json(
+          { error: selectedText ? "Select a shorter word, phrase, or sentence (maximum 450 characters)." : "No text selected" },
+          { status: 400 }
+        );
       }
 
       const isSingleWord = selectedText.split(/\s+/).length <= 3;
+      const normalizedContext = fullContext.replace(/\s+/g, " ");
+      const selectedIndex = normalizedContext.toLowerCase().indexOf(selectedText.toLowerCase());
+      const contextText = selectedIndex >= 0
+        ? normalizedContext.slice(Math.max(0, selectedIndex - 900), Math.min(normalizedContext.length, selectedIndex + selectedText.length + 1100))
+        : normalizedContext.slice(0, 2000);
 
-      const prompt = `You are a sharp CAT VARC reading mentor helping an Indian student understand dense academic/philosophical English in simple, everyday English.
+      const prompt = [
+        "You are an expert English-to-English vocabulary and reading-comprehension tutor for a CAT aspirant.",
+        "Explain the selected text using SIMPLE, NATURAL ENGLISH ONLY. Do not translate it into Hindi or any other language.",
+        "Preserve the exact meaning intended by the author in this passage. Do not merely repeat the selected words or give a generic dictionary definition.",
+        "",
+        "Selected text:",
+        '"""' + selectedText + '"""',
+        "",
+        "Immediate passage context:",
+        '"""' + contextText + '"""',
+        "",
+        "Return one valid JSON object only, with exactly these keys:",
+        "{",
+        '  "type": "' + (isSingleWord ? "word" : "sentence") + '",',
+        '  "simpleMeaning": "' + (isSingleWord
+          ? "Explain the word's meaning in this exact context in 1-2 short sentences using common everyday English."
+          : "Rewrite the selected phrase or sentence in 1-2 short sentences using simpler English, preserving its argument, qualification and tone.") + '",',
+        '  "easySynonymsOrTakeaway": "' + (isSingleWord
+          ? "Give 2-4 genuinely usable everyday English synonyms, separated by commas. Do not give a synonym that changes the contextual meaning."
+          : "State the central idea of the selected text in one short, plain-English sentence.") + '"',
+        "}",
+        "",
+        "Rules:",
+        "- Keep the language accessible to a student with intermediate English.",
+        "- For a word, explain the contextual sense, not every dictionary meaning.",
+        "- For a sentence, preserve who is claiming what, and any contrast, condition, uncertainty or criticism.",
+        "- Do not add facts absent from the passage.",
+        "- Do not include markdown fences, headings, extra keys, or commentary.",
+        "- All three values must be non-empty strings."
+      ].join("\n");
 
-Selected text: "${selectedText}"
-Surrounding passage context:
-"""
-${contextText}
-"""
+      const parseExplainer = (raw: string) => {
+        const value = extractJsonObject(raw);
+        if (!value || typeof value !== "object" || Array.isArray(value)) {
+          throw new Error("The AI returned an invalid explanation object.");
+        }
+        const record = value as Record<string, unknown>;
+        const simpleMeaning = typeof record.simpleMeaning === "string" ? record.simpleMeaning.trim() : "";
+        const easySynonymsOrTakeaway = typeof record.easySynonymsOrTakeaway === "string"
+          ? record.easySynonymsOrTakeaway.trim()
+          : "";
+        if (!simpleMeaning || !easySynonymsOrTakeaway) {
+          throw new Error("The AI returned an incomplete explanation.");
+        }
+        return {
+          type: isSingleWord ? "word" : "sentence",
+          simpleMeaning,
+          easySynonymsOrTakeaway,
+        };
+      };
 
-Return ONLY valid JSON with these exact keys:
-{
-  "type": "${isSingleWord ? "word" : "sentence"}",
-  "simpleMeaning": "Clear, plain-English meaning in 1-2 short, easy sentences tailored to how it is used in this specific passage.",
-  "easySynonymsOrTakeaway": "${
-    isSingleWord
-      ? "2-3 simple everyday English synonyms (comma-separated)"
-      : "1 short bullet capturing the core idea of this line in plain words"
-  }"
-}`;
-
-      const raw = await generateJsonWithFallback(prompt);
-      const parsed = extractJsonObject(raw);
+      let parsed: ReturnType<typeof parseExplainer>;
+      try {
+        parsed = parseExplainer(await generateJsonWithFallback(prompt, 700));
+      } catch (firstError) {
+        const repairPrompt = [
+          "Repair the attempted explanation into the required valid JSON.",
+          "Do not change contextual meaning. Use simple English only, no Hindi.",
+          "Required JSON keys: type, simpleMeaning, easySynonymsOrTakeaway.",
+          "Required type: " + (isSingleWord ? "word" : "sentence"),
+          "Selected text: " + selectedText,
+          "Context: " + contextText,
+          "Previous response/error: " + (firstError instanceof Error ? firstError.message : String(firstError)),
+          "Return only a valid JSON object with non-empty values."
+        ].join("\n");
+        parsed = parseExplainer(await generateJsonWithFallback(repairPrompt, 700));
+      }
       return NextResponse.json(parsed);
     }
 
