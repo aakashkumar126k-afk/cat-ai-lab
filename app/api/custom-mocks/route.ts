@@ -122,7 +122,7 @@ export async function POST(request: Request) {
             ];
 
             let ansIdx: number | null = null;
-            if (Number.isInteger(q.answer) && q.answer >= 0 && q.answer <= 3) {
+            if (typeof q.answer === "number" && Number.isInteger(q.answer) && q.answer >= 0 && q.answer <= 3) {
               ansIdx = q.answer;
             } else if (typeof q.correctAnswer === "string") {
               const map: Record<string, number> = { A: 0, B: 1, C: 2, D: 3 };
