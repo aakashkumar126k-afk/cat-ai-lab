@@ -509,10 +509,13 @@ function condenseToCatPassage(rawText: string): string | null {
       new Intl.Segmenter("en", { granularity: "sentence" }).segment(sourceText)
     ).map((part) => part.segment.trim()).filter(Boolean);
     const reconstructed = sentences.join(" ").replace(/\s+/g, " ").trim();
+    const sourceWithoutWhitespace = sourceText.replace(/\s+/g, "");
+    const reconstructedWithoutWhitespace = sentences.join("").replace(/\s+/g, "");
 
-    // Reflow long publisher paragraphs only at sentence boundaries, and only
-    // when the normalized text is identical. No wording is added or removed.
-    if (sentences.length >= 8 && reconstructed === sourceText) {
+    // Segmenter may attach boundary whitespace differently around publisher
+    // punctuation. Compare the complete character stream ignoring whitespace,
+    // so a harmless spacing difference cannot reject an otherwise full article.
+    if (sentences.length >= 8 && reconstructedWithoutWhitespace === sourceWithoutWhitespace) {
       const chunkSize = Math.ceil(sentences.length / 3);
       const reflowed: string[] = [];
       for (let index = 0; index < sentences.length; index += chunkSize) {
