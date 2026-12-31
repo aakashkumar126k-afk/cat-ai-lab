@@ -80,9 +80,10 @@ function isCleanQuestion(value: unknown): value is StoredQuestion {
     !["A", "B", "C", "D"].includes(q.correctAnswer)
   ) return false;
 
-  if (!isRecord(q.options)) return false;
+  const options = q.options;
+  if (!isRecord(options)) return false;
   const vals = ["A", "B", "C", "D"].map((key) => {
-    const option = q.options[key];
+    const option = options[key];
     return typeof option === "string" ? option.trim() : "";
   });
   if (vals.some((v) => v.length === 0)) return false;
