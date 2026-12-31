@@ -1521,8 +1521,10 @@ export default function Home() {
         const data = await res.json();
         const combined = data.questions || [];
 
-        if (combined.length === 0) {
-          throw new Error("No verified questions returned for Full CAT Mock.");
+        if (combined.length !== 22) {
+          throw new Error(
+            `Incomplete CAT mock: received ${combined.length}/22 verified questions. The test was not started.`
+          );
         }
 
         setIsGenerating(false);
@@ -1547,9 +1549,12 @@ export default function Home() {
       }
     }
 
-    let pool = shuffleArray(questionBank);
-    while (pool.length < 22) {
-      pool = [...pool, ...shuffleArray(questionBank)];
+    const pool = shuffleArray(questionBank);
+    if (pool.length < 22) {
+      setGenerationError(
+        `Built-in question bank has only ${pool.length}/22 questions. Add more unique questions before starting a full mock.`
+      );
+      return;
     }
     launchSession(pool.slice(0, 22), "Built-in Bank", true);
   }
