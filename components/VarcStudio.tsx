@@ -337,7 +337,7 @@ export default function VarcStudio() {
       }
 
       const ctrl = new AbortController();
-      const tid = setTimeout(() => ctrl.abort(), 25000);
+      const tid = setTimeout(() => ctrl.abort(), 70000);
       let res: Response;
       try {
         res = await fetch("/api/varc-feed", {

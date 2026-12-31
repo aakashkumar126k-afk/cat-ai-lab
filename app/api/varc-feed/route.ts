@@ -875,14 +875,16 @@ export async function POST(req: Request) {
     const usedSources = new Set<string>();
     const diagnostics: Array<{ source: string; title: string; status: string; detail?: string }> = [];
 
-    // Bound work and evaluate up to three source batches concurrently so the
-    // 60-second route budget is not consumed by sequential 10-second fetch rounds.
-    const candidateWindow = candidates.slice(0, Math.min(candidates.length, count * 12));
+    // Process a bounded window in 24-article waves. Keeping waves sequential
+    // avoids opening dozens of publisher connections at once, while stopping as
+    // soon as six distinct, verified publications have been found.
+    const candidateWindow = candidates.slice(0, Math.min(candidates.length, count * 8));
     const candidateBatches = Array.from({ length: Math.ceil(candidateWindow.length / 24) }, (_, index) =>
       candidateWindow.slice(index * 24, (index + 1) * 24)
     );
-    const checkedBatches = await Promise.all(candidateBatches.map((batch) =>
-      Promise.all(batch.map(async (item) => {
+
+    for (const batch of candidateBatches) {
+      const checked = await Promise.all(batch.map(async (item) => {
         const rawText = await fetchFullArticleText(item.url);
         if (isStudyNewsBrief(item.title, rawText)) {
           return { item, passage: null as string | null, reason: "Study-news report format is not suitable for CAT RC argument practice" };
@@ -891,39 +893,28 @@ export async function POST(req: Request) {
         if (relevanceScore < -20) {
           return { item, passage: null as string | null, reason: "Low CAT-RC relevance after full-article review (score " + relevanceScore + ")" };
         }
-        const sourceWords = rawText.trim().split(/\s+/).filter(Boolean).length;
+        const sourceWords = rawText.trim().split(/\\s+/).filter(Boolean).length;
         const passage = condenseToCatPassage(rawText);
         if (!passage) {
           return { item, passage: null as string | null, reason: rawText ? "Full article extraction did not yield a complete, coherent article body (" + sourceWords + " words)" : "Full article could not be extracted; RSS metadata is not accepted as article text" };
         }
         const contextIssue = getRcPassageOpeningIssue(passage);
-        if (contextIssue) {
-          return { item, passage: null as string | null, reason: contextIssue };
-        }
-        const actualWords = passage.trim().split(/\s+/).filter(Boolean).length;
+        if (contextIssue) return { item, passage: null as string | null, reason: contextIssue };
+        const actualWords = passage.trim().split(/\\s+/).filter(Boolean).length;
         const quality = verifyCatEssay({
-          id: item.id,
-          title: item.title,
-          source: item.source,
-          url: item.url,
-          category: item.category,
-          excerpt: passage,
-          provenance: "publisher_article",
+          id: item.id, title: item.title, source: item.source, url: item.url,
+          category: item.category, excerpt: passage, provenance: "publisher_article",
         });
         if (!quality.passed || actualWords !== quality.wordCount) {
           return { item, passage: null as string | null, reason: quality.reasons.join("; ") || "Word-count verification mismatch" };
         }
-        // Media enrichment is needed only after the article passes text checks.
         const articleMedia = await fetchArticleMedia(item.url);
         return {
           item: { ...item, imageUrl: articleMedia.hero, articleImages: articleMedia.images, category: inferEssayCategory(item.title, passage) },
-          passage,
-          reason: "",
+          passage, reason: "",
         };
-      }))
-    ));
+      }));
 
-    for (const checked of checkedBatches) {
       for (const result of checked) {
         const srcKey = result.item.source.trim().toLowerCase();
         if (!result.passage) {
@@ -934,19 +925,18 @@ export async function POST(req: Request) {
           diagnostics.push({ source: result.item.source, title: result.item.title, status: "rejected", detail: "Another essay from this publication is already in this batch" });
           continue;
         }
-        const actualWords = result.passage.trim().split(/\s+/).filter(Boolean).length;
+        const actualWords = result.passage.trim().split(/\\s+/).filter(Boolean).length;
         usedSources.add(srcKey);
         enriched.push({
-          ...result.item,
-          excerpt: result.passage,
-          content: result.passage,
-          wordCount: actualWords,
-          provenance: "publisher_article",
+          ...result.item, excerpt: result.passage, content: result.passage,
+          wordCount: actualWords, provenance: "publisher_article",
         });
         diagnostics.push({ source: result.item.source, title: result.item.title, status: "accepted", detail: actualWords + " words" });
         if (enriched.length >= count) break;
       }
+      if (enriched.length >= count) break;
     }
+
     await persistServedArticles(enriched);
     const sourceStats = activeSources.map((source) => {
       const sourceCandidates = flatItems.filter((item) => item.source === source.name);
