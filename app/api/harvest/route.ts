@@ -298,7 +298,7 @@ export async function GET(request: Request) {
 
     const shuffled = [...bank].sort(() => Math.random() - 0.5);
     const filtered = shuffled.filter((q) => {
-      const prefix = normalizeQuestionText(q.question);
+        const prefix = normalizeQuestionText(q.question);
       if (excluded.has(prefix)) return false;
       if (
         !practice ||
@@ -463,12 +463,7 @@ export async function POST(request: Request) {
       const usedPrefixes = new Set(
         Array.isArray(body.questions)
           ? body.questions
-              .map((q) =>
-                String(q?.question || "")
-                  .toLowerCase()
-                  .replace(/\s+/g, " ")
-                  .trim()
-              )
+              .map((q) => normalizeQuestionText(isRecord(q) ? q.question : ""))
               .filter(Boolean)
           : []
       );
