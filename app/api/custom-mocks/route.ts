@@ -31,39 +31,90 @@ function asRecord(value: unknown): Record<string, unknown> {
 }
 
 
-function readMocks(): SavedCustomMock[] {
+const CUSTOM_MOCKS_KEY = "cat_ai_lab:custom_mocks_v1";
+
+function getRedisConfig(): { url: string; token: string } | null {
+  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || "";
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || "";
+  if (!url || !token) return null;
+  return { url: url.replace(/\\/$/, ""), token };
+}
+
+function readLocalSeed(): SavedCustomMock[] {
   try {
-    if (!fs.existsSync(/*turbopackIgnore: true*/ MOCKS_FILE)) {
-      return [];
-    }
-    const raw = fs.readFileSync(/*turbopackIgnore: true*/ MOCKS_FILE, "utf-8");
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!fs.existsSync(/*turbopackIgnore: true*/ MOCKS_FILE)) return [];
+    const parsed: unknown = JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ MOCKS_FILE, "utf-8"));
+    return Array.isArray(parsed) ? parsed as SavedCustomMock[] : [];
   } catch {
     return [];
   }
 }
 
-function writeMocks(mocks: SavedCustomMock[]): boolean {
-  // Vercel function filesystems are ephemeral. Never acknowledge a local file
-  // write there as durable user storage.
+async function readMocks(): Promise<SavedCustomMock[]> {
+  const redis = getRedisConfig();
+  if (!redis) {
+    if (process.env.VERCEL) {
+      throw new Error("Custom mock cloud storage is not configured. Add the same Upstash Redis REST environment variables used by the Verified Vault.");
+    }
+    return readLocalSeed();
+  }
+
+  const response = await fetch(redis.url, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${redis.token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(["GET", CUSTOM_MOCKS_KEY]),
+    cache: "no-store",
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) throw new Error(`Custom mock cloud read failed (HTTP ${response.status}).`);
+  const data = await response.json();
+  if (data?.result === null || data?.result === undefined) {
+    const seed = readLocalSeed();
+    if (seed.length > 0) {
+      const migrated = await writeMocks(seed);
+      if (!migrated) throw new Error("Existing custom mocks could not be migrated to cloud storage.");
+    }
+    return seed;
+  }
+  const parsed: unknown = typeof data.result === "string" ? JSON.parse(data.result) : data.result;
+  if (!Array.isArray(parsed)) throw new Error("Custom mock cloud data has an invalid format.");
+  return parsed as SavedCustomMock[];
+}
+
+async function writeMocks(mocks: SavedCustomMock[]): Promise<boolean> {
+  const redis = getRedisConfig();
+  if (redis) {
+    try {
+      const response = await fetch(redis.url, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${redis.token}`, "Content-Type": "application/json" },
+        body: JSON.stringify(["SET", CUSTOM_MOCKS_KEY, JSON.stringify(mocks)]),
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!response.ok) return false;
+      const data = await response.json();
+      return data?.result === "OK";
+    } catch (error) {
+      console.error("Custom mock cloud persistence failed:", error);
+      return false;
+    }
+  }
+
   if (process.env.VERCEL) return false;
   try {
     const dir = path.dirname(MOCKS_FILE);
-    if (!fs.existsSync(/*turbopackIgnore: true*/ dir)) {
-      fs.mkdirSync(/*turbopackIgnore: true*/ dir, { recursive: true });
-    }
+    if (!fs.existsSync(/*turbopackIgnore: true*/ dir)) fs.mkdirSync(/*turbopackIgnore: true*/ dir, { recursive: true });
     fs.writeFileSync(/*turbopackIgnore: true*/ MOCKS_FILE, JSON.stringify(mocks, null, 2), "utf-8");
     return true;
   } catch (error) {
-    console.error("Custom mock persistence failed:", error);
+    console.error("Custom mock local persistence failed:", error);
     return false;
   }
 }
 
 export async function GET() {
   try {
-    const mocks = readMocks();
+    const mocks = await readMocks();
     return NextResponse.json({ mocks });
   } catch (error) {
     return NextResponse.json(
@@ -80,7 +131,7 @@ export async function POST(request: Request) {
 
     if (body?.action === "delete" && typeof body?.id === "string") {
       const filtered = mocks.filter((m) => m.id !== body.id);
-      if (!writeMocks(filtered)) {
+      if (!(await writeMocks(filtered))) {
         return NextResponse.json(
           { error: "Custom mock deletion could not be durably saved. No deletion was confirmed." },
           { status: 503 }
@@ -175,7 +226,7 @@ export async function POST(request: Request) {
         ? mocks.map((m, i) => (i === existingIndex ? savedMock : m))
         : [...mocks, savedMock];
 
-    if (!writeMocks(updated)) {
+    if (!(await writeMocks(updated))) {
       return NextResponse.json(
         { error: "Custom mock could not be durably saved. The save was not confirmed." },
         { status: 503 }
