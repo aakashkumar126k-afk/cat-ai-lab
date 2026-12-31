@@ -418,6 +418,12 @@ const body = await request.json().catch(() => ({} as Record<string, unknown>));
 
       const merged = [...newItems, ...bank];
       const persisted = added === 0 ? true : await writeBank(merged);
+      if (!persisted) {
+        return NextResponse.json(
+          { ok: false, error: "Vault import was validated but could not be durably saved. No success was reported.", added: 0, rejected, duplicates, persisted: false },
+          { status: 503 }
+        );
+      }
       return NextResponse.json({
         ok: true,
         added,
@@ -465,7 +471,13 @@ const body = await request.json().catch(() => ({} as Record<string, unknown>));
 
       const removedCount = currentBank.length - remainingBank.length;
       if (removedCount > 0) {
-        await writeBank(remainingBank);
+        const persisted = await writeBank(remainingBank);
+        if (!persisted) {
+          return NextResponse.json(
+            { status: "not_persisted", error: "Vault consumption could not be saved; no questions were confirmed as consumed.", removed: 0 },
+            { status: 503 }
+          );
+        }
       }
 
       const updatedStats = getBankStats(remainingBank);
@@ -563,6 +575,13 @@ const body = await request.json().catch(() => ({} as Record<string, unknown>));
     let persisted = false;
     if (added > 0) {
       persisted = await writeBank(bank);
+    }
+
+    if (added > 0 && !persisted) {
+      return NextResponse.json(
+        { status: "not_persisted", harvested: 0, persisted: false, message: "Generated question could not be durably saved to the Vault." },
+        { status: 503 }
+      );
     }
 
     const updatedStats = getBankStats(bank);
