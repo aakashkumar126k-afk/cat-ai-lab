@@ -948,7 +948,7 @@ export default function Home() {
         const d = await r.json();
         setVaultQuestionsList(
           Array.isArray(d.questions)
-            ? d.questions.filter((item): item is VaultQuestion => {
+            ? d.questions.filter((item: unknown): item is VaultQuestion => {
                 if (!item || typeof item !== "object" || Array.isArray(item)) return false;
                 const q = item as Record<string, unknown>;
                 if (typeof q.id !== "string" || typeof q.question !== "string" || !q.question.trim()) return false;
