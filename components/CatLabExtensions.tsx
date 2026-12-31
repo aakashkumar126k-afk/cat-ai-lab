@@ -654,8 +654,9 @@ export function PhysicalMockPanel() {
 
   useEffect(() => {
     if (!parsedMock || submitted || activeNav !== "exam" || timers[activeSec] > 0) return;
-    const currentPosition = sectionsList.indexOf(activeSec);
-    const nextSection = sectionsList.slice(currentPosition + 1).find(
+    const activeSections: SecKey[] = mode === "sectional" ? [sectionalTarget] : ["VARC", "LRDI", "QA"];
+    const currentPosition = activeSections.indexOf(activeSec);
+    const nextSection = activeSections.slice(currentPosition + 1).find(
       (section) => (parsedMock.sections[section] || []).length > 0
     );
     if (nextSection) {
@@ -668,7 +669,7 @@ export function PhysicalMockPanel() {
       setActiveNav("review");
       setStatusMsg("Section time is over. Mock submitted for review.");
     }
-  }, [parsedMock, submitted, activeNav, activeSec, timers, sectionsList]);
+  }, [parsedMock, submitted, activeNav, activeSec, timers, mode, sectionalTarget]);
 
   const sectionsList: SecKey[] =
     mode === "sectional" ? [sectionalTarget] : ["VARC", "LRDI", "QA"];
