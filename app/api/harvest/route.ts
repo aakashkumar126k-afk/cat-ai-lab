@@ -352,7 +352,7 @@ function getHarvestPlanTargetChapter(section?: string): string {
     if (!Array.isArray(list) || list.length === 0) return "Percentages";
     if (section) {
       const secMatch = list.find((item: any) =>
-        String(item?.pillar || "").toLowerCase().includes(section.toLowerCase())
+        detectSection(String(item?.pillar || "")) === detectSection(section)
       );
       if (secMatch?.chapter) return String(secMatch.chapter);
     }
