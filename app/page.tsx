@@ -1201,12 +1201,6 @@ export default function Home() {
   }, [activeQuestions, answers, titaAnswers, questionTimes]);
 
   useEffect(() => {
-    if (showTest && !visitedQuestions.includes(currentIndex)) {
-      setVisitedQuestions((prev) => [...prev, currentIndex]);
-    }
-  }, [currentIndex, showTest, visitedQuestions]);
-
-  useEffect(() => {
     if (!showTest || submitted) return;
 
     const interval = window.setInterval(() => {
@@ -1257,6 +1251,11 @@ export default function Home() {
   }
 
   
+  function goToPracticeQuestion(index: number) {
+    setCurrentIndex(index);
+    setVisitedQuestions((prev) => prev.includes(index) ? prev : [...prev, index]);
+  }
+
   function handleLaunchSavedCustomMock(mock: SavedCustomMock) {
     const formatted: Question[] = mock.questions.map((q, idx) => ({
       id: q.id || `${mock.id}_q_${idx + 1}`,
@@ -1710,7 +1709,7 @@ export default function Home() {
         : [...prev, currentIndex]
     );
     if (currentIndex < sessionQuestionCount - 1) {
-      setCurrentIndex((prev) => prev + 1);
+      goToPracticeQuestion(Math.min(activeQuestions.length - 1, currentIndex + 1));
     }
   }
 
@@ -2900,7 +2899,7 @@ export default function Home() {
                         <button
                           type="button"
                           disabled={currentIndex === 0}
-                          onClick={() => setCurrentIndex((prev) => prev - 1)}
+                          onClick={() => goToPracticeQuestion(Math.max(0, currentIndex - 1))}
                           className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold disabled:opacity-40"
                         >
                           ← Previous
@@ -3031,7 +3030,7 @@ export default function Home() {
                               <button
                                 key={index}
                                 type="button"
-                                onClick={() => setCurrentIndex(index)}
+                                onClick={() => goToPracticeQuestion(index))}
                                 className={`h-10 w-10 text-sm font-bold transition ${paletteStyle} ${
                                   isCurrent ? "ring-2 ring-blue-600 ring-offset-2" : ""
                                 }`}
