@@ -795,59 +795,67 @@ function CatCalculator({ onClose }: { onClose: () => void }) {
   );
 }
 
-function sortVaultQuestionsList(items: any[], sortBy: "id" | "topic" | "question") {
-  return [...items].sort((a: any, b: any) => {
+type VaultQuestionRecord = Record<string, unknown>;
+
+function asVaultRecord(value: unknown): VaultQuestionRecord {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? value as VaultQuestionRecord
+    : {};
+}
+
+function sortVaultQuestionsList(items: unknown[], sortBy: "id" | "topic" | "question") {
+  return [...items].sort((left, right) => {
+    const a = asVaultRecord(left);
+    const b = asVaultRecord(right);
     if (sortBy === "topic") {
-      return String(a?.topic || a?.section || "").localeCompare(String(b?.topic || b?.section || ""));
+      return String(a.topic || a.section || "").localeCompare(String(b.topic || b.section || ""));
     }
     if (sortBy === "question") {
-      return String(a?.question || "").localeCompare(String(b?.question || ""));
+      return String(a.question || "").localeCompare(String(b.question || ""));
     }
-    return String(a?.id || "").localeCompare(String(b?.id || ""));
+    return String(a.id || "").localeCompare(String(b.id || ""));
   });
 }
 
-function formatVaultQuestionsText(items: any[]) {
+function formatVaultQuestionsText(items: unknown[]) {
   return items
-    .map((q: any, i: number) => {
-      const topic = q?.topic || q?.section || "General";
-      const opts = Array.isArray(q?.options)
-        ? q.options.map((o: any, idx: number) => "  " + String.fromCharCode(65 + idx) + ". " + o).join("\n")
-        : q?.options && typeof q.options === "object"
-          ? Object.entries(q.options)
-              .map(([k, v]) => `  ${k}. ${String(v)}`)
-              .join("\n")
+    .map((item, i) => {
+      const q = asVaultRecord(item);
+      const topic = q.topic || q.section || "General";
+      const options = q.options;
+      const opts = Array.isArray(options)
+        ? options.map((option, idx) => "  " + String.fromCharCode(65 + idx) + ". " + String(option)).join("\\n")
+        : options && typeof options === "object"
+          ? Object.entries(options).map(([key, value]) => `  ${key}. ${String(value)}`).join("\\n")
           : "";
-      const ans =
-        q?.correctAnswer
-          ? "Answer: " + q.correctAnswer
-          : q?.titaAnswer
-            ? "Answer: " + q.titaAnswer
-            : q?.answer !== undefined && q?.answer !== null
-              ? "Answer: " + q.answer
-              : "";
-      return "#" + (i + 1) + " [" + topic + "] (" + (q?.id || "Q") + ")\n" + (q?.question || "") + (opts ? "\n" + opts : "") + (ans ? "\n" + ans : "");
+      const ans = q.correctAnswer
+        ? "Answer: " + String(q.correctAnswer)
+        : q.titaAnswer
+          ? "Answer: " + String(q.titaAnswer)
+          : q.answer !== undefined && q.answer !== null
+            ? "Answer: " + String(q.answer)
+            : "";
+      return "#" + (i + 1) + " [" + String(topic) + "] (" + String(q.id || "Q") + ")\\n" + String(q.question || "") + (opts ? "\\n" + opts : "") + (ans ? "\\n" + ans : "");
     })
-    .join("\n\n----------------------------------------\n\n");
+    .join("\\n\\n----------------------------------------\\n\\n");
 }
 
-function exportVaultQuestionsPdf(items: any[], sortBy: string) {
+function exportVaultQuestionsPdf(items: unknown[], sortBy: string) {
   const rowsHtml = items
-    .map((q: any, i: number) => {
-      const topic = String(q?.topic || q?.section || "General");
-      const qText = String(q?.question || "");
-      const opts = Array.isArray(q?.options)
-        ? q.options.map((o: any, idx: number) => "<li><strong>" + String.fromCharCode(65 + idx) + ".</strong> " + String(o) + "</li>").join("")
-        : q?.options && typeof q.options === "object"
-          ? Object.entries(q.options)
-              .map(([k, v]) => `<li><strong>${k}.</strong> ${String(v)}</li>`)
-              .join("")
+    .map((item, i) => {
+      const q = asVaultRecord(item);
+      const topic = String(q.topic || q.section || "General");
+      const qText = String(q.question || "");
+      const options = q.options;
+      const opts = Array.isArray(options)
+        ? options.map((option, idx) => "<li><strong>" + String.fromCharCode(65 + idx) + ".</strong> " + String(option) + "</li>").join("")
+        : options && typeof options === "object"
+          ? Object.entries(options).map(([key, value]) => `<li><strong>${key}.</strong> ${String(value)}</li>`).join("")
           : "";
-      const ans =
-        String(q?.correctAnswer || q?.titaAnswer || (q?.answer !== undefined ? q.answer : ""));
+      const ans = String(q.correctAnswer || q.titaAnswer || (q.answer !== undefined ? q.answer : ""));
       return (
         '<div style="margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid #cbd5e1;break-inside:avoid;">' +
-        '<div style="font-size:12px;color:#475569;font-weight:700;">#' + (i + 1) + " • " + topic + " • ID: " + String(q?.id || "") + "</div>" +
+        '<div style="font-size:12px;color:#475569;font-weight:700;">#' + (i + 1) + " • " + topic + " • ID: " + String(q.id || "") + "</div>" +
         '<div style="font-size:14px;color:#0f172a;margin:4px 0;font-weight:600;">' + qText + "</div>" +
         (opts ? '<ul style="margin:4px 0 6px 18px;padding:0;font-size:12.5px;color:#1e293b;">' + opts + "</ul>" : "") +
         (ans ? '<div style="font-size:12px;color:#047857;font-weight:700;">Answer: ' + ans + "</div>" : "") +
@@ -906,7 +914,7 @@ export default function Home() {
   const [harvestLog, setHarvestLog] = useState<string>("Ready to harvest in background");
 
   const [vaultInspectorOpen, setVaultInspectorOpen] = useState(false);
-  const [vaultQuestionsList, setVaultQuestionsList] = useState<any[]>([]);
+  const [vaultQuestionsList, setVaultQuestionsList] = useState<unknown[]>([]);
   const [vaultSortBy, setVaultSortBy] = useState<"id" | "topic" | "question">("id");
   const [vaultCompact, setVaultCompact] = useState<boolean>(true);
   const [vaultCopiedMsg, setVaultCopiedMsg] = useState<string>("");
