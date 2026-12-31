@@ -1,5 +1,6 @@
 import { getVarcRedisNamespace } from "../../../lib/varcRedisNamespace";
 import { getRecentlyServedIds } from "../../../lib/varcServedLedger";
+import { cleanMarginalianFeedBody, combineStanfordEntrySections } from "../../../lib/varcSourceAdapters";
 ﻿import { NextResponse } from "next/server";
 import { VARC_SOURCES_20, essayFingerprint, pickMixedUnseenEssays } from "@/lib/varcSources";
 import { verifyCatEssay } from "@/lib/catEssayVerifier";
@@ -244,6 +245,17 @@ async function fetchFullArticleText(url: string): Promise<string> {
     const namedArticleParagraphs = namedArticleText ? namedArticleText.split(/\n\n+/) : [];
     const pageParagraphs = extractParagraphs(html);
 
+    // Stanford Encyclopedia entries put the opening overview in #preamble
+    // and the numbered argument in #main-text. The largest container alone
+    // starts at section 1 and loses the entry's introduction.
+    const isStanfordEntry = /(^|\.)plato\.stanford\.edu$/i.test(new URL(url).hostname);
+    const stanfordEntryText = isStanfordEntry
+      ? combineStanfordEntrySections(
+          extractParagraphs(extractDivContainer(html, "id", "preamble")).join("\n\n"),
+          extractParagraphs(extractDivContainer(html, "id", "main-text")).join("\n\n"),
+        )
+      : "";
+
     const articleText = articleParagraphs.join("\n\n").trim();
     const pageText = pageParagraphs.join("\n\n").trim();
 
@@ -254,7 +266,7 @@ async function fetchFullArticleText(url: string): Promise<string> {
     const semanticTexts = [articleText, namedArticleText, pageText]
       .filter((candidate) => countWords(candidate) > 0)
       .sort((left, right) => countWords(right) - countWords(left));
-    let bestText = semanticTexts[0] || "";
+    let bestText = stanfordEntryText || semanticTexts[0] || "";
 
     // Prefer publisher-provided Article/NewsArticle JSON-LD when it contains
     // a full-length body. It is usually cleaner than rendered page markup,
@@ -292,7 +304,7 @@ async function fetchFullArticleText(url: string): Promise<string> {
     const renderedWords = countWords(bestText);
     // Full-length structured article text takes priority over page markup.
     // Metadata teasers never replace a richer rendered article extraction.
-    if (jsonLdWords > 0 && jsonLdWords > renderedWords * 0.72) {
+    if (!stanfordEntryText && jsonLdWords > 0 && jsonLdWords > renderedWords * 0.72) {
       bestText = jsonLdText;
     }
     return bestText;
@@ -895,7 +907,16 @@ export async function POST(req: Request) {
 
     const checkedBatches = await Promise.all(candidateBatches.map((batch) =>
       Promise.all(batch.map(async (item) => {
-        const rawText = await fetchFullArticleText(item.url);
+        const fetchedText = await fetchFullArticleText(item.url);
+        // The Marginalian publishes its essay in RSS content:encoded. Its
+        // rendered page may expose only a partial body, so prefer the fuller
+        // publisher feed body after removing the newsletter/donation footer.
+        const marginalianFeedText = item.source === "The Marginalian"
+          ? cleanMarginalianFeedBody(item.excerpt)
+          : "";
+        const rawText = marginalianFeedText.split(/\s+/).filter(Boolean).length > fetchedText.split(/\s+/).filter(Boolean).length
+          ? marginalianFeedText
+          : fetchedText;
         if (isStudyNewsBrief(item.title, rawText)) {
           return { item, passage: null as string | null, reason: "Study-news report format is not suitable for CAT RC argument practice" };
         }

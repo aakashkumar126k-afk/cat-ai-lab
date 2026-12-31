@@ -190,3 +190,26 @@ test("server feed ledger expires served articles after the rolling 48-hour windo
   ];
   assert.deepEqual([...getRecentlyServedIds(ids, records, now)], ["fresh"]);
 });
+
+
+test("Stanford entry extraction preserves the preamble before the numbered article body", async () => {
+  const { combineStanfordEntrySections } = await import("../lib/varcSourceAdapters.ts");
+  const result = combineStanfordEntrySections("Opening overview.", "1. Main argument.");
+  assert.equal(result, "Opening overview.\n\n1. Main argument.");
+});
+
+test("Marginalian RSS article extraction removes the donation and newsletter footer", async () => {
+  const { cleanMarginalianFeedBody } = await import("../lib/varcSourceAdapters.ts");
+  const result = cleanMarginalianFeedBody([
+    "The essay begins with an argument.",
+    "The author develops the argument carefully.",
+    "The essay concludes with a complete final thought.",
+    "Card from the archive. donating = loving. For seventeen years, I have been spending hundreds of hours.",
+    "Newsletter. The Marginalian has a free weekly newsletter.",
+  ].join("\n\n"));
+  assert.equal(result, [
+    "The essay begins with an argument.",
+    "The author develops the argument carefully.",
+    "The essay concludes with a complete final thought.",
+  ].join("\n\n"));
+});
