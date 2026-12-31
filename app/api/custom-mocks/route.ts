@@ -37,12 +37,21 @@ function readMocks(): SavedCustomMock[] {
   }
 }
 
-function writeMocks(mocks: SavedCustomMock[]): void {
-  const dir = path.dirname(MOCKS_FILE);
-  if (!fs.existsSync(/*turbopackIgnore: true*/ dir)) {
-    fs.mkdirSync(/*turbopackIgnore: true*/ dir, { recursive: true });
+function writeMocks(mocks: SavedCustomMock[]): boolean {
+  // Vercel function filesystems are ephemeral. Never acknowledge a local file
+  // write there as durable user storage.
+  if (process.env.VERCEL) return false;
+  try {
+    const dir = path.dirname(MOCKS_FILE);
+    if (!fs.existsSync(/*turbopackIgnore: true*/ dir)) {
+      fs.mkdirSync(/*turbopackIgnore: true*/ dir, { recursive: true });
+    }
+    fs.writeFileSync(/*turbopackIgnore: true*/ MOCKS_FILE, JSON.stringify(mocks, null, 2), "utf-8");
+    return true;
+  } catch (error) {
+    console.error("Custom mock persistence failed:", error);
+    return false;
   }
-  fs.writeFileSync(/*turbopackIgnore: true*/ MOCKS_FILE, JSON.stringify(mocks, null, 2), "utf-8");
 }
 
 export async function GET() {
@@ -64,7 +73,12 @@ export async function POST(request: Request) {
 
     if (body?.action === "delete" && typeof body?.id === "string") {
       const filtered = mocks.filter((m) => m.id !== body.id);
-      writeMocks(filtered);
+      if (!writeMocks(filtered)) {
+        return NextResponse.json(
+          { error: "Custom mock deletion could not be durably saved. No deletion was confirmed." },
+          { status: 503 }
+        );
+      }
       return NextResponse.json({ mocks: filtered });
     }
 
@@ -82,46 +96,46 @@ export async function POST(request: Request) {
             const text = String(q?.question || "").trim();
             if (!text) return null;
 
-            const qType: "MCQ" | "TITA" =
-              String(q?.questionType || "MCQ").toUpperCase() === "TITA"
-                ? "TITA"
-                : "MCQ";
+            const rawType = String(q?.questionType || "MCQ").trim().toUpperCase();
+            if (rawType !== "MCQ" && rawType !== "TITA") return null;
+            const qType = rawType as "MCQ" | "TITA";
 
             const rawOpts = Array.isArray(q?.options)
               ? q.options
-              : [
-                  q?.options?.A ?? "",
-                  q?.options?.B ?? "",
-                  q?.options?.C ?? "",
-                  q?.options?.D ?? "",
-                ];
-
+              : [q?.options?.A ?? "", q?.options?.B ?? "", q?.options?.C ?? "", q?.options?.D ?? ""];
+            if (rawOpts.length !== 4) return null;
             const opts: [string, string, string, string] = [
-              String(rawOpts[0] ?? "").trim() || "Option A",
-              String(rawOpts[1] ?? "").trim() || "Option B",
-              String(rawOpts[2] ?? "").trim() || "Option C",
-              String(rawOpts[3] ?? "").trim() || "Option D",
+              String(rawOpts[0] ?? "").trim(),
+              String(rawOpts[1] ?? "").trim(),
+              String(rawOpts[2] ?? "").trim(),
+              String(rawOpts[3] ?? "").trim(),
             ];
 
-            let ansIdx = 0;
-            if (typeof q?.answer === "number" && q.answer >= 0 && q.answer <= 3) {
+            let ansIdx: number | null = null;
+            if (Number.isInteger(q?.answer) && q.answer >= 0 && q.answer <= 3) {
               ansIdx = q.answer;
             } else if (typeof q?.correctAnswer === "string") {
               const map: Record<string, number> = { A: 0, B: 1, C: 2, D: 3 };
-              ansIdx = map[q.correctAnswer.trim().toUpperCase()] ?? 0;
+              ansIdx = map[q.correctAnswer.trim().toUpperCase()] ?? null;
+            }
+
+            const titaAnswer = String(q?.titaAnswer ?? "").trim();
+            if (qType === "TITA" && !titaAnswer) return null;
+            if (qType === "MCQ") {
+              if (opts.some((value) => !value) || new Set(opts.map((value) => value.toLowerCase())).size !== 4 || ansIdx === null) return null;
+              if (opts.some((value) => /^option\s+[a-d]$/i.test(value))) return null;
             }
 
             return {
               id: String(q?.id || `cmq_${Date.now()}_${idx}`),
-              section: String(q?.section || "Arithmetic").trim() || "Arithmetic",
+              section: String(q?.section || "Unclassified").trim() || "Unclassified",
               topic: String(q?.topic || q?.section || "Custom Mock").trim(),
               questionType: qType,
               question: text,
               options: opts,
-              answer: ansIdx,
-              titaAnswer: String(q?.titaAnswer ?? "").trim(),
-              explanation:
-                String(q?.explanation || "Custom uploaded mock question.").trim(),
+              answer: ansIdx ?? 0,
+              titaAnswer,
+              explanation: String(q?.explanation || "").trim(),
             };
           })
           .filter((item: CustomMockQuestion | null): item is CustomMockQuestion => item !== null)
@@ -151,7 +165,12 @@ export async function POST(request: Request) {
         ? mocks.map((m, i) => (i === existingIndex ? savedMock : m))
         : [...mocks, savedMock];
 
-    writeMocks(updated);
+    if (!writeMocks(updated)) {
+      return NextResponse.json(
+        { error: "Custom mock could not be durably saved. The save was not confirmed." },
+        { status: 503 }
+      );
+    }
     return NextResponse.json({ mock: savedMock, mocks: updated });
   } catch (error) {
     return NextResponse.json(
