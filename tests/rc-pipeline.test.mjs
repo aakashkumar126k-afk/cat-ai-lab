@@ -5,6 +5,7 @@ import {
 } from "../lib/rcSourcePassage.ts";
 import {
   getRcAnswerDistribution,
+  recoverExactEvidenceQuote,
   validateRcTestResponse,
 } from "../lib/rcTestVerifier.ts";
 import { rebalanceRcAnswerOptions } from "../lib/rcAnswerBalancer.ts";
@@ -46,6 +47,23 @@ function makeFixture() {
     })),
   };
 }
+
+test("recovers only contiguous verbatim evidence from the source passage", () => {
+  const source = "The radio transformed how writers imagined the future of literature, while writers tested new forms and challenged inherited conventions.";
+  const paraphrased = "writers imagined the future of literature and tested new forms";
+  const recovered = recoverExactEvidenceQuote(source, paraphrased);
+  assert.equal(recovered, "writers imagined the future of literature,");
+  assert.ok(source.includes(recovered));
+
+  const unrelated = recoverExactEvidenceQuote(source, "economic policies changed the global market entirely");
+  assert.equal(unrelated, null);
+
+  const longExact = "The radio transformed how writers imagined the future of literature, while writers tested new forms and challenged inherited conventions.";
+  const clipped = recoverExactEvidenceQuote(source, longExact);
+  assert.ok(clipped);
+  assert.ok(clipped.split(/\\s+/).length <= 24);
+  assert.ok(source.includes(clipped));
+});
 
 test("selects a 400–450 word passage from the actual article opening", () => {
   const selected = selectRcSourcePassage(sourceText);
