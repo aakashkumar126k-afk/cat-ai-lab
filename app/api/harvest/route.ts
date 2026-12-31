@@ -182,11 +182,12 @@ async function writeBank(questions: StoredQuestion[]): Promise<boolean> {
 
 function detectSection(sectionOrTopic: string): string {
   const t = String(sectionOrTopic || "").toLowerCase();
-  if (t.includes("algebra")) return "Algebra";
-  if (t.includes("geometry")) return "Geometry";
-  if (t.includes("number")) return "Number System";
-  if (t.includes("modern")) return "Modern Mathematics";
-  return "Arithmetic";
+  if (t.includes("algebra") || t.includes("equation") || t.includes("logarithm") || t.includes("function")) return "Algebra";
+  if (t.includes("geometry") || t.includes("mensuration") || t.includes("triangle") || t.includes("circle")) return "Geometry";
+  if (t.includes("number system") || t.includes("number properties") || t.includes("divisib") || t.includes("remainder") || t.includes("factor") || t.includes("hcf") || t.includes("lcm") || t.includes("base system")) return "Number System";
+  if (t.includes("modern") || t.includes("permutation") || t.includes("combination") || t.includes("probability") || t.includes("venn") || t.includes("set theory")) return "Modern Mathematics";
+  if (t.includes("arithmetic") || t.includes("percentage") || t.includes("profit") || t.includes("loss") || t.includes("average") || t.includes("ratio") || t.includes("mixture") || t.includes("time & work") || t.includes("speed") || t.includes("interest")) return "Arithmetic";
+  return "Unclassified";
 }
 
 function getBankStats(bank: StoredQuestion[]) {
@@ -200,7 +201,7 @@ function getBankStats(bank: StoredQuestion[]) {
 
   for (const q of bank) {
     const sec = detectSection(q.section || q.topic || "");
-    counts[sec] = (counts[sec] || 0) + 1;
+    if (Object.prototype.hasOwnProperty.call(counts, sec)) counts[sec] += 1;
   }
 
   return {
@@ -223,7 +224,7 @@ function sampleBalancedMock(bank: StoredQuestion[]): StoredQuestion[] {
 
   for (const q of shuffled) {
     const sec = detectSection(q.section || q.topic || "");
-    bySection[sec].push(q);
+    if (bySection[sec]) bySection[sec].push(q);
   }
 
   const selected: StoredQuestion[] = [];
