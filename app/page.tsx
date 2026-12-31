@@ -1484,8 +1484,11 @@ export default function Home() {
 
     const vaultQuestions = await tryFetchFromVault("Full Quant", 22);
     if (vaultQuestions && vaultQuestions.length >= 22) {
-      launchSession(vaultQuestions.slice(0, 22), "Verified Vault (Instant)", true);
-      return;
+      const validatedVaultQuestions = vaultQuestions.slice(0, 22);
+      if (validatedVaultQuestions.length === 22) {
+        launchSession(validatedVaultQuestions, "Verified Vault (Instant)", true);
+        return;
+      }
     }
 
     try {
@@ -1495,12 +1498,11 @@ export default function Home() {
       if (fallbackVaultRes.ok) {
         const fvData = await fallbackVaultRes.json();
         if (Array.isArray(fvData.questions) && fvData.questions.length >= 22) {
-          launchSession(
-            formatApiQuestions(fvData.questions.slice(0, 22), "Full Quant"),
-            "Verified Vault (Instant)",
-            true
-          );
-          return;
+          const validatedVaultQuestions = formatApiQuestions(fvData.questions.slice(0, 22), "Full Quant");
+          if (validatedVaultQuestions.length === 22) {
+            launchSession(validatedVaultQuestions, "Verified Vault (Instant)", true);
+            return;
+          }
         }
       }
     } catch {
@@ -1538,11 +1540,11 @@ export default function Home() {
         }
 
         setIsGenerating(false);
-        launchSession(
-          formatApiQuestions(combined, "Full Quant"),
-          "AI Generated",
-          true
-        );
+        const validatedQuestions = formatApiQuestions(combined, "Full Quant");
+        if (validatedQuestions.length !== 22) {
+          throw new Error(`CAT mock validation rejected questions: ${validatedQuestions.length}/22 passed structural checks. The test was not started.`);
+        }
+        launchSession(validatedQuestions, "AI Generated", true);
         return;
       } catch (error) {
         console.error("Full Mock Generation Error:", error);
@@ -1614,15 +1616,16 @@ export default function Home() {
         }
 
         const data = await res.json();
-        if (Array.isArray(data.questions) && data.questions.length > 0) {
+        if (Array.isArray(data.questions) && data.questions.length === requestedCount) {
+          const validatedQuestions = formatApiQuestions(data.questions, selected);
+          if (validatedQuestions.length !== requestedCount) {
+            throw new Error(`AI returned ${data.questions.length} questions, but only ${validatedQuestions.length} passed validation. The test was not started.`);
+          }
           setIsGenerating(false);
-          launchSession(
-            formatApiQuestions(data.questions, selected),
-            "AI Generated",
-            false
-          );
+          launchSession(validatedQuestions, "AI Generated", false);
           return;
         }
+        throw new Error(`Incomplete practice set: received ${Array.isArray(data.questions) ? data.questions.length : 0}/${requestedCount} questions. The test was not started.`);
       } catch (error) {
         console.error("AI Generation Error:", error);
         setGenerationError(
@@ -1635,6 +1638,10 @@ export default function Home() {
     }
 
     const pool = matchingQuestions.length > 0 ? matchingQuestions : questionBank;
+    if (pool.length < requestedCount) {
+      setGenerationError(`Selected bank has only ${pool.length}/${requestedCount} questions. Choose a smaller set or add more questions; no incomplete test was started.`);
+      return;
+    }
     const picked = shuffleArray(pool).slice(0, requestedCount);
     launchSession(picked, "Built-in Bank", false);
   }
