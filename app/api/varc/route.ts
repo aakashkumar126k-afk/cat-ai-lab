@@ -230,7 +230,9 @@ async function fetchCompleteVaultArticle(url: string): Promise<string> {
 
     const container = html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i) ||
       html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i);
-    const markup = container?.[1] || html;
+    // Never extract from the entire webpage when article boundaries are absent.
+    // A publisher-provided structured articleBody remains the fallback.
+    const markup = container?.[1] || "";
     const paragraphs = Array.from(markup.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi))
       .map((match) => stripHtml(match[1]).replace(/\s+/g, " ").trim())
       .filter((paragraph) => paragraph.length >= 60 &&
