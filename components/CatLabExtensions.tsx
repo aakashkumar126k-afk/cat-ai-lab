@@ -652,12 +652,6 @@ export function PhysicalMockPanel() {
     return () => window.clearInterval(t);
   }, [parsedMock, activeSec, qIdx, submitted, activeNav]);
 
-  useEffect(() => {
-    if (!parsedMock || activeNav !== "exam") return;
-    const key = `${activeSec}-${qIdx}`;
-    setVisited((prev) => (prev[key] ? prev : { ...prev, [key]: true }));
-  }, [parsedMock, activeSec, qIdx, activeNav]);
-
   const sectionsList: SecKey[] =
     mode === "sectional" ? [sectionalTarget] : ["VARC", "LRDI", "QA"];
 
@@ -757,10 +751,21 @@ export function PhysicalMockPanel() {
     }
   }
 
+  function goToQuestion(index: number) {
+    setQIdx(index);
+    setVisited((prev) => ({ ...prev, [`${activeSec}-${index}`]: true }));
+  }
+
+  function goToSection(section: SecKey) {
+    setActiveSec(section);
+    setQIdx(0);
+    setVisited((prev) => ({ ...prev, [`${section}-0`]: true }));
+  }
+
   function toggleMarkAndNext() {
     const key = `${activeSec}-${qIdx}`;
     setMarked((prev) => ({ ...prev, [key]: !prev[key] }));
-    if (qIdx < secQuestions.length - 1) setQIdx((i) => i + 1);
+    if (qIdx < secQuestions.length - 1) goToQuestion(qIdx + 1);
   }
 
   function clearCurrentResponse() {
@@ -1098,7 +1103,7 @@ export function PhysicalMockPanel() {
                         <button
                           type="button"
                           disabled={qIdx === 0}
-                          onClick={() => setQIdx((i) => Math.max(0, i - 1))}
+                          onClick={() => goToQuestion(Math.max(0, qIdx - 1))}
                           className="rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-bold text-slate-700 disabled:opacity-40"
                         >
                           Previous
@@ -1123,7 +1128,7 @@ export function PhysicalMockPanel() {
                       <button
                         type="button"
                         disabled={qIdx >= secQuestions.length - 1}
-                        onClick={() => setQIdx((i) => Math.min(secQuestions.length - 1, i + 1))}
+                        onClick={() => goToQuestion(Math.min(secQuestions.length - 1, qIdx + 1))}
                         className="rounded-xl bg-[#0F172A] px-4 py-2 text-xs font-bold text-white disabled:opacity-40"
                       >
                         Save &amp; Next
@@ -1178,7 +1183,7 @@ export function PhysicalMockPanel() {
                       <button
                         key={k}
                         type="button"
-                        onClick={() => setQIdx(idx)}
+                        onClick={() => goToQuestion(idx)}
                         className={`h-9 w-9 text-xs font-bold ${style} ${isCurr ? "ring-2 ring-blue-600 ring-offset-1" : ""}`}
                       >
                         {idx + 1}
@@ -1231,7 +1236,7 @@ export function PhysicalMockPanel() {
                     <button
                       key={sec}
                       type="button"
-                      onClick={() => setActiveSec(sec)}
+                      onClick={() => goToSection(sec)}
                       className={
                         activeSec === sec
                           ? "rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white"
