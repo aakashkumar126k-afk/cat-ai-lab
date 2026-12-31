@@ -14,7 +14,7 @@ export const VARC_SOURCES_20: VarcSourceConfig[] = [
   { id: "economist", name: "The Economist", feeds: ["https://www.economist.com/finance-and-economics/rss.xml"], paywalled: true },
   { id: "atlantic", name: "The Atlantic", feeds: ["https://www.theatlantic.com/feed/all/"], paywalled: true },
   { id: "new-yorker", name: "The New Yorker", feeds: ["https://www.newyorker.com/feed/everything"], paywalled: true },
-  { id: "guardian-lr", name: "The Guardian – Long Read", feeds: ["https://www.theguardian.com/news/series/long-reads/rss"] },
+  { id: "guardian-lr", name: "The Guardian – Long Read", feeds: ["https://www.theguardian.com/news/series/the-long-read/rss"] },
   { id: "jstor-daily", name: "JSTOR Daily", feeds: ["https://daily.jstor.org/feed/"] },
   { id: "sep", name: "Stanford Encyclopedia of Philosophy", feeds: ["https://plato.stanford.edu/rss/sep.xml"] },
   { id: "the-hindu", name: "The Hindu", feeds: ["https://www.thehindu.com/opinion/editorial/feeder/default.rss"] },

@@ -28,6 +28,12 @@ const CONTAMINATION_PATTERNS = [
   /what best describes you/i, /captcha/i, /related articles/i,
   /all rights reserved/i, /sign up for .* newsletter/i,
   /read more:.*appeared first on/i,
+  /ad-free reading,? full archives/i,
+  /weekly deep dives for members/i,
+  /jstor is a digital library/i,
+  /jstor daily readers can access/i,
+  /moderators are staffed during regular business hours/i,
+  /for more .* stories from the bbc/i,
 ];
 
 export function verifyCatEssay(essay: VerifiableEssay): CatVerificationResult {

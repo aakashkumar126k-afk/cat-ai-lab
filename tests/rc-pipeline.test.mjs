@@ -175,3 +175,18 @@ test("copies every RC passage and question without exposing the answer key", () 
   assert.doesNotMatch(copied, /Private answer explanation/);
   assert.doesNotMatch(copied, /correctAnswer/);
 });
+
+
+test("server feed ledger expires served articles after the rolling 48-hour window", async () => {
+  const { getRecentlyServedIds, VARC_SERVED_ROTATION_WINDOW_MS } = await import("../lib/varcServedLedger.ts");
+  const now = Date.parse("2026-12-31T12:00:00.000Z");
+  const ids = ["fresh", "old", "missing", "malformed", "future"];
+  const records = [
+    JSON.stringify({ servedAt: new Date(now - 2 * 60 * 60 * 1000).toISOString() }),
+    JSON.stringify({ servedAt: new Date(now - VARC_SERVED_ROTATION_WINDOW_MS - 1).toISOString() }),
+    null,
+    "{not-json",
+    JSON.stringify({ servedAt: new Date(now + 60_000).toISOString() }),
+  ];
+  assert.deepEqual([...getRecentlyServedIds(ids, records, now)], ["fresh"]);
+});

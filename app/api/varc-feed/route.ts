@@ -1,4 +1,5 @@
 import { getVarcRedisNamespace } from "../../../lib/varcRedisNamespace";
+import { getRecentlyServedIds } from "../../../lib/varcServedLedger";
 ﻿import { NextResponse } from "next/server";
 import { VARC_SOURCES_20, essayFingerprint, pickMixedUnseenEssays } from "@/lib/varcSources";
 import { verifyCatEssay } from "@/lib/catEssayVerifier";
@@ -26,7 +27,7 @@ const BANNED_TITLE_RE =
   /(most popular|top \d+|best of|roundup|digest|newsletter|stories of \d{4}|q&a|live updates|puzzle|quiz|riddle|crossword|brainteaser|aeon video|watch on aeon|^\s*\d+\s+|^how to\b|\bfield guide\b|\bself[- ]help\b|\brelationship advice\b|\btips for\b)/i;
 
 const PROMO_PARA_RE =
-  /(enjoying this article|consider supporting|consider aiding its sustenance|one-time or loyal donation|reader patronage|partial to bitcoin|every wednesday,? i dive into|timeless oasis of sanity|uplift the heart|vivify the mind|salve spirit|support its sustenance|support this publication|become a patron|by subscribing|purchasing a subscription|sign up for|newsletter|all rights reserved|cookie policy|privacy policy|editorially independent publication|simons foundation|read later icon|prioritize .* in your search|search and ai results|the post .* appeared first on .*|read more:.*|related articles|one of .* best inventions|read our other picks|we.ve pulled together \d+|best inventions of \d{4}|you may also like|you might also like|recommended reading|recommended articles|read next|more from aeon|more from psyche|more from this publication|discover more stories|keep reading|©\s*aeon media group|aeon media group ltd)/i;
+  /(enjoying this article|consider supporting|consider aiding its sustenance|one-time or loyal donation|reader patronage|partial to bitcoin|every wednesday,? i dive into|timeless oasis of sanity|uplift the heart|vivify the mind|salve spirit|support its sustenance|support this publication|become a patron|by subscribing|purchasing a subscription|sign up for|newsletter|all rights reserved|cookie policy|privacy policy|editorially independent publication|simons foundation|read later icon|prioritize .* in your search|search and ai results|the post .* appeared first on .*|read more:.*|related articles|one of .* best inventions|read our other picks|we.ve pulled together \d+|best inventions of \d{4}|you may also like|you might also like|recommended reading|recommended articles|read next|more from aeon|more from psyche|more from this publication|discover more stories|keep reading|ad-free reading|full archives|weekly deep dives for members|jstor is a digital library|jstor daily readers can access|moderators are staffed during regular business hours|for more .* stories from the bbc|follow us on (?:facebook|instagram|x)|©\s*aeon media group|aeon media group ltd)/i;
 
 function decodeEntities(text: string): string {
   return text
@@ -317,6 +318,10 @@ function isStudyNewsBrief(title: string, articleText: string): boolean {
     /\bworking paper\b/i,
     /\bcohort\b/i,
     /\bthe findings? (?:show|suggest|indicate)\b/i,
+    /\b(?:an )?analysis of data from\b/i,
+    /\b(?:new|recent) research (?:shows|suggests|finds|indicates)\b/i,
+    /\bdata from (?:thousands|hundreds|a large sample)\b/i,
+    /\bfindings from (?:a|the) (?:large )?(?:study|survey|analysis)\b/i,
   ];
   const argumentSignals = [
     /\bhowever|nevertheless|yet|by contrast|on the other hand|although\b/i,
@@ -578,9 +583,12 @@ async function getPersistentlyServedIds(ids: string[]): Promise<Set<string>> {
   const unique = Array.from(new Set(ids.filter(Boolean)));
   if (!unique.length || !getVarcRedisConfig()) return new Set();
   try {
-    const result = await redisCommand(["SMISMEMBER", REDIS_VARC_ARTICLE_SET, ...unique]);
-    if (!Array.isArray(result)) return new Set();
-    return new Set(unique.filter((_, index) => Boolean(result[index])));
+    // Read each record's servedAt timestamp rather than the legacy permanent
+    // SET membership. The SET remains intact for backwards compatibility, but
+    // it must not hide articles forever after the 48-hour rotation window.
+    const records = await redisCommand(["HMGET", REDIS_VARC_ARTICLE_HASH, ...unique]);
+    if (!Array.isArray(records)) return new Set();
+    return getRecentlyServedIds(unique, records);
   } catch (error) {
     console.error("VARC persistent duplicate lookup failed:", String(error));
     return new Set();
