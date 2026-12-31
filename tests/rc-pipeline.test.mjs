@@ -64,7 +64,7 @@ test("rewrites option-letter explanations to option text before shuffling", () =
     safe.explanation,
     "the statement “A qualified interpretation supported by the passage” is best because the statement “A qualified interpretation supported by the passage”, not the statement “An unsupported broad claim”."
   );
-  assert.doesNotMatch(safe.explanation, /\\bthe the\\b/i);
+  assert.doesNotMatch(safe.explanation, /\bthe the\b/i);
   assert.doesNotMatch(safe.explanation, /\b(?:option|choice)\s+[ABCD]\b|\banswer\s*(?:is|:)\s*[ABCD]\b/i);
 });
 
