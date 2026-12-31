@@ -44,7 +44,7 @@ function wordCount(value: string): number {
 function normalizeEvidenceWords(value: string): string[] {
   return normalizeEvidence(value)
     .replace(/[^a-z0-9'"]+/g, " ")
-    .split(/\\s+/)
+    .split(/\s+/)
     .filter(Boolean);
 }
 
@@ -78,7 +78,7 @@ export function recoverExactEvidenceQuote(source: string, candidate: string): st
 
   if (bestLength < 6 || bestStart < 0) return null;
   const take = Math.min(bestLength, 24);
-  const sourceTokens = Array.from(source.matchAll(/\\S+/g));
+  const sourceTokens = Array.from(source.matchAll(/\S+/g));
   const startToken = sourceTokens[bestStart];
   const endToken = sourceTokens[bestStart + take - 1];
   if (!startToken || !endToken || startToken.index === undefined) return null;
