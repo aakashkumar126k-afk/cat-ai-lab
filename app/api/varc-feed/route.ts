@@ -167,20 +167,15 @@ async function fetchFullArticleText(url: string): Promise<string> {
       html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i) ||
       html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i);
     const articleParagraphs = articleMatch ? extractParagraphs(articleMatch[1]) : [];
-    const pageParagraphs = extractParagraphs(html);
 
     const countWords = (value: string) => value.split(/\s+/).filter(Boolean).length;
     const articleText = articleParagraphs.join("\n\n").trim();
-    const pageText = pageParagraphs.join("\n\n").trim();
 
-    // Prefer the semantic article container when it contains a substantial
-    // passage. Some publishers wrap only a teaser in <article> while the
-    // actual editorial paragraphs live in <main> or elsewhere on the page.
-    // The page-wide fallback has navigation, forms and promo modules removed
-    // and still passes the same strict CAT passage verifier downstream.
-    let bestText = articleMatch && countWords(articleText) >= 800
-      ? articleText
-      : pageText.length > articleText.length ? pageText : articleText;
+    // Never fall back to page-wide paragraphs: author biographies, related
+    // stories and promotional modules can otherwise be mistaken for article
+    // content. If no semantic article/main container exists, only a validated
+    // publisher-provided Article JSON-LD body may supply the passage below.
+    let bestText = articleText;
 
     // Prefer publisher-provided Article/NewsArticle JSON-LD when it contains
     // a full-length body. It is usually cleaner than rendered page markup,
