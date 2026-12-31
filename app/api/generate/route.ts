@@ -468,8 +468,8 @@ function parseNumericOption(value: string): ParsedOption | null {
 
 function evaluateArithmeticExpression(source: string): number | null {
   // Deliberately support only numeric arithmetic; never execute model-provided code.
-  const tokens = source.match(/(?:\\d+(?:\\.\\d*)?|\\.\\d+)|\\*\\*|[()+\\-*/^]/g) ?? [];
-  const compact = source.replace(/\\s+/g, "");
+  const tokens = source.match(/(?:\d+(?:\.\d*)?|\.\d+)|\*\*|[()+\-*/^]/g) ?? [];
+  const compact = source.replace(/\s+/g, "");
   if (!tokens.length || tokens.join("") !== compact) return null;
 
   let index = 0;
@@ -491,7 +491,7 @@ function evaluateArithmeticExpression(source: string): number | null {
       return value;
     }
     const token = consume();
-    if (!token || !/^(?:\\d+(?:\\.\\d*)?|\\.\\d+)$/.test(token)) {
+    if (!token || !/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(token)) {
       throw new Error("Expected a number");
     }
     return Number(token);
