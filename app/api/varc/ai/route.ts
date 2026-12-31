@@ -267,7 +267,7 @@ Return ONLY valid JSON with these exact keys:
 }`;
 
       const raw = await generateJsonWithFallback(prompt);
-      const parsed = JSON.parse(cleanJson(raw));
+      const parsed = extractJsonObject(raw);
       return NextResponse.json(parsed);
     }
 
