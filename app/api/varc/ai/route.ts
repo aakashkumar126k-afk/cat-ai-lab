@@ -359,26 +359,37 @@ Return ONLY valid JSON with these exact keys:
 
       // Four short source excerpts plus compact question-only output keep the
       // request below the configured Groq per-minute token budget.
-      const raw = await generateJsonWithFallback(prompt, 6500, true);
-      let parsed: unknown;
-      try {
-        parsed = attachRcSourcePassages(
-          extractJsonObject(raw),
-          preparedSources
-        );
-      } catch {
-        return NextResponse.json(
-          { error: "The AI provider returned invalid JSON. Please retry the RC mock." },
-          { status: 502 }
-        );
+      let parsed: unknown = null;
+      let validationErrors: string[] = [];
+      let generationError = '';
+
+      // Retry once with concrete validation feedback, without weakening checks.
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const retryPrompt = attempt === 0 ? prompt : [
+          prompt,
+          '\n\nREPAIR THE PREVIOUS FAILED OUTPUT. Fix every validation failure below:',
+          validationErrors.join('\n- '),
+          generationError,
+          '\nReturn a fresh complete JSON object. Each evidence value MUST be copied verbatim from the supplied passage, character-for-character; do not paraphrase. Keep each quotation between 6 and 24 words. Explanations must never mention option letters or identify choices by A/B/C/D. Re-check every quotation against the passage.'
+        ].join('\n');
+
+        try {
+          const raw = await generateJsonWithFallback(retryPrompt, 6500, true);
+          parsed = attachRcSourcePassages(extractJsonObject(raw), preparedSources);
+          validationErrors = validateRcTestResponse(parsed, expectedEssayIds);
+          generationError = '';
+          if (validationErrors.length === 0) break;
+        } catch (err) {
+          generationError = err instanceof Error ? err.message : String(err);
+          validationErrors = ['The model response could not be parsed or attached to source passages: ' + generationError];
+        }
       }
 
-      const validationErrors = validateRcTestResponse(parsed, expectedEssayIds);
-      if (validationErrors.length > 0) {
-        console.error("VARC RC output failed independent validation:", validationErrors);
+      if (validationErrors.length > 0 || !parsed) {
+        console.error('VARC RC output failed independent validation after repair attempt:', validationErrors);
         return NextResponse.json(
           {
-            error: "The generated RC set did not pass passage, evidence, question-type or single-answer checks. Please refresh the essays and try again.",
+            error: 'AI ne RC questions banaye, lekin evidence quotation ya explanation checks pass nahi hue. Ek baar retry karo; agar phir fail ho, source essays refresh karo.',
             validationErrors,
           },
           { status: 502 }
