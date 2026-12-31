@@ -64,7 +64,7 @@ test("rewrites option-letter explanations to option text before shuffling", () =
     safe.explanation,
     "the statement “A qualified interpretation supported by the passage” is best because the correct answer is the statement “A qualified interpretation supported by the passage”, not the statement “An unsupported broad claim”."
   );
-  assert.doesNotMatch(safe.explanation, /\\b(?:option|choice)\\s+[ABCD]\\b|\\banswer\\s*(?:is|:)\\s*[ABCD]\\b/i);
+  assert.doesNotMatch(safe.explanation, /\b(?:option|choice)\s+[ABCD]\b|\banswer\s*(?:is|:)\s*[ABCD]\b/i);
 });
 
 test("recovers only contiguous verbatim evidence from the source passage", () => {
@@ -80,7 +80,7 @@ test("recovers only contiguous verbatim evidence from the source passage", () =>
   const longExact = "The radio transformed how writers imagined the future of literature, while writers tested new forms and challenged inherited conventions.";
   const clipped = recoverExactEvidenceQuote(source, longExact);
   assert.ok(clipped);
-  assert.ok(clipped.split(/\\s+/).length <= 24);
+  assert.ok(clipped.split(/\s+/).length <= 24);
   assert.ok(source.includes(clipped));
 });
 
