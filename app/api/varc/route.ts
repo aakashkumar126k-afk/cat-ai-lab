@@ -518,7 +518,7 @@ export async function POST(request: Request) {
       if (
         essayIds.length !== 4 ||
         uniqueIds.size !== 4 ||
-        essayIds.some((id) => !vault.queue.some((essay) => essay.id === id))
+        essayIds.some((id: string) => !vault.queue.some((essay) => essay.id === id))
       ) {
         return NextResponse.json(
           { error: "The RC test can only consume 4 distinct essays that are still present in your unread Vault queue." },
