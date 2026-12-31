@@ -56,10 +56,10 @@ const MIN_WORDS = 250;
 const BATCH_SIZE = 6;
 
 function hasVaultBoilerplate(essay: VarcEssay): boolean {
-  const paragraphs = String(essay.excerpt || "").split(/\\n\\n+/).map((part) => part.trim()).filter(Boolean);
+  const paragraphs = String(essay.excerpt || "").split(/\n\n+/).map((part) => part.trim()).filter(Boolean);
   if (paragraphs.length < 3) return true;
   const suspicious = /(newsletter|subscribe|privacy policy|cookie policy|related articles|you may also like|read next|all rights reserved|follow us|sign up|support our work|funding as a member|provides funding|©|copyright|google to prioritize|click to tell google|moderators are staffed|business hours|advertisement)/i;
-  const authorBio = /^(?:is|was) (?:a|an|the) (?:historian|professor|writer|author|journalist|researcher|director|lecturer|fellow|editor|publisher|scientist|artist|curator)\\b|^(?:his|her) books include\\b/i;
+  const authorBio = /^(?:is|was) (?:a|an|the) (?:historian|professor|writer|author|journalist|researcher|director|lecturer|fellow|editor|publisher|scientist|artist|curator)\b|^(?:his|her) books include\b/i;
   return paragraphs.some((part) => suspicious.test(part) || authorBio.test(part));
 }
 
@@ -241,12 +241,12 @@ async function fetchCompleteVaultArticle(url: string): Promise<string> {
     // Never extract from the entire webpage when article boundaries are absent.
     // A publisher-provided structured articleBody remains the fallback.
     const markup = container?.[1] || "";
-    const paragraphs = Array.from(markup.matchAll(/<p\\b[^>]*>([\\s\\S]*?)<\\/p>/gi))
-      .map((match) => stripHtml(match[1]).replace(/\\s+/g, " ").trim())
+    const paragraphs = Array.from(markup.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi))
+      .map((match) => stripHtml(match[1]).replace(/\s+/g, " ").trim())
       .filter((paragraph) => paragraph.length >= 60 &&
         !/(newsletter|subscribe|privacy policy|cookie policy|related articles|you may also like|read next|all rights reserved|follow us|sign up|support our work|funding as a member|provides funding|©|copyright|google to prioritize|click to tell google|moderators are staffed|business hours|advertisement)/i.test(paragraph) &&
-        !/^(?:is|was) (?:a|an|the) (?:historian|professor|writer|author|journalist|researcher|director|lecturer|fellow|editor|publisher|scientist|artist|curator)\\b/i.test(paragraph) &&
-        !/^(?:his|her) books include\\b/i.test(paragraph));
+        !/^(?:is|was) (?:a|an|the) (?:historian|professor|writer|author|journalist|researcher|director|lecturer|fellow|editor|publisher|scientist|artist|curator)\b/i.test(paragraph) &&
+        !/^(?:his|her) books include\b/i.test(paragraph));
     const renderedText = paragraphs.join("\n\n");
     let complete = countWords(structuredText) > countWords(renderedText) ? structuredText : renderedText;
 
