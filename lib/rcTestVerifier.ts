@@ -85,6 +85,25 @@ export function recoverExactEvidenceQuote(source: string, candidate: string): st
   return source.slice(startToken.index, endToken.index! + endToken[0].length).trim();
 }
 
+/**
+ * Rewrite model explanations that refer to A/B/C/D into option-text references.
+ * This is safe before option shuffling because the explanation follows the
+ * semantic option text, never its temporary letter label.
+ */
+export function makeExplanationShuffleSafe(question: unknown): unknown {
+  if (!isRecord(question) || typeof question.explanation !== "string" || !isRecord(question.options)) return question;
+  let explanation = question.explanation;
+  for (const letter of ["A", "B", "C", "D"] as const) {
+    const optionText = question.options[letter];
+    if (typeof optionText !== "string" || !optionText.trim()) continue;
+    const quoted = "the statement “" + optionText.trim() + "”";
+    explanation = explanation
+      .replace(new RegExp("\\b(option|choice)\\s+" + letter + "\\b", "gi"), quoted)
+      .replace(new RegExp("\\b(?:correct\\s+)?answer\\s*(?:is|:)\\s*" + letter + "\\b", "gi"), "the correct answer is " + quoted);
+  }
+  return { ...question, explanation };
+}
+
 function normalizeEvidence(value: string): string {
   return value
     .normalize("NFKC")
