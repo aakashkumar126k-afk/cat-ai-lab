@@ -485,7 +485,6 @@ export async function POST(request: Request) {
       if (!record?.id) return NextResponse.json({ error: "Missing record" }, { status: 400 });
       if (!vault.consumedIds.includes(record.id)) vault.consumedIds.push(record.id);
       vault.queue = vault.queue.filter((q) => q.id !== record.id);
-      vault.bookmarks = vault.bookmarks.filter((b) => b.id !== record.id);
       const existingHistory = Array.isArray(vault.readHistory) ? vault.readHistory : [];
       vault.readHistory = [record, ...existingHistory.filter((r) => r.id !== record.id)];
       const saved = await writeVarcVault(vault);
@@ -508,7 +507,6 @@ export async function POST(request: Request) {
       }
       const idSet = new Set(essayIds);
       vault.queue = vault.queue.filter((q) => !idSet.has(q.id));
-      vault.bookmarks = vault.bookmarks.filter((b) => !idSet.has(b.id));
       const saved = await writeVarcVault(vault);
       if (!saved) return NextResponse.json({ error: "RC test passages could not be retired from the Vault. Please retry." }, { status: 503 });
       return NextResponse.json({
