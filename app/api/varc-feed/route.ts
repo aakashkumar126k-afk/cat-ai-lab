@@ -137,7 +137,7 @@ function extractBalancedHtmlElement(markup: string, tagName: "article" | "main")
   let token: RegExpExecArray | null;
   while ((token = tags.exec(markup))) {
     if (token[1] === "/") depth -= 1;
-    else if (!/\\/\\s*>$/.test(token[0])) depth += 1;
+    else depth += 1;
     if (depth === 0) return markup.slice(start, token.index);
   }
   return "";
