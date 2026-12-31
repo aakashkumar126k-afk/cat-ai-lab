@@ -511,7 +511,20 @@ export async function POST(request: Request) {
     }
 
     if (action === "consume_for_test") {
-      const essayIds = (body.essayIds as string[]) || [];
+      const essayIds = Array.isArray(body.essayIds)
+        ? body.essayIds.filter((id: unknown): id is string => typeof id === "string" && id.trim().length > 0)
+        : [];
+      const uniqueIds = new Set(essayIds);
+      if (
+        essayIds.length !== 4 ||
+        uniqueIds.size !== 4 ||
+        essayIds.some((id) => !vault.queue.some((essay) => essay.id === id))
+      ) {
+        return NextResponse.json(
+          { error: "The RC test can only consume 4 distinct essays that are still present in your unread Vault queue." },
+          { status: 409 }
+        );
+      }
       for (const id of essayIds) {
         if (!vault.consumedIds.includes(id)) vault.consumedIds.push(id);
       }
