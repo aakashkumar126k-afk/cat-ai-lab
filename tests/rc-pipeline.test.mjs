@@ -44,6 +44,12 @@ function makeFixture() {
         correctAnswer: "A",
         evidence,
         explanation: "The passage supports this interpretation because it connects the stated evidence with the author's qualified conclusion.",
+        qualityAudit: {
+          reasoningPath: "Connect the stated evidence to the qualification in the concluding claim before choosing the narrowest supported inference.",
+          closestDistractor: "B",
+          whyClosestDistractorFails: "It captures one premise but omits the limiting qualification, so it overstates the conclusion.",
+          whyCorrectAnswerWins: "It preserves both the evidence and the qualification and follows the full reasoning.",
+        },
       })),
     })),
   };
@@ -149,6 +155,17 @@ test("rejects missing evidence, repeated question types and letter-dependent exp
   assert.ok(validateRcTestResponse(badExplanation, essayIds).some((error) => error.includes("option letter")));
 });
 
+
+test("rejects superficial question-quality audits", () => {
+  const missingAudit = makeFixture();
+  delete missingAudit.passages[0].questions[0].qualityAudit;
+  assert.ok(validateRcTestResponse(missingAudit, essayIds).some((error) => error.includes("independent difficulty")));
+
+  const shallowAudit = makeFixture();
+  shallowAudit.passages[0].questions[0].qualityAudit.reasoningPath = "The answer follows.";
+  shallowAudit.passages[0].questions[0].qualityAudit.whyClosestDistractorFails = "It is wrong.";
+  assert.ok(validateRcTestResponse(shallowAudit, essayIds).some((error) => error.includes("too superficial")));
+});
 
 test("copies every RC passage and question without exposing the answer key", () => {
   const passages = Array.from({ length: 4 }, (_, passageIndex) => ({
