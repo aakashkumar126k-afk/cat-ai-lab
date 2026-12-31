@@ -214,6 +214,7 @@ async function fetchFullArticleText(url: string): Promise<string> {
     };
 
     const articleParagraphs = articleMarkup ? extractParagraphs(articleMarkup) : [];
+    const countWords = (value: string) => value.split(/\s+/).filter(Boolean).length;
     // Prefer the exact publisher article body where a site exposes one;
     // these selectors avoid including the page footer and publication metadata.
     // Publishers use several different content wrappers. Evaluate every
@@ -242,9 +243,7 @@ async function fetchFullArticleText(url: string): Promise<string> {
     const namedArticleParagraphs = namedArticleText ? namedArticleText.split(/\n\n+/) : [];
     const pageParagraphs = extractParagraphs(html);
 
-    const countWords = (value: string) => value.split(/\s+/).filter(Boolean).length;
     const articleText = articleParagraphs.join("\n\n").trim();
-    const namedArticleText = namedArticleParagraphs.join("\n\n").trim();
     const pageText = pageParagraphs.join("\n\n").trim();
 
     // Prefer publisher-defined content containers regardless of an arbitrary
