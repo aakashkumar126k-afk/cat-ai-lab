@@ -982,13 +982,7 @@ export default function Home() {
       "Modern Mathematics": 0,
     },
   });
-  const [attemptedIds, setAttemptedIds] = useState<string[]>(() => {
-    if (typeof window === "undefined") return [];
-    try {
-      const value: unknown = JSON.parse(localStorage.getItem("cat_ai_attempted_ids") || "[]");
-      return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
-    } catch { return []; }
-  });
+  const [attemptedIds, setAttemptedIds] = useState<string[]>([]);
   const [savedCustomMocks, setSavedCustomMocks] = useState<SavedCustomMock[]>([]);
 
   const [activeQuestions, setActiveQuestions] = useState<Question[]>([]);
@@ -1008,27 +1002,8 @@ export default function Home() {
   const [secondsLeft, setSecondsLeft] = useState(1200);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
-  const [history, setHistory] = useState<TestAttempt[]>(() => {
-    if (typeof window === "undefined") return [];
-    try {
-      const value: unknown = JSON.parse(localStorage.getItem("cat_ai_history") || "[]");
-      return Array.isArray(value) ? value.filter((item): item is TestAttempt =>
-        !!item && typeof item === "object" && typeof (item as Record<string, unknown>).id === "string" &&
-        typeof (item as Record<string, unknown>).score === "number" &&
-        typeof (item as Record<string, unknown>).date === "string"
-      ) : [];
-    } catch { return []; }
-  });
-  const [mistakes, setMistakes] = useState<Question[]>(() => {
-    if (typeof window === "undefined") return [];
-    try {
-      const value: unknown = JSON.parse(localStorage.getItem("cat_ai_mistakes") || "[]");
-      return Array.isArray(value) ? value.filter((item): item is Question =>
-        !!item && typeof item === "object" && typeof (item as Record<string, unknown>).question === "string" &&
-        Array.isArray((item as Record<string, unknown>).options)
-      ) : [];
-    } catch { return []; }
-  });
+  const [history, setHistory] = useState<TestAttempt[]>([]);
+  const [mistakes, setMistakes] = useState<Question[]>([]);
 
   async function refreshBankStats() {
     try {
@@ -1079,6 +1054,7 @@ export default function Home() {
         if (Array.isArray(d?.mocks)) setSavedCustomMocks(d.mocks);
       })
       .catch(() => {});
+    return () => window.clearTimeout(hydrateLocalState);
   }, []);
 
   useEffect(() => {
