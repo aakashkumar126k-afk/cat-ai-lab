@@ -18,7 +18,7 @@ export interface CatVerificationResult {
 const BANNED_TITLE_PATTERNS = [
   /most popular/i, /top \d+/i, /best of/i, /roundup/i, /weekly digest/i,
   /daily digest/i, /newsletter/i, /stories of \d{4}/i, /podcast/i,
-  /video/i, /interview:/i, /q\s*&\s*a/i, /reading list/i,
+  /video/i, /podcast/i, /bbc audio/i, /front row/i, /bbc sounds/i, /listen now/i, /radio programme/i, /radio show/i, /episode \\d+/i, /interview:/i, /q\s*&\s*a/i, /reading list/i,
 ];
 
 const CONTAMINATION_PATTERNS = [
