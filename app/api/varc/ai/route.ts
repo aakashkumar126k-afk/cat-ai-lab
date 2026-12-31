@@ -173,12 +173,35 @@ function attachRcSourcePassages(
   };
 }
 
-function cleanJson(raw: string): string {
-  return raw
-    .replace(/^```json\s*/i, "")
-    .replace(/^```\s*/i, "")
-    .replace(/```\s*$/i, "")
+function extractJsonObject(raw: string): unknown {
+  const cleaned = String(raw || "")
+    .replace(/^\\uFEFF/, "")
+    .replace(/^\`\`\`(?:json)?\\s*/i, "")
+    .replace(/\`\`\`\\s*$/i, "")
     .trim();
+
+  const start = cleaned.indexOf("{");
+  if (start < 0) throw new Error("The AI provider response did not contain a JSON object.");
+
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let index = start; index < cleaned.length; index += 1) {
+    const character = cleaned[index];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (character === "\\\\") escaped = true;
+      else if (character === '"') inString = false;
+      continue;
+    }
+    if (character === '"') inString = true;
+    else if (character === "{") depth += 1;
+    else if (character === "}") {
+      depth -= 1;
+      if (depth === 0) return JSON.parse(cleaned.slice(start, index + 1));
+    }
+  }
+  throw new Error("The AI provider returned incomplete JSON. The response may have been cut off.");
 }
 
 export async function POST(request: Request) {
@@ -216,7 +239,7 @@ Return ONLY valid JSON with these exact keys:
 }`;
 
       const raw = await generateJsonWithFallback(prompt);
-      const parsed = JSON.parse(cleanJson(raw));
+      const parsed = extractJsonObject(raw);
       return NextResponse.json(parsed);
     }
 
@@ -336,11 +359,11 @@ Return ONLY valid JSON with these exact keys:
 
       // Four short source excerpts plus compact question-only output keep the
       // request below the configured Groq per-minute token budget.
-      const raw = await generateJsonWithFallback(prompt, 3800, true);
+      const raw = await generateJsonWithFallback(prompt, 6500, true);
       let parsed: unknown;
       try {
         parsed = attachRcSourcePassages(
-          JSON.parse(cleanJson(raw)),
+          extractJsonObject(raw),
           preparedSources
         );
       } catch {
