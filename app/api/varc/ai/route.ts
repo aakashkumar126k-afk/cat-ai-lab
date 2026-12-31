@@ -97,9 +97,7 @@ async function generateJsonWithFallback(prompt: string): Promise<string> {
   }
 
   throw new Error(
-    groqKey
-      ? "AI providers are temporarily unavailable. Please retry in a little while."
-      : "Gemini quota is exhausted and GROQ_API_KEY is not configured in Vercel. Add the existing Groq key to the production environment."
+    "AI providers are temporarily unavailable or not configured. Please retry later or check the Gemini/Groq provider settings for this deployment."
   );
 }
 
