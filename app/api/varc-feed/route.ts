@@ -216,22 +216,30 @@ async function fetchFullArticleText(url: string): Promise<string> {
     const articleParagraphs = articleMarkup ? extractParagraphs(articleMarkup) : [];
     // Prefer the exact publisher article body where a site exposes one;
     // these selectors avoid including the page footer and publication metadata.
-    const namedArticleMarkup =
-      extractDivContainer(html, "class", "entry_content") ||
-      extractDivContainer(html, "class", "entry-content") ||
-      extractDivContainer(html, "class", "post_content") ||
-      extractDivContainer(html, "class", "post-content") ||
-      extractDivContainer(html, "class", "article-content") ||
-      extractDivContainer(html, "class", "article__content") ||
-      extractDivContainer(html, "class", "article-body") ||
-      extractDivContainer(html, "class", "article__body") ||
-      extractDivContainer(html, "class", "story-body") ||
-      extractDivContainer(html, "class", "story__body") ||
-      extractDivContainer(html, "class", "post-body") ||
-      extractDivContainer(html, "id", "article-content") ||
-      extractDivContainer(html, "id", "main-text") ||
-      extractDivContainer(html, "id", "article");
-    const namedArticleParagraphs = namedArticleMarkup ? extractParagraphs(namedArticleMarkup) : [];
+    // Publishers use several different content wrappers. Evaluate every
+    // known wrapper independently instead of stopping at the first selector:
+    // a short metadata/sidebar container must not hide the actual article body.
+    const namedArticleMarkups = [
+      ...[
+        "entry_content", "entry-content", "post_content", "post-content",
+        "article-content", "article__content", "article-body", "article__body",
+        "article-body-content", "article-text", "articleText", "articleBody",
+        "content-body", "content__body", "content__article-body", "story-body",
+        "story__body", "post-body", "post__content", "article__text",
+        "article__content-body", "main-content", "main-text"
+      ].map((value) => extractDivContainer(html, "class", value)),
+      ...[
+        "article-content", "main-text", "article", "articleText", "articleBody",
+        "article-body", "content", "main-content", "content-main", "article-body-content"
+      ].map((value) => extractDivContainer(html, "id", value)),
+    ].filter(Boolean);
+    const namedArticleCandidates = namedArticleMarkups
+      .map((markup) => extractParagraphs(markup))
+      .filter((paragraphs) => paragraphs.length > 0)
+      .map((paragraphs) => paragraphs.join("\n\n").trim())
+      .sort((left, right) => countWords(right) - countWords(left));
+    const namedArticleText = namedArticleCandidates[0] || "";
+    const namedArticleParagraphs = namedArticleText ? namedArticleText.split(/\n\n+/) : [];
     const pageParagraphs = extractParagraphs(html);
 
     const countWords = (value: string) => value.split(/\s+/).filter(Boolean).length;
