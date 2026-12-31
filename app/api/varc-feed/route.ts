@@ -129,17 +129,16 @@ function cleanEssayWords(input: string): string {
 }
 
 function extractBalancedHtmlElement(markup: string, tagName: "article" | "main"): string {
-  const opening = new RegExp("<" + tagName + "\\b[^>]*>", "ig");
-  const match = opening.exec(markup);
-  if (!match) return "";
-  const tags = new RegExp("<\\\\/?" + tagName + "\\\\b[^>]*>", "ig");
-  tags.lastIndex = match.index;
-  let depth = 0;
+  const tags = new RegExp("<(/?)" + tagName + "\\b[^>]*>", "ig");
+  const match = tags.exec(markup);
+  if (!match || match[1] === "/") return "";
+  const start = match.index + match[0].length;
+  let depth = 1;
   let token: RegExpExecArray | null;
   while ((token = tags.exec(markup))) {
-    if (/^<\\\\//.test(token[0])) depth -= 1;
-    else if (!/\\\\/\\\\s*>$/.test(token[0])) depth += 1;
-    if (depth === 0) return markup.slice(match.index + match[0].length, token.index);
+    if (token[1] === "/") depth -= 1;
+    else if (!/\\/\\s*>$/.test(token[0])) depth += 1;
+    if (depth === 0) return markup.slice(start, token.index);
   }
   return "";
 }
