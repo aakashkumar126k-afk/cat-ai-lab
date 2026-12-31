@@ -403,12 +403,21 @@ Return ONLY valid JSON with these exact keys:
         "- Keep options similar in length, specificity and grammatical form.\n",
         "- Provide an evidence field containing one exact, continuous 6–24 word quotation from the passage that supports the correct answer. Do not paraphrase this quotation.\n",
         "- The explanation must justify the correct reasoning and briefly eliminate the closest distractor. Never refer to option letters (A/B/C/D), because the server will rearrange option positions after validation.\n",
-        "- Before returning, independently re-check the answer key, evidence quotation, question type and uniqueness of the correct option for all 16 questions.\n\n",
+        "- CAT DIFFICULTY BAR: write at the level of the hardest credible CAT RC items, not generic comprehension worksheets. Every item must require interpretation, synthesis, scope control, argument evaluation, or close reading of rhetorical function. A question answerable by copying one sentence is unacceptable unless it tests that sentence function or implication.\\n",
+        "- MAIN IDEA: test the precise thesis, argumentative movement or purpose; avoid broad topic labels and lists of subjects.\\n",
+        "- INFERENCE: require at least two linked textual cues or a premise plus qualification. Choose the narrowest defensible implication; never turn possibility into certainty.\\n",
+        "- CRITICAL REASONING: identify the actual claim and support before constructing a strengthen/weaken/assumption question. Target a necessary link in that argument, not an unrelated fact.\\n",
+        "- TONE / FUNCTION: distinguish attitude from subject matter. Test why a comparison, example, concession, quotation or qualification is used, not a generic mood word.\\n",
+        "- DISTRACTOR STANDARD: all three wrong options must be credible to a careful but imperfect reader. Use distinct traps such as scope shift, reversed causality, overgeneralisation, partial truth, misattributed view, or ignoring a qualification. No absurd, unrelated, extreme or grammatically mismatched options.\\n",
+        "- OPTION PARITY: keep all four options comparable in length, abstraction, specificity and syntax. The correct option must not be conspicuously longer, more nuanced or more qualified.\\n",
+        "- SOLVE-BLIND CHECK: assess every option as if the answer key were hidden. Explain why the strongest competing option is tempting but fails, and why the keyed option is uniquely better supported. Rewrite any item where this distinction is imprecise.\\n",
+        "- Require a qualityAudit object for every question: reasoningPath (at least two linked reasoning steps), closestDistractor (A/B/C/D other than the correct answer), whyClosestDistractorFails (specific textual/logical flaw), and whyCorrectAnswerWins (why uniquely supported).\\n",
+        "- Before returning, independently re-check answer key, evidence quotation, question type, distractor plausibility and uniqueness for all 16 questions.\\n\\n",
         "The source text is final and immutable. Do not rewrite, summarize, expand, shorten or reproduce the passage in the response. Return questions only. Preserve exact essay IDs and original passage order.\n\n",
         "SOURCE PASSAGES:\n",
         passagesInput,
         "\n\nReturn ONLY valid JSON with this exact structure:\n",
-        '{ "passages": [ { "essayId": "exact source ID", "questions": [ { "questionType": "main_idea | inference | critical_reasoning | tone_or_detail", "question": "CAT-level question stem", "options": { "A": "Option A", "B": "Option B", "C": "Option C", "D": "Option D" }, "correctAnswer": "A", "evidence": "Exact continuous quotation of 6–24 words from the passage", "explanation": "Reasoned explanation without referring to option letters" } ] } ] }',
+        '{ "passages": [ { "essayId": "exact source ID", "questions": [ { "questionType": "main_idea | inference | critical_reasoning | tone_or_detail", "question": "CAT-level question stem", "options": { "A": "Option A", "B": "Option B", "C": "Option C", "D": "Option D" }, "correctAnswer": "A", "evidence": "Exact continuous quotation of 6–24 words from the passage", "explanation": "Reasoned explanation without referring to option letters", "qualityAudit": { "reasoningPath": "Two linked reasoning steps", "closestDistractor": "B", "whyClosestDistractorFails": "Specific textual or logical flaw", "whyCorrectAnswerWins": "Why this is uniquely supported" } } ] } ] }',
       ].join("");
 
       // Four short source excerpts plus compact question-only output keep the
