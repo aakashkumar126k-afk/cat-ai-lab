@@ -1,6 +1,6 @@
 ﻿import { GoogleGenAI } from "@google/genai";
 import { NextResponse } from "next/server";
-import { recoverExactEvidenceQuote, validateRcTestResponse } from "@/lib/rcTestVerifier";
+import { makeExplanationShuffleSafe, recoverExactEvidenceQuote, validateRcTestResponse } from "@/lib/rcTestVerifier";
 import { rebalanceRcAnswerOptions } from "@/lib/rcAnswerBalancer";
 import { selectRcSourcePassage } from "@/lib/rcSourcePassage";
 
@@ -376,6 +376,15 @@ Return ONLY valid JSON with these exact keys:
         try {
           const raw = await generateJsonWithFallback(retryPrompt, 6500, true);
           parsed = attachRcSourcePassages(extractJsonObject(raw), preparedSources);
+          if (parsed && typeof parsed === "object" && "passages" in parsed && Array.isArray(parsed.passages)) {
+            parsed.passages = parsed.passages.map((passage: unknown) => {
+              if (!passage || typeof passage !== "object" || !("questions" in passage) || !Array.isArray(passage.questions)) return passage;
+              return {
+                ...passage,
+                questions: passage.questions.map((question: unknown) => makeExplanationShuffleSafe(question)),
+              };
+            });
+          }
           if (parsed && typeof parsed === "object" && "passages" in parsed && Array.isArray(parsed.passages)) {
             parsed.passages.forEach((passage, passageIndex) => {
               if (!passage || typeof passage !== "object" || !("questions" in passage) || !Array.isArray(passage.questions)) return;
