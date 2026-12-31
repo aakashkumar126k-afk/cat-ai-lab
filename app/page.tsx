@@ -356,74 +356,23 @@ function shuffleArray<T>(items: T[]): T[] {
   return copy;
 }
 
-function predictCatQaPercentile(score: number, maxScore: number): {
+function getPracticeScoreInsight(score: number, maxScore: number): {
   percentile: string;
   band: string;
   cutoffStatus: string;
   nextMilestone: string;
   scaled66: number;
 } {
-  const scaled66 = maxScore > 0 ? Math.round((score / maxScore) * 66) : 0;
+  // This is a proportional practice index, not a CAT scaled score or percentile.
+  const scaled66 = maxScore > 0
+    ? Math.max(0, Math.min(66, Math.round((score / maxScore) * 66)))
+    : 0;
 
-  if (scaled66 >= 45) {
-    return {
-      percentile: "99.8+ %ile",
-      band: "IIM ABC Topper Zone",
-      cutoffStatus: "Clears all IIM Sectional Cutoffs (85+ %ile)",
-      nextMilestone: "Elite 99.8+ percentile tier achieved!",
-      scaled66,
-    };
-  }
-  if (scaled66 >= 38) {
-    return {
-      percentile: "99.3 – 99.7 %ile",
-      band: "99+ Percentile Club",
-      cutoffStatus: "Clears all IIM Sectional Cutoffs",
-      nextMilestone: `+${45 - scaled66} scaled marks needed for 99.8+ %ile`,
-      scaled66,
-    };
-  }
-  if (scaled66 >= 33) {
-    return {
-      percentile: "98.5 – 99.2 %ile",
-      band: "99 Percentile Contender",
-      cutoffStatus: "Clears all IIM Sectional Cutoffs",
-      nextMilestone: `+${38 - scaled66} scaled marks (~${Math.ceil((38 - scaled66) / 3)} Qs) for 99.3+ %ile`,
-      scaled66,
-    };
-  }
-  if (scaled66 >= 27) {
-    return {
-      percentile: "95.0 – 98.4 %ile",
-      band: "Strong BLACKI / FMS Zone",
-      cutoffStatus: "Clears all IIM Sectional Cutoffs",
-      nextMilestone: `+${33 - scaled66} scaled marks (~${Math.ceil((33 - scaled66) / 3)} Qs) to break 99 %ile`,
-      scaled66,
-    };
-  }
-  if (scaled66 >= 20) {
-    return {
-      percentile: "90.0 – 94.9 %ile",
-      band: "Safe Sectional Cutoff Zone",
-      cutoffStatus: "Clears IIM General Sectional Cutoff (~80-85 %ile)",
-      nextMilestone: `+${27 - scaled66} scaled marks (~${Math.ceil((27 - scaled66) / 3)} Qs) for 95+ %ile`,
-      scaled66,
-    };
-  }
-  if (scaled66 >= 14) {
-    return {
-      percentile: "80.0 – 89.9 %ile",
-      band: "Borderline Sectional Cutoff",
-      cutoffStatus: "Borderline for General Category (Target 20+)",
-      nextMilestone: `+${20 - scaled66} scaled marks (~${Math.ceil((20 - scaled66) / 3)} Qs) for 90+ %ile`,
-      scaled66,
-    };
-  }
   return {
-    percentile: "< 80.0 %ile",
-    band: "Foundation Building Phase",
-    cutoffStatus: "Below IIM Sectional Cutoff — Focus on Accuracy & Question Selection",
-    nextMilestone: `+${Math.max(1, 15 - scaled66)} scaled marks needed to clear 80+ %ile cutoff`,
+    percentile: "Not estimated",
+    band: "Practice performance indicator",
+    cutoffStatus: "A reliable CAT percentile requires slot-wise normalization and actual candidate-score data.",
+    nextMilestone: "Compare with official CAT score-versus-percentile data when available.",
     scaled66,
   };
 }
@@ -1146,7 +1095,7 @@ export default function Home() {
   const accuracy = attempted ? Math.round((correctCount / attempted) * 100) : 0;
 
   const percentileInsight = useMemo(
-    () => predictCatQaPercentile(catScore, maxScore),
+    () => getPracticeScoreInsight(catScore, maxScore),
     [catScore, maxScore]
   );
 
@@ -1762,7 +1711,7 @@ export default function Home() {
       ? Math.round(totalSpentSeconds / sessionQuestionCount)
       : 0;
 
-    const pred = predictCatQaPercentile(catScore, maxScore);
+    const pred = getPracticeScoreInsight(catScore, maxScore);
 
     const newAttempt: TestAttempt = {
       id: Date.now().toString(),
@@ -3069,7 +3018,7 @@ export default function Home() {
                   <div className="flex flex-wrap items-center justify-between gap-6">
                     <div>
                       <p className="text-xs font-bold uppercase tracking-widest text-blue-300">
-                        CAT QA PERCENTILE PREDICTOR
+                        PRACTICE PERFORMANCE INDICATOR
                       </p>
                       <h2 className="mt-2 text-4xl font-black text-amber-300 md:text-5xl">
                         {percentileInsight.percentile}
@@ -3084,7 +3033,7 @@ export default function Home() {
 
                     <div className="rounded-2xl border border-white/15 bg-white/10 p-5 backdrop-blur">
                       <p className="text-xs uppercase tracking-wider text-blue-200">
-                        Equivalent CAT QA Scaled Score
+                        Proportional Practice Index (not CAT scaled score)
                       </p>
                       <p className="mt-1 text-3xl font-black">
                         {percentileInsight.scaled66} / 66
