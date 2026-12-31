@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, home-dashboard-navigation, varc-completeness-hardening]
+    branches: [main, home-dashboard-navigation, varc-completeness-hardening, qa-harvesting-hardening]
 
 jobs:
   verify:
@@ -26,8 +26,8 @@ jobs:
       - name: Type-check
         run: npx tsc --noEmit
 
-      - name: Lint VARC routes and component
-        run: npx eslint app/layout.tsx app/api/varc-feed/route.ts app/api/varc/route.ts app/api/varc/ai/route.ts components/VarcStudio.tsx
+      - name: Lint changed QA routes and components
+        run: npx eslint app/api/generate/route.ts app/api/harvest/route.ts app/api/custom-mocks/route.ts app/page.tsx components/CustomMockManager.tsx components/MockBookStudio.tsx components/CatLabExtensions.tsx
 
       - name: Build
         run: npm run build
