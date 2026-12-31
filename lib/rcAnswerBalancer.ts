@@ -66,6 +66,7 @@ export function rebalanceRcAnswerOptions(value: unknown): unknown {
       }
 
       const targetLetter = targetPositions[questionIndex];
+      questionIndex += 1;
       const shuffledDistractors = shuffled(distractors as string[]);
       const options: Record<AnswerLetter, string> = {} as Record<AnswerLetter, string>;
       let distractorIndex = 0;
