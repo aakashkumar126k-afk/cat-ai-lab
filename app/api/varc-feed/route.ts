@@ -875,16 +875,16 @@ export async function POST(req: Request) {
     const usedSources = new Set<string>();
     const diagnostics: Array<{ source: string; title: string; status: string; detail?: string }> = [];
 
-    // Process a bounded window in 24-article waves. Keeping waves sequential
-    // avoids opening dozens of publisher connections at once, while stopping as
-    // soon as six distinct, verified publications have been found.
+    // Keep the candidate window bounded, but evaluate its two 24-item waves
+    // concurrently. Sequential waves can consume the full 60-second route
+    // budget when several publishers are slow or time out.
     const candidateWindow = candidates.slice(0, Math.min(candidates.length, count * 8));
     const candidateBatches = Array.from({ length: Math.ceil(candidateWindow.length / 24) }, (_, index) =>
       candidateWindow.slice(index * 24, (index + 1) * 24)
     );
 
-    for (const batch of candidateBatches) {
-      const checked = await Promise.all(batch.map(async (item) => {
+    const checkedBatches = await Promise.all(candidateBatches.map((batch) =>
+      Promise.all(batch.map(async (item) => {
         const rawText = await fetchFullArticleText(item.url);
         if (isStudyNewsBrief(item.title, rawText)) {
           return { item, passage: null as string | null, reason: "Study-news report format is not suitable for CAT RC argument practice" };
@@ -913,8 +913,10 @@ export async function POST(req: Request) {
           item: { ...item, imageUrl: articleMedia.hero, articleImages: articleMedia.images, category: inferEssayCategory(item.title, passage) },
           passage, reason: "",
         };
-      }));
+      }))
+    ));
 
+    for (const checked of checkedBatches) {
       for (const result of checked) {
         const srcKey = result.item.source.trim().toLowerCase();
         if (!result.passage) {
