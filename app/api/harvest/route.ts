@@ -44,6 +44,15 @@ function normalizeQuestionText(value: unknown): string {
     .trim();
 }
 
+function shuffleQuestions<T>(items: T[]): T[] {
+  const shuffled = [...items];
+  for (let i = shuffled.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+}
+
 function getRedisConfig(): { url: string; token: string } | null {
   const url =
     process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || "";
@@ -224,7 +233,7 @@ function sampleBalancedMock(bank: StoredQuestion[]): StoredQuestion[] {
     "Modern Mathematics": [],
   };
 
-  const shuffled = [...bank].sort(() => Math.random() - 0.5);
+  const shuffled = shuffleQuestions(bank);
 
   for (const q of shuffled) {
     const sec = detectSection(q.section || q.topic || "");
@@ -296,10 +305,10 @@ export async function GET(request: Request) {
         .filter(Boolean)
     );
 
-    const shuffled = [...bank].sort(() => Math.random() - 0.5);
+    const shuffled = shuffleQuestions(bank);
     const filtered = shuffled.filter((q) => {
         const prefix = normalizeQuestionText(q.question);
-      if (excluded.has(prefix)) return false;
+      if (excluded.has(prefix) || excluded.has(String(q.id).toLowerCase())) return false;
       if (
         !practice ||
         practice.includes("full quant") ||
