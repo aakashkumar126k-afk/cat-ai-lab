@@ -751,13 +751,29 @@ export default function VarcStudio() {
       }
 
       const data = await res.json();
-      const passages: RcPassageSet[] = data.passages || [];
-      if (passages.length === 0) {
-        alert("Failed to build RC questions. Please retry.");
+      const passages: RcPassageSet[] = Array.isArray(data?.passages) ? data.passages : [];
+      const validTest =
+        passages.length === 4 &&
+        new Set(passages.map((passage) => String(passage?.essayId || ""))).size === 4 &&
+        passages.every((passage) =>
+          Array.isArray(passage?.questions) &&
+          passage.questions.length === 4 &&
+          passage.questions.every((question) =>
+            Boolean(question?.question?.trim()) &&
+            Boolean(question?.explanation?.trim()) &&
+            ["A", "B", "C", "D"].every((key) =>
+              typeof question?.options?.[key as keyof RcQuestion["options"]] === "string" &&
+              Boolean(question.options[key as keyof RcQuestion["options"]].trim())
+            ) &&
+            ["A", "B", "C", "D"].includes(question.correctAnswer)
+          )
+        );
+      if (!validTest) {
+        alert("The AI returned an incomplete or invalid RC test. Your essays have not been consumed; please retry.");
         return;
       }
 
-      // Immediately retire these 4 essays so they never repeat in suggestions
+      // Immediately retire these 4 essays only after the complete 16-question test is validated.
       const consumedIds = chosen.map((c) => c.id);
       const consumeRes = await fetch("/api/varc", {
         method: "POST",
