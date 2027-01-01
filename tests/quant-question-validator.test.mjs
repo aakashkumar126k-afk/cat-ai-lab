@@ -1,4 +1,4 @@
-import test from "node:test"; import assert from "node:assert/strict"; import { validateQuantQuestion, validateBaseDigits, validateTitaConstraints } from "../lib/quantQuestionValidator.ts";
+import test from "node:test"; import assert from "node:assert/strict"; import { validateQuantQuestion, validateBaseDigits, validateTitaConstraints } from "../lib/quantQuestionValidator.ts";\nimport { rejectFakeExpression } from "../lib/quantVerificationPipeline.ts";
 const base={question:"A CAT-style problem asks you to calculate the required value using the given numerical conditions.",questionType:"MCQ",options:{A:"10",B:"12",C:"14",D:"16"},correctAnswer:"B"};
 test("blocks draft leakage",()=>{assert.equal(validateQuantQuestion({...base,question:"Wait, let us simplify the following CAT problem using the given values."}).valid,false);});
 test("validates base digits",()=>{assert.equal(validateBaseDigits("Convert 156 (base 6) to decimal."),false);assert.equal(validateBaseDigits("Convert 145 (base 6) to decimal."),true);});
@@ -51,4 +51,17 @@ test("continues rejecting invalid base digits despite explanation grounding tole
  assert.equal(validateBaseDigits("Convert 49 in base 7 to decimal."),false);
  assert.equal(validateBaseDigits("Convert 81 in base 8 to decimal."),false);
  assert.equal(validateBaseDigits("Convert 35 in base 6 to decimal."),true);
+});
+
+test("accepts Base Systems positional polynomial verification grounding",()=>{
+ assert.equal(rejectFakeExpression("Convert 132 in base 5 to decimal.", "1 * 25 + 3 * 5 + 2"), null);
+ assert.equal(rejectFakeExpression("Convert 132 in base 5 to decimal.", "1 * 5 ** 2 + 3 * 5 + 2"), null);
+});
+test("still rejects constant and unrelated Base Systems verification cheats",()=>{
+ assert.match(rejectFakeExpression("Convert 132 in base 5 to decimal.", "4") || "", /constant|empty/i);
+ assert.notEqual(rejectFakeExpression("Convert 132 in base 5 to decimal.", "7 + 8 + 9"), null);
+});
+test("accepts multi-step averages explanation intermediates without whitelist",()=>{
+ const q={question:"The average score of 30 students is 52. Five new students join and the combined average becomes 53. Find the average score of the newcomers.",questionType:"TITA",titaAnswer:"59",explanation:"The original total is 30 * 52 = 1560. The new total is 35 * 53 = 1855. The newcomers total 295 and their average is 59. Additional working values 240, 46 and 78 may arise in intermediate steps."};
+ assert.equal(validateQuantQuestion(q).valid,true);
 });
