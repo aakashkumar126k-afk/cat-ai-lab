@@ -176,9 +176,13 @@ function getBankStats(bank: StoredQuestion[]) {
     "Needs Review": 0,
   };
 
+  const chapterCounts: Record<string, number> = {};
   for (const q of bank) {
     const sec = detectSection(q.topic || q.section || "", q.chapter);
     counts[sec] = (counts[sec] || 0) + 1;
+
+    const chapter = String(q.chapter || q.topic || "Needs Review").trim() || "Needs Review";
+    chapterCounts[chapter] = (chapterCounts[chapter] || 0) + 1;
   }
 
   const readyForMock = Object.entries(SECTION_WEIGHTS).every(
@@ -188,6 +192,8 @@ function getBankStats(bank: StoredQuestion[]) {
   return {
     total: bank.length,
     counts,
+    chapterCounts,
+    needsReviewCount: counts["Needs Review"] || 0,
     readyForMock,
   };
 }
