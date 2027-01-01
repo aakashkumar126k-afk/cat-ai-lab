@@ -506,32 +506,38 @@ const body = await request.json().catch(() => ({} as Record<string, unknown>));
       const usedPrefixes = new Set(
         Array.isArray(body.questions)
           ? body.questions
-              .map((q) =>
-                String(q?.question || "")
-                  .toLowerCase()
-                  .replace(/\s+/g, " ")
-                  .slice(0, 75)
-              )
+              .map((q) => String(q?.question || "").toLowerCase().replace(/\s+/g, " ").slice(0, 75))
               .filter(Boolean)
           : []
       );
+      const idsToConsume = currentBank
+        .filter((q) => {
+          if (usedIds.has(String(q.id))) return true;
+          const prefix = q.question.toLowerCase().replace(/\s+/g, " ").slice(0, 75);
+          return Boolean(prefix && usedPrefixes.has(prefix));
+        })
+        .map((q) => q.id);
 
-      const remainingBank = currentBank.filter((q) => {
-        if (usedIds.has(String(q.id))) return false;
-        const prefix = q.question.toLowerCase().replace(/\s+/g, " ").slice(0, 75);
-        if (prefix && usedPrefixes.has(prefix)) return false;
-        return true;
-      });
-
-      const removedCount = currentBank.length - remainingBank.length;
-      if (removedCount > 0) {
-        await writeBank(remainingBank);
+      if (idsToConsume.length === 0) {
+        return NextResponse.json({ status: "consumed", removed: 0, total: currentBank.length });
       }
 
+      const consumed = await consumeBankAtomically(
+        idsToConsume,
+        String(body.testId || `legacy_consume_${Date.now()}`)
+      );
+      if (!consumed.ok) {
+        return NextResponse.json(
+          { status: "conflict", message: "The selected questions were already consumed or the Vault changed. Refresh and select again." },
+          { status: 409 }
+        );
+      }
+
+      const remainingBank = await readBank();
       const updatedStats = getBankStats(remainingBank);
       return NextResponse.json({
         status: "consumed",
-        removed: removedCount,
+        removed: consumed.questions?.length || 0,
         total: updatedStats.total,
         counts: updatedStats.counts,
         stats: updatedStats,
