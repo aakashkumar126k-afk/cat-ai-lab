@@ -165,6 +165,26 @@ function getTopicBlueprints(topic: string): {
 } {
   const t = topic.toLowerCase();
 
+  if (t.includes("average")) {
+    return {
+      sectionLabel: "Arithmetic",
+      scopeRule: "STRICTLY Averages ONLY: weighted averages, replacement, combined averages, successive averages, innings and group averages with consistent integer constraints.",
+      forbiddenRule: "Do not substitute percentages, mixtures, or unrelated arithmetic chapters.",
+      examples: `- Example 1 (Averages/TITA): "The average score of 30 students is 52. Five new students join and the combined average becomes 53. What is the average score of the five newcomers?" -> Answer: "59"; verification.expression: "((30 + 5) * 53 - 30 * 52) / 5"; expected: "59".
+- Example 2 (Averages/MCQ): "A group of 18 students has an average score of 24. Three students join and the combined average becomes 27. What is the average score of the newcomers?" -> Correct Option: "45"; verification.expression: "((18 + 3) * 27 - 18 * 24) / 3"; expected: "45".`,
+    };
+  }
+
+  if (t.includes("base system")) {
+    return {
+      sectionLabel: "Number System",
+      scopeRule: "STRICTLY Base Systems ONLY: positional notation, valid digits, conversion between bases, equality of representations and variable-base constraints.",
+      forbiddenRule: "Do not generate remainder, divisibility, factorial or other Number System chapters.",
+      examples: `- Example 1 (Base Systems/TITA): "The numeral 132 in base 5 is converted to decimal. Find its value." -> Answer: "42"; verification.expression: "1 * 5 ** 2 + 3 * 5 + 2"; expected: "42". Every digit is valid in base 5.
+- Example 2 (Base Systems/MCQ): "The same integer is represented as 132 in base 5 and 110 in base 6. What is the decimal value?" -> Correct Option: "42"; verification.expression: "1 * 5 ** 2 + 3 * 5 + 2"; expected: "42". Both representations have valid digits and independently convert to 42.`,
+    };
+  }
+
   if (
     t.includes("algebra") ||
     t.includes("equation") ||
@@ -923,13 +943,13 @@ async function generateExactTopicQuestions(
   const seenQuestions = new Set<string>();
   const existingQuestions = await readExistingQuantQuestions();
   const rejectionCounts: Record<string, number> = {};
-  const reasonCounts: Record<string, number> = {};
+  const reasonCounts: Record<string, number> = {};\n  const rejectedSamples: Array<{ rejectionStage: string; reason: string; verificationExpression: string }> = [];
   const { sectionLabel } = getTopicBlueprints(topic);
   const expectedPillar = classifyQuantPillar({ section: sectionLabel });
   let safetyRounds = 0;
   const logRejected = async (question: Question, failureStage: "validation" | "verification" | "duplicate", reason: string, provider: string) => {
     rejectionCounts[failureStage] = (rejectionCounts[failureStage] || 0) + 1;
-    reasonCounts[reason] = (reasonCounts[reason] || 0) + 1;
+    reasonCounts[reason] = (reasonCounts[reason] || 0) + 1;\n    if (rejectedSamples.length < 2) rejectedSamples.push({ rejectionStage: failureStage, reason, verificationExpression: String(question.verification?.expression || "").slice(0, 180) });
     try { await appendQuantRejectedEntries([createQuantRejectedEntry({ question: question.question, failureStage, reason, topic: question.topic || topic, provider, model: provider })]); }
     catch (error) { console.error("Could not append Quant rejection log:", error); }
   };
@@ -938,7 +958,7 @@ async function generateExactTopicQuestions(
     safetyRounds += 1;
     const needed = targetCount - verified.length;
     const requestSize = Math.min(needed + 1, 8);
-    const prompt = buildPrompt(topic, difficulty, requestSize);
+    const basePrompt = buildPrompt(topic, difficulty, requestSize);\n    const retryContext = safetyRounds > 1 && rejectedSamples.length\n      ? "\\nTARGETED RETRY: Generate only the missing " + needed + " question(s). Correct these exact prior failure modes: " + rejectedSamples.map(item => item.rejectionStage + ": " + item.reason + " | rejected expression: " + (item.verificationExpression || "(empty)")).join(" || ") + ". Do not repeat those mistakes; keep every mathematical and digit-validity rule strict."\n      : "";\n    const prompt = basePrompt + retryContext;
 
     const batch = await generateRawBatch(prompt, requestSize, sectionLabel, deadlineAt);
     providersUsed.add(batch.provider);
@@ -1028,7 +1048,7 @@ async function generateExactTopicQuestions(
   return {
     questions: verified,
     providers: Array.from(providersUsed),
-    diagnostics: { rejectedByStage: rejectionCounts, topReasons: Object.entries(reasonCounts).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([reason,count])=>({reason,count})) },
+    diagnostics: { rejectedByStage: rejectionCounts, topReasons: Object.entries(reasonCounts).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([reason,count])=>({reason,count})), rejectedSamples },
   };
 }
 
@@ -1183,7 +1203,7 @@ export async function POST(request: Request) {
     );
 
     if (result.questions.length !== requestedCount) {
-      throw Object.assign(new Error(`Only ${result.questions.length}/${requestedCount} questions passed topic, CAT-quality and mathematical verification. No incomplete batch was returned; please retry.`), { diagnostics: result.diagnostics });
+      throw Object.assign(new Error(`Only ${result.questions.length}/${requestedCount} questions passed topic, CAT-quality and mathematical verification. No incomplete batch was returned; please retry.`), { diagnostics: result.diagnostics, generatorProviders: result.providers, passedCount: result.questions.length });
     }
 
     return NextResponse.json({
@@ -1202,7 +1222,7 @@ export async function POST(request: Request) {
           error instanceof Error
             ? error.message
             : "Question generation failed.",
-        diagnostics: error && typeof error === "object" && "diagnostics" in error ? (error as { diagnostics?: unknown }).diagnostics : undefined,
+        diagnostics: error && typeof error === "object" && "diagnostics" in error ? (error as { diagnostics?: unknown }).diagnostics : undefined,\n        generator: { provider: error && typeof error === "object" && "generatorProviders" in error ? (error as { generatorProviders?: unknown }).generatorProviders : null, model: error && typeof error === "object" && "generatorProviders" in error ? (error as { generatorProviders?: unknown }).generatorProviders : null },\n        passedCount: error && typeof error === "object" && "passedCount" in error ? (error as { passedCount?: unknown }).passedCount : 0,
       },
       { status: 500 }
     );
