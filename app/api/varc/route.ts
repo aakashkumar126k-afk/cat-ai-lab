@@ -839,12 +839,8 @@ export async function POST(request: Request) {
           essay.excerpt.length > 60000) {
         return NextResponse.json({ error: "A complete publisher essay is required." }, { status: 400 });
       }
-      const exists = vault.bookmarks.some((item) => item.id === essay.id);
-      vault.bookmarks = exists
-        ? vault.bookmarks.filter((item) => item.id !== essay.id)
-        : [essay, ...vault.bookmarks.filter((item) => item.id !== essay.id)].slice(0, 500);
-      await writeVarcVault(vault);
-      return NextResponse.json({ bookmarks: vault.bookmarks, queue: vault.queue });
+      const updated = await mutateVarcVaultAtomically("bookmark", { essay });
+      return NextResponse.json({ bookmarks: updated.bookmarks, queue: updated.queue });
     }
 
     if (action === "mark_read") {
@@ -855,18 +851,13 @@ export async function POST(request: Request) {
           !Number.isFinite(record.wpm) || !Number.isFinite(record.timeSeconds)) {
         return NextResponse.json({ error: "A valid reading-history record is required." }, { status: 400 });
       }
-      if (!vault.consumedIds.includes(record.id)) vault.consumedIds.push(record.id);
-      vault.queue = vault.queue.filter((q) => q.id !== record.id);
-      vault.bookmarks = vault.bookmarks.filter((b) => b.id !== record.id);
-      const existingHistory = Array.isArray(vault.readHistory) ? vault.readHistory : [];
-      vault.readHistory = [record, ...existingHistory.filter((r) => r.id !== record.id)];
-      await writeVarcVault(vault);
+      const updated = await mutateVarcVaultAtomically("mark_read", { record });
       return NextResponse.json(
         {
-          queue: vault.queue,
-          bookmarks: vault.bookmarks,
-          readHistory: vault.readHistory,
-          consumedCount: vault.consumedIds.length,
+          queue: updated.queue,
+          bookmarks: updated.bookmarks,
+          readHistory: updated.readHistory,
+          consumedCount: updated.consumedIds.length,
         },
         { headers: { "Cache-Control": "no-store, max-age=0" } }
       );
