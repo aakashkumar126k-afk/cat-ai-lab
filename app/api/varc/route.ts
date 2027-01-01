@@ -841,9 +841,13 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "Select between 1 and 12 publisher essays to archive." }, { status: 400 });
       }
       const essays = body.essays as VarcEssay[];
-      if (essays.some((essay) => !essay || typeof essay.id !== "string" || essay.id.length > 200 ||
-          essay.provenance !== "publisher_article" || typeof essay.url !== "string" || essay.url.length > 2048 ||
-          typeof essay.excerpt !== "string" || !essay.excerpt.trim() || essay.excerpt.length > 60000)) {
+      if (essays.some((essay) => {
+        if (!essay || typeof essay.id !== "string" || !essay.id.trim() || essay.id.length > 200 ||
+            essay.provenance !== "publisher_article" || typeof essay.url !== "string" ||
+            essay.url.length > 2048 || typeof essay.excerpt !== "string" ||
+            !essay.excerpt.trim() || essay.excerpt.length > 60000) return true;
+        try { return new URL(essay.url).protocol !== "https:"; } catch { return true; }
+      })) {
         return NextResponse.json({ error: "Each archived essay must contain a valid publisher ID, URL and source text." }, { status: 400 });
       }
       const archived = await archiveRcEssaysAtomically(essays);
@@ -852,10 +856,13 @@ export async function POST(request: Request) {
 
     if (action === "bookmark") {
       const essay = body.essay as VarcEssay;
-      if (!essay || typeof essay.id !== "string" || essay.id.length > 200 ||
-          essay.provenance !== "publisher_article" || typeof essay.url !== "string" ||
-          essay.url.length > 2048 || typeof essay.excerpt !== "string" || !essay.excerpt.trim() ||
-          essay.excerpt.length > 60000) {
+      let invalidUrl = true;
+      if (essay && typeof essay.url === "string" && essay.url.length <= 2048) {
+        try { invalidUrl = new URL(essay.url).protocol !== "https:"; } catch { invalidUrl = true; }
+      }
+      if (!essay || typeof essay.id !== "string" || !essay.id.trim() || essay.id.length > 200 ||
+          essay.provenance !== "publisher_article" || invalidUrl ||
+          typeof essay.excerpt !== "string" || !essay.excerpt.trim() || essay.excerpt.length > 60000) {
         return NextResponse.json({ error: "A complete publisher essay is required." }, { status: 400 });
       }
       const updated = await mutateVarcVaultAtomically("bookmark", { essay });
@@ -864,10 +871,12 @@ export async function POST(request: Request) {
 
     if (action === "mark_read") {
       const record = body.record as ReadEssayRecord;
-      if (!record || typeof record.id !== "string" || record.id.length > 200 ||
-          typeof record.title !== "string" || typeof record.excerpt !== "string" ||
-          record.excerpt.length > 60000 || !Number.isFinite(record.readAt) ||
-          !Number.isFinite(record.wpm) || !Number.isFinite(record.timeSeconds)) {
+      if (!record || typeof record.id !== "string" || !record.id.trim() || record.id.length > 200 ||
+          typeof record.title !== "string" || record.title.length > 300 ||
+          typeof record.excerpt !== "string" || !record.excerpt.trim() || record.excerpt.length > 60000 ||
+          !Number.isFinite(record.readAt) || record.readAt <= 0 ||
+          !Number.isFinite(record.wpm) || record.wpm < 0 || record.wpm > 2000 ||
+          !Number.isFinite(record.timeSeconds) || record.timeSeconds < 0 || record.timeSeconds > 86400) {
         return NextResponse.json({ error: "A valid reading-history record is required." }, { status: 400 });
       }
       const updated = await mutateVarcVaultAtomically("mark_read", { record });
@@ -883,10 +892,12 @@ export async function POST(request: Request) {
     }
 
     if (action === "consume_for_test") {
-      const essayIds = Array.isArray(body.essayIds)
-        ? body.essayIds.map((id: unknown) => String(id || "").trim()).filter(Boolean)
-        : [];
-      if (essayIds.length !== 4 || new Set(essayIds).size !== 4) {
+      if (!Array.isArray(body.essayIds) || body.essayIds.length !== 4 ||
+          body.essayIds.some((id) => typeof id !== "string" || !id.trim() || id.length > 200)) {
+        return NextResponse.json({ error: "Exactly four valid essay IDs are required." }, { status: 400 });
+      }
+      const essayIds = body.essayIds as string[];
+      if (new Set(essayIds).size !== 4) {
         return NextResponse.json({ error: "Exactly four unique essay IDs are required." }, { status: 400 });
       }
       const updated = await consumeRcEssaysAtomically(essayIds);
