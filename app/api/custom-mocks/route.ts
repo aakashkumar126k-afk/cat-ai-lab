@@ -123,7 +123,8 @@ async function mutateMocksAtomically(
     return null;
   }
 }
-\nasync function writeMocks(mocks: SavedCustomMock[]): Promise<boolean> {
+
+async function writeMocks(mocks: SavedCustomMock[]): Promise<boolean> {
   const redis = getRedisConfig();
   if (redis) {
     try {
