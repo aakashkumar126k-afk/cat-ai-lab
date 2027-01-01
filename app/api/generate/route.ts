@@ -670,6 +670,8 @@ async function generateWithOpenRouter(
       },
       body: JSON.stringify({
         model: modelName,
+        provider: { require_parameters: true },
+        response_format: { type: "json_object" },
         messages: [
           {
             role: "system",
