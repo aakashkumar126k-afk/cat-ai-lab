@@ -37,7 +37,7 @@ function equalNumeric(a: string, b: string): boolean {
   } catch { return false; }
 }
 
-function rejectFakeExpression(question: string, expression: string): string | null {
+export function rejectFakeExpression(question: string, expression: string): string | null {
   const raw = expression.trim();
   if (!raw || !/[+*/%()-]/.test(raw)) return "Verification expression is a constant or empty.";
   const numericTokens = raw.match(/\d+(?:\.\d+)?/g) ?? [];
@@ -87,7 +87,7 @@ async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   } finally { if (timer) clearTimeout(timer); }
 }
 
-async function independentSolve(question: string, apiKey: string, deadlineAt = Date.now() + 30000): Promise<{ answer: string; expression: string } | null> {
+async function independentSolve(question: string, apiKey: string, deadlineAt = Date.now() + 30000): Promise<{ answer: string; expression: string; provider: string; model: string } | null> {
   if (!apiKey) throw new Error("Independent verifier API key is missing; fail-closed.");
   const ai = new GoogleGenAI({ apiKey });
   const prompt = [
@@ -101,7 +101,7 @@ async function independentSolve(question: string, apiKey: string, deadlineAt = D
     "Question: " + question,
   ].join("\n");
   let response: any = null;
-  const failures: string[] = [];
+  const failures: string[] = [];\n  let responseMeta = { provider: "", model: "" };
   for (const model of ["gemini-3.5-flash-lite"]) {
     try {
       const generated = await withTimeout(runPacedGeminiRequest(model, apiKey, () => ai.models.generateContent({
@@ -144,7 +144,7 @@ async function independentSolve(question: string, apiKey: string, deadlineAt = D
         const text = payload?.choices?.[0]?.message?.content;
         if (typeof text !== "string" || !text.trim()) throw new Error("OpenRouter verifier returned empty content.");
         const cleaned = text.replace(/^```(?:json)?/i, "").replace(/```$/i, "").trim();
-        response = { text: JSON.stringify(parseVerifierJson(cleaned)) };
+        response = { text: JSON.stringify(parseVerifierJson(cleaned)) };\n        responseMeta = { provider: "OpenRouter", model: payload?.model || "openai/gpt-oss-120b" };
       } catch (error) {
         failures.push("OpenRouter fallback: " + (error instanceof Error ? error.message : String(error)));
       }
@@ -161,10 +161,10 @@ async function independentSolve(question: string, apiKey: string, deadlineAt = D
   const evaluated = evaluateSafeArithmetic(parsed.expression);
   const parsedAnswer = numeric(parsed.answer);
   if (!parsedAnswer || !equalNumeric(String(evaluated), parsedAnswer.primary)) return null;
-  return { answer: parsed.answer, expression: parsed.expression };
+  return { answer: parsed.answer, expression: parsed.expression, ...responseMeta };
 }
 
-export async function verifyGeneratedQuestion(q: QuantVerificationQuestion, apiKey: string, deadlineAt = Date.now() + 30000): Promise<{ verified: boolean; reason: string }> {
+export async function verifyGeneratedQuestion(q: QuantVerificationQuestion, apiKey: string, deadlineAt = Date.now() + 30000): Promise<{ verified: boolean; reason: string; provider?: string | null; model?: string | null }> {
   const expected = numeric(q.verification.expected);
   if (!expected || !pythonCheckSafe(q.verification.expression, expected.primary)) {
     return { verified: false, reason: "Generator expression check failed." };
@@ -186,7 +186,7 @@ export async function verifyGeneratedQuestion(q: QuantVerificationQuestion, apiK
       return { verified: false, reason: "TITA answer must be a safe integer." };
     }
     if (!equalNumeric(solved.primary, q.titaAnswer)) return { verified: false, reason: "Independent answer does not match TITA." };
-    return { verified: true, reason: "Fresh independent calculation + deterministic checks passed." };
+    return { verified: true, reason: "Fresh independent calculation + deterministic checks passed.", provider: independent.provider, model: independent.model };
   }
   const proposed = numeric(q.options[q.correctAnswer]);
   if (!proposed) return { verified: false, reason: "Correct MCQ option is not numeric." };
@@ -197,7 +197,7 @@ export async function verifyGeneratedQuestion(q: QuantVerificationQuestion, apiK
   if (matches.length !== 1 || (!equalNumeric(solved.primary, proposed.primary) && !(!!proposed.alternate && equalNumeric(solved.primary, proposed.alternate)))) {
     return { verified: false, reason: "Fresh independent answer does not match exactly one correct MCQ option." };
   }
-  return { verified: true, reason: "Fresh independent calculation + unique MCQ match passed." };
+  return { verified: true, reason: "Fresh independent calculation + unique MCQ match passed.", provider: independent.provider, model: independent.model };
 }
 
 function pythonCheckSafe(expression: string, expected: string): boolean {
