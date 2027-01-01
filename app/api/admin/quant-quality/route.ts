@@ -1,7 +1,5 @@
 import { NextResponse } from "next/server";
 import { isQuantAdminAuthorized, readQuantRejectedEntries } from "../../../../lib/quantQualityLogger";
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
 export async function GET(request:Request){
  const expected=process.env.QUANT_ADMIN_SECRET||process.env.ADMIN_SECRET||"";
  if(!expected)return NextResponse.json({error:"Admin endpoint is not configured."},{status:503});

@@ -950,7 +950,10 @@ export async function POST(request: Request) {
     if (added > 0) {
       const result = await addToHarvestingPool(harvesting.slice(-added));
       persisted = result.added === added;
-      if (!persisted) return NextResponse.json({ status: "persistence_failed", harvested: 0, message: "Harvesting Pool save was not confirmed. Retry safely.", total: stats.total, counts: stats.counts, stats }, { status: 503 });
+      if (!persisted) {
+        try { await appendQuantRejectedEntries(harvesting.slice(-added).map((q) => createQuantRejectedEntry({ question: q.question, failureStage: "persistence", reason: "Redis did not confirm the Harvesting Pool write; question was not reported as saved.", topic: q.topic, provider: String(genData.provider || "unknown"), model: String(genData.provider || "unknown") }))); } catch (error) { console.error("Persistence rejection log write failed:", error); }
+        return NextResponse.json({ status: "persistence_failed", harvested: 0, message: "Harvesting Pool save was not confirmed. Retry safely.", total: stats.total, counts: stats.counts, stats }, { status: 503 });
+      }
     }
 
     const updatedStats = getBankStats(bank);
