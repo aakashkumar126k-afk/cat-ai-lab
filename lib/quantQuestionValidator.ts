@@ -85,14 +85,26 @@ export function classifyCatRelevance(q:QuantValidationQuestion):"High"|"Medium"|
  const medium=/\b(number|equation|area|volume|integer|sequence|series|data|graph|table|algebra|arithmetic)\b/.test(text);
  return medium?"Medium":"Low";
 }
-function validateExplanationGrounding(question: string, explanation: string): string[] {
- const qNumbers = new Set((question.match(/\d+(?:\.\d+)?/g) ?? []).map(value => String(Number(value))));
- const eNumbers = (explanation.match(/\d+(?:\.\d+)?/g) ?? []).map(value => String(Number(value)));
- if (eNumbers.length < 2) return [];
- const matched = eNumbers.filter(value => qNumbers.has(value)).length;
- return matched / eNumbers.length < 0.5
-  ? ["Explanation contains numerical inputs that do not match the question; possible template drift."]
-  : [];
+function validateExplanationGrounding(question:string,explanation:string):string[]{
+ const seeds=[...new Set((question.match(/\d+(?:\.\d+)?/g)??[]).map(Number).filter(Number.isFinite))];
+ if(!seeds.length)return [];
+ const allowed=new Set(seeds.map(v=>Number(v.toPrecision(12)).toPrecision(12)));
+ let frontier=[...seeds];
+ // Shallow derivation closure admits legitimate intermediates such as 30 * 52 = 1560.
+ for(let depth=0;depth<2;depth++){
+  const next:number[]=[];
+  for(const a of frontier)for(const b of seeds){
+   const candidates=[a+b,a-b,b-a,a*b,b!==0?a/b:NaN,a!==0?b/a:NaN];
+   for(const v of candidates)if(Number.isFinite(v)&&Math.abs(v)<=1e7){
+    const key=Number(v.toPrecision(12)).toPrecision(12);
+    if(!allowed.has(key)){allowed.add(key);next.push(v);}
+   }
+  }
+  frontier=next.slice(0,250);
+ }
+ const values=(explanation.match(/\d+(?:\.\d+)?/g)??[]).map(Number);
+ const unrelated=values.filter(v=>!allowed.has(Number(v.toPrecision(12)).toPrecision(12)));
+ return unrelated.length?["Explanation contains unrelated numerical inputs not derivable from the question; possible template drift: "+unrelated.slice(0,5).join(", ")]:[];
 }
 function validateAverageConsistency(question: string): string[] {
  const group = question.match(/average(?: weight)? of (?:a group of )?(\d+)\s+\w+\s+is\s+(\d+(?:\.\d+)?)/i);
