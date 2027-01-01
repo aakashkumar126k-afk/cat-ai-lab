@@ -67,37 +67,48 @@ async function independentSolve(question: string, apiKey: string, deadlineAt = D
   let response: any = null;
   const failures: string[] = [];
   let responseMeta = { provider: "", model: "" };
-  const generatorIsGroq = /^Groq\\b/i.test(generatorProvider);\n  const preferGroqVerifier = !generatorIsGroq;\n  if (!preferGroqVerifier) {\n  for (const model of ["gemini-3.5-flash-lite"]) {
-    try {
-      const generated = await withTimeout(runPacedGeminiRequest(model, apiKey, () => ai.models.generateContent({
-        model, contents: prompt, config: { responseMimeType: "application/json", temperature: 0 },
-      })), Math.max(1000, Math.min(7000, deadlineAt - Date.now())));
-      if(!generated.text)throw new Error("Gemini verifier returned empty content.");
-      response = { text: JSON.stringify(parseVerifierJson(generated.text)) };
-      responseMeta = { provider: "Gemini", model };
-      break;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      failures.push(model + ": " + message);
-      console.warn("Independent verifier model failed; trying fallback:", model, message);
-      await new Promise(resolve => setTimeout(resolve, 300 + Math.floor(Math.random() * 900)));
+  const generatorIsGroq = /^Groq\\b/i.test(generatorProvider);
+  const preferGroqVerifier = !generatorIsGroq;
+  const tryGemini = async () => {
+    for (const model of ["gemini-3.5-flash-lite"]) {
+      try {
+        const generated = await withTimeout(runPacedGeminiRequest(model, apiKey, () => ai.models.generateContent({
+          model, contents: prompt, config: { responseMimeType: "application/json", temperature: 0 },
+        })), Math.max(1000, Math.min(7000, deadlineAt - Date.now())));
+        if (!generated.text) throw new Error("Gemini verifier returned empty content.");
+        response = { text: JSON.stringify(parseVerifierJson(generated.text)) };
+        responseMeta = { provider: "Gemini", model };
+        return;
+      } catch (error) {
+        failures.push(model + ": " + (error instanceof Error ? error.message : String(error)));
+      }
     }
-  }
+  };
+  if (!preferGroqVerifier) await tryGemini();
   if (!response) {
-    const groqKey=(process.env.GROQ_API_KEY||"").split(",").map(value=>value.trim()).find(Boolean);
-    if(groqKey){
-      try{
-        const fallback=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+groqKey},body:JSON.stringify({model:"openai/gpt-oss-120b",messages:[{role:"system",content:"Independently verify CAT Quant. Use only the question text. Return JSON with valid, answer, expression, reason. Do not emit reasoning outside JSON."},{role:"user",content:prompt}],response_format:{type:"json_object"},temperature:0,max_tokens:900}),signal:AbortSignal.timeout(Math.max(1000,Math.min(7000,deadlineAt-Date.now())))});
-        if(!fallback.ok)throw new Error("Groq verifier HTTP "+fallback.status);
-        const payload=await fallback.json(),content=payload?.choices?.[0]?.message?.content;
-        if(typeof content!=="string"||!content.trim()||!content.includes("{"))throw new Error("Groq verifier returned empty or reasoning-only content.");
-        response={text:content.replace(/<think>[\s\S]*?<\/think>/gi,"").trim()};
+    const groqKey = (process.env.GROQ_API_KEY || "").split(",").map(value => value.trim()).find(Boolean);
+    if (groqKey) {
+      try {
+        const fallback = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: "Bearer " + groqKey },
+          body: JSON.stringify({ model: "openai/gpt-oss-120b", messages: [{ role: "system", content: "Independently verify CAT Quant. Use only the question text. Return JSON with valid, answer, expression, reason. Do not emit reasoning outside JSON." }, { role: "user", content: prompt }], response_format: { type: "json_object" }, temperature: 0, max_tokens: 900 }),
+          signal: AbortSignal.timeout(Math.max(1000, Math.min(7000, deadlineAt - Date.now()))),
+        });
+        if (!fallback.ok) throw new Error("Groq verifier HTTP " + fallback.status);
+        const payload = await fallback.json();
+        const content = payload?.choices?.[0]?.message?.content;
+        if (typeof content !== "string" || !content.trim() || !content.includes("{")) throw new Error("Groq verifier returned empty or reasoning-only content.");
+        response = { text: content.replace(/<think>[\\s\\S]*?<\\/think>/gi, "").trim() };
         responseMeta = { provider: "Groq", model: payload?.model || "openai/gpt-oss-120b" };
-      }catch(error){failures.push("Groq verifier: "+(error instanceof Error?error.message:String(error)));}
+      } catch (error) {
+        failures.push("Groq verifier: " + (error instanceof Error ? error.message : String(error)));
+      }
     }
   }
+  if (!response && preferGroqVerifier) await tryGemini();
   if (!response) {
-    const openRouterKey = (process.env.OPENROUTER_API_KEY || "").split(",").map(value=>value.trim()).find(Boolean);
+    const openRouterKey = (process.env.OPENROUTER_API_KEY || "").split(",").map(value => value.trim()).find(Boolean);
     if (openRouterKey) {
       try {
         const fallback = await fetch("https://openrouter.ai/api/v1/chat/completions", {
