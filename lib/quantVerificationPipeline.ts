@@ -176,7 +176,7 @@ export async function verifyGeneratedQuestion(q: QuantVerificationQuestion, apiK
   const fake = rejectFakeExpression(q.question, q.verification.expression);
   if (fake) return { verified: false, reason: fake };
 
-  let independent: { answer: string; expression: string } | null;
+  let independent: { answer: string; expression: string; provider: string; model: string } | null;
   try { independent = await independentSolve(q.question, apiKey, deadlineAt); }
   catch (error) {
     return { verified: false, reason: error instanceof Error ? error.message : "Independent verifier failed; fail-closed." };
