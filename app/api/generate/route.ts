@@ -249,8 +249,10 @@ function normalizeQuestion(q: any, fallbackTopic: string): Question {
     answer = matchingOption?.[0] ?? "";
   }
 
-  const rawType = String(q?.questionType ?? "MCQ").trim().toUpperCase();
-  const questionType: "MCQ" | "TITA" = rawType === "TITA" ? "TITA" : "MCQ";
+  const rawType = String(q?.questionType ?? "").trim().toUpperCase();
+  // Preserve invalid/missing types so validation rejects them instead of silently
+  // converting malformed provider output into an MCQ.
+  const questionType = (rawType === "TITA" ? "TITA" : rawType === "MCQ" ? "MCQ" : "INVALID") as "MCQ" | "TITA";
 
   const expectedStr =
     q?.verification?.expected === undefined ||
@@ -270,9 +272,11 @@ function normalizeQuestion(q: any, fallbackTopic: string): Question {
     question: String(q?.question ?? "").trim(),
     questionType,
     options,
+    // Never invent option A when the provider omits or corrupts its answer key.
+    // The existing validity gate will reject an empty answer for MCQs.
     correctAnswer: (["A", "B", "C", "D"].includes(answer)
       ? answer
-      : "A") as Question["correctAnswer"],
+      : "") as Question["correctAnswer"],
     titaAnswer,
     explanation: String(q?.explanation ?? "").trim(),
     topic: String(q?.topic ?? fallbackTopic).trim() || fallbackTopic,
@@ -330,6 +334,7 @@ function parseQuestions(raw: string, fallbackTopic: string): Question[] {
 
 function isValidQuestion(q: any): q is Question {
   if (
+    !["MCQ", "TITA"].includes(q?.questionType) ||
     typeof q?.question !== "string" ||
     q.question.trim().length === 0 ||
     typeof q?.explanation !== "string" ||
