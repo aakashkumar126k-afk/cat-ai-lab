@@ -593,7 +593,8 @@ async function redisCommand(command: unknown[]): Promise<unknown> {
 
 async function getPersistentlyServedIds(ids: string[]): Promise<Set<string>> {
   const unique = Array.from(new Set(ids.filter(Boolean)));
-  if (!unique.length || !getVarcRedisConfig()) return new Set();
+  if (!unique.length) return new Set();
+  if (!getVarcRedisConfig()) throw new Error("The persistent VARC duplicate ledger is unavailable; feed generation was stopped to prevent repeats.");
   try {
     // Read each record's servedAt timestamp rather than the legacy permanent
     // SET membership. The SET remains intact for backwards compatibility, but
@@ -608,7 +609,8 @@ async function getPersistentlyServedIds(ids: string[]): Promise<Set<string>> {
 }
 
 async function persistServedArticles(items: FeedEssay[]): Promise<void> {
-  if (!items.length || !getVarcRedisConfig()) return;
+  if (!items.length) return;
+  if (!getVarcRedisConfig()) throw new Error("The persistent VARC duplicate ledger is unavailable; the batch cannot be safely marked as served.");
   const records = items.map((item) => ({
     id: essayFingerprint(item),
     title: item.title,
@@ -949,12 +951,12 @@ export async function POST(req: Request) {
         // used by RC generation can extract a contiguous, standalone,
         // sentence-complete 400–450 word passage from its real opening.
         // Reject it here so the user never queues an essay that later fails RC.
-        const rcPassage = selectRcSourcePassage(passage, 400, 450);
+        const rcPassage = selectRcSourcePassage(passage, 250, 900);
         if (!rcPassage) {
           return {
             item,
             passage: null as string | null,
-            reason: "Publisher article does not contain a standalone, contiguous 400–450 word RC passage from its opening",
+            reason: "Publisher article does not contain a standalone, contiguous 250–900 word RC passage from its opening",
           };
         }
         const actualWords = passage.trim().split(/\s+/).filter(Boolean).length;
