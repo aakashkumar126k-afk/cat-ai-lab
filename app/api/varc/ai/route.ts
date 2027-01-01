@@ -190,7 +190,7 @@ async function generateJsonWithFallback(
 const RC_VAULT_KEY = `cat_ai_lab:varc_vault_v3${getVarcRedisNamespace(process.env.VERCEL_ENV)}`;
 
 async function loadRcEssaysForGeneration(essayIds: string[]): Promise<Array<{
-  id: string; title?: string; category?: string; excerpt?: string; url?: string; provenance?: string;
+  id: string; title?: string; source?: string; category?: string; excerpt?: string; url?: string; provenance?: string;
 }> | null> {
   if (essayIds.length !== 4 || new Set(essayIds).size !== 4 || essayIds.some((id) => !id)) return null;
   const redisUrl = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || "";
@@ -214,7 +214,7 @@ async function loadRcEssaysForGeneration(essayIds: string[]): Promise<Array<{
     ...(Array.isArray(vault.queue) ? vault.queue : []),
     ...(Array.isArray(vault.bookmarks) ? vault.bookmarks : []),
     ...(Array.isArray(vault.readHistory) ? vault.readHistory : []),
-  ] as Array<{ id?: unknown; title?: unknown; category?: unknown; excerpt?: unknown; url?: unknown; provenance?: unknown }>;
+  ] as Array<{ id?: unknown; title?: unknown; source?: unknown; category?: unknown; excerpt?: unknown; url?: unknown; provenance?: unknown }>;
   const byId = new Map<string, typeof candidates[number]>();
   for (const essay of candidates) {
     if (essay?.provenance !== "publisher_article" || !essay.id || !essay.url || !essay.excerpt) continue;
@@ -224,9 +224,12 @@ async function loadRcEssaysForGeneration(essayIds: string[]): Promise<Array<{
   }
   const selected = essayIds.map((id) => byId.get(id));
   if (selected.some((essay) => !essay)) return null;
+  const selectedSources = selected.map((essay) => String(essay?.source || "").trim().toLowerCase());
+  if (selectedSources.some((source) => !source) || new Set(selectedSources).size !== 4) return null;
   return selected.map((essay) => ({
     id: String(essay!.id),
     title: String(essay!.title || "Reading Comprehension"),
+    source: String(essay!.source || ""),
     category: String(essay!.category || "General"),
     excerpt: String(essay!.excerpt || ""),
     url: String(essay!.url || ""),
