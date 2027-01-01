@@ -721,8 +721,23 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-    const action = body.action as string;
+    const declaredLength = Number(request.headers.get("content-length") || 0);
+    if (declaredLength > 500_000) {
+      return NextResponse.json({ error: "VARC request is too large." }, { status: 413 });
+    }
+    const rawBody = await request.text();
+    if (rawBody.length > 500_000) {
+      return NextResponse.json({ error: "VARC request is too large." }, { status: 413 });
+    }
+    let body: Record<string, unknown>;
+    try {
+      const parsed: unknown = JSON.parse(rawBody);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Expected an object.");
+      body = parsed as Record<string, unknown>;
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON request body." }, { status: 400 });
+    }
+    const action = typeof body.action === "string" ? body.action : "";
     const now = Date.now();
     let vault = await readVarcVault();
 
@@ -749,14 +764,25 @@ export async function POST(request: Request) {
     }
 
     if (action === "archive_for_rc") {
-      const essays = Array.isArray(body.essays) ? body.essays as VarcEssay[] : [];
+      if (!Array.isArray(body.essays) || body.essays.length < 1 || body.essays.length > 12) {
+        return NextResponse.json({ error: "Select between 1 and 12 publisher essays to archive." }, { status: 400 });
+      }
+      const essays = body.essays as VarcEssay[];
+      if (essays.some((essay) => !essay || typeof essay.id !== "string" || essay.id.length > 200 ||
+          essay.provenance !== "publisher_article" || typeof essay.url !== "string" || essay.url.length > 2048 ||
+          typeof essay.excerpt !== "string" || !essay.excerpt.trim() || essay.excerpt.length > 60000)) {
+        return NextResponse.json({ error: "Each archived essay must contain a valid publisher ID, URL and source text." }, { status: 400 });
+      }
       const archived = await archiveRcEssaysAtomically(essays);
       return NextResponse.json(archived, { headers: { "Cache-Control": "no-store, max-age=0" } });
     }
 
     if (action === "bookmark") {
       const essay = body.essay as VarcEssay;
-      if (!essay?.id || essay.provenance !== "publisher_article" || !essay.url || !essay.excerpt) {
+      if (!essay || typeof essay.id !== "string" || essay.id.length > 200 ||
+          essay.provenance !== "publisher_article" || typeof essay.url !== "string" ||
+          essay.url.length > 2048 || typeof essay.excerpt !== "string" || !essay.excerpt.trim() ||
+          essay.excerpt.length > 60000) {
         return NextResponse.json({ error: "A complete publisher essay is required." }, { status: 400 });
       }
       const exists = vault.bookmarks.some((item) => item.id === essay.id);
@@ -769,7 +795,12 @@ export async function POST(request: Request) {
 
     if (action === "mark_read") {
       const record = body.record as ReadEssayRecord;
-      if (!record?.id) return NextResponse.json({ error: "Missing record" }, { status: 400 });
+      if (!record || typeof record.id !== "string" || record.id.length > 200 ||
+          typeof record.title !== "string" || typeof record.excerpt !== "string" ||
+          record.excerpt.length > 60000 || !Number.isFinite(record.readAt) ||
+          !Number.isFinite(record.wpm) || !Number.isFinite(record.timeSeconds)) {
+        return NextResponse.json({ error: "A valid reading-history record is required." }, { status: 400 });
+      }
       if (!vault.consumedIds.includes(record.id)) vault.consumedIds.push(record.id);
       vault.queue = vault.queue.filter((q) => q.id !== record.id);
       vault.bookmarks = vault.bookmarks.filter((b) => b.id !== record.id);
