@@ -808,26 +808,26 @@ export async function POST(request: Request) {
       );
     }
 
-    const existingPrefixes = new Set(
-      bank.map((q) => q.question.toLowerCase().replace(/\s+/g, " ").slice(0, 75))
-    );
+    const questionFingerprint = (value: string) =>
+      value.toLowerCase().replace(/\s+/g, " ").trim();
+    const existingFingerprints = new Set(bank.map((q) => questionFingerprint(q.question)));
 
     let added = 0;
     for (const q of genData.questions) {
-      const prefix = String(q.question || "")
-        .toLowerCase()
-        .replace(/\s+/g, " ")
-        .slice(0, 75);
+      const text = typeof q?.question === "string" ? q.question.trim() : "";
+      const fingerprint = questionFingerprint(text);
+      if (!fingerprint || existingFingerprints.has(fingerprint)) continue;
 
-      if (!prefix || existingPrefixes.has(prefix)) continue;
+      const rawType = String(q?.questionType ?? "").trim().toUpperCase();
+      if (rawType !== "MCQ" && rawType !== "TITA") continue;
 
       const candidate: StoredQuestion = {
         id: `q_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
         section: prioritySection,
         topic: (q.topic && q.topic !== prioritySection) ? q.topic : targetChapter,
         chapter: targetChapter,
-        questionType: q.questionType === "TITA" ? "TITA" : "MCQ",
-        question: q.question,
+        questionType: rawType as "MCQ" | "TITA",
+        question: text,
         options: q.options,
         correctAnswer: q.correctAnswer,
         titaAnswer: q.titaAnswer,
@@ -837,7 +837,7 @@ export async function POST(request: Request) {
 
       if (!isCleanQuestion(candidate)) continue;
 
-      existingPrefixes.add(prefix);
+      existingFingerprints.add(fingerprint);
       bank.push(candidate);
       added += 1;
     }
