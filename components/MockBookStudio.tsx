@@ -53,9 +53,9 @@ function parseTextIntoItems(
   topic: string,
   sharedStatement: string,
   defaultType: "MCQ" | "TITA"
-): ParsedItem[] {
+): { items: ParsedItem[]; rejected: number } {
   const cleaned = rawText.trim();
-  if (!cleaned) return [];
+  if (!cleaned) return { items: [], rejected: 0 };
 
   let extractedPassage = sharedStatement.trim();
   let workingText = cleaned;
@@ -72,6 +72,7 @@ function parseTextIntoItems(
     .filter((b) => b.length > 4);
 
   const items: ParsedItem[] = [];
+  let rejected = 0;
   const letterMap: Record<string, number> = { A: 0, B: 1, C: 2, D: 3 };
 
   blocks.forEach((block, idx) => {
@@ -88,7 +89,7 @@ function parseTextIntoItems(
     let optD = "";
     let ansRaw = "";
     let expRaw = "";
-    let isTitaLine = false;
+    let explicitType: "MCQ" | "TITA" | null = null;
 
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
@@ -101,7 +102,7 @@ function parseTextIntoItems(
       const mD = line.match(/^(?:\(?D\)?|D\.)\s*(.+)$/i);
 
       if (mType) {
-        isTitaLine = mType[1].toUpperCase() === "TITA";
+        explicitType = mType[1].toUpperCase() as "MCQ" | "TITA";
       } else if (mAns) {
         ansRaw = mAns[1].trim();
       } else if (mExp) {
@@ -129,13 +130,14 @@ function parseTextIntoItems(
     if (!qText) return;
 
     const hasAllFourOpts = Boolean(optA && optB && optC && optD);
-    const finalType: "MCQ" | "TITA" = isTitaLine || defaultType === "TITA" ? "TITA" : "MCQ";
+    const inferredType: "MCQ" | "TITA" = hasAllFourOpts ? "MCQ" : defaultType;
+    const finalType: "MCQ" | "TITA" = explicitType ?? inferredType;
     const letterMatch = ansRaw.toUpperCase().match(/^([ABCD])\b/);
 
     // Reject malformed imports rather than converting incomplete MCQs into
     // TITA questions or silently assigning missing MCQ keys to option A.
-    if (finalType === "MCQ" && (!hasAllFourOpts || !letterMatch)) return;
-    if (finalType === "TITA" && !ansRaw.trim()) return;
+    if (finalType === "MCQ" && (!hasAllFourOpts || !letterMatch)) { rejected += 1; return; }
+    if (finalType === "TITA" && (!ansRaw.trim() || hasAllFourOpts)) { rejected += 1; return; }
     const ansIndex = letterMatch ? letterMap[letterMatch[1]] : 0;
 
     items.push({
@@ -154,7 +156,7 @@ function parseTextIntoItems(
     });
   });
 
-  return items;
+  return { items, rejected };
 }
 
 export default function MockBookStudio({
@@ -237,13 +239,14 @@ export default function MockBookStudio({
   function handleParseMockText() {
     setErrorMsg(null);
     setFeedback(null);
-    const parsed = parseTextIntoItems(
+    const result = parseTextIntoItems(
       pasteInput,
       effectiveSection,
       mockTopic,
       statementInput,
       qTypeInput
     );
+    const parsed = result.items;
     if (parsed.length === 0) {
       setErrorMsg(
         "Koi question parse nahi hua. Har question ko Q1. ya 1. se shuru karo."
@@ -253,7 +256,7 @@ export default function MockBookStudio({
     appendToSection(effectiveSection, parsed);
     setPasteInput("");
     setFeedback(
-      `${parsed.length} questions ${effectiveSection} section mein add ho gaye!`
+      `${parsed.length} questions ${effectiveSection} section mein add ho gaye!${result.rejected ? ` ${result.rejected} invalid question(s) skip hue—options, answer aur type check karo.` : ""}`
     );
   }
 
@@ -453,13 +456,14 @@ export default function MockBookStudio({
     setErrorMsg(null);
     setFeedback(null);
 
-    const parsed = parseTextIntoItems(
+    const result = parseTextIntoItems(
       bookBulkText,
       bookSection,
       bookChapter.trim() || bookSection,
       bookPassage,
       bookDefaultType
     );
+    const parsed = result.items;
 
     if (parsed.length === 0) {
       setErrorMsg(
@@ -504,7 +508,7 @@ export default function MockBookStudio({
 
       setBookBulkText("");
       setFeedback(
-        `${data.added ?? parsed.length} book questions (${bookSection} · ${bookChapter}) practice vault mein save ho gaye! Ab jab bhi aap practice mangoge, ye questions priority par milenge.`
+        `${data.added ?? parsed.length} book questions (${bookSection} · ${bookChapter}) practice vault mein save ho gaye!${result.rejected ? ` ${result.rejected} invalid question(s) skip hue—options, answer aur type check karo.` : ""} Ab jab bhi aap practice mangoge, ye questions priority par milenge.`
       );
       onBookQuestionsAdded?.();
     } catch (err) {
