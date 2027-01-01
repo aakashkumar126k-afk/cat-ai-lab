@@ -8,6 +8,7 @@ export function rejectFakeExpression(question: string, expression: string, evalu
   // Base numerals contribute their individual digits and positional powers.
   const basePatterns = [
     /\b([0-9A-F]+)\s*\(\s*base\s*(\d+)\s*\)/gi,
+    /\(\s*([0-9A-F]+)\s*\)\s*_\s*(\d+)/gi,
     /\b([0-9A-F]+)\s+(?:in\s+)?base\s+(\d+)\b/gi,
     /\bin\s+base\s+(\d+)\s+as\s+([0-9A-F]+)\b/gi,
   ];
