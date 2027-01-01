@@ -1,6 +1,4 @@
-import { evaluateSafeArithmetic } from "./quantIndependentVerifier.ts";
-
-export function rejectFakeExpression(question: string, expression: string): string | null {
+export function rejectFakeExpression(question: string, expression: string, evaluate?: (value: string) => number): string | null {
   const raw = expression.trim();
   if (!raw || !/[+*/%()-]/.test(raw)) return "Verification expression is a constant or empty.";
   const numericTokens = raw.match(/\d+(?:\.\d+)?/g) ?? [];
@@ -31,11 +29,13 @@ export function rejectFakeExpression(question: string, expression: string): stri
   }
   const groundedTokens = new Set(numericTokens.map(v => String(Number(v))).filter(v => questionNumbers.has(v)));
   if (groundedTokens.size < 2) return "Verification expression is not grounded in at least two distinct question values/digits/base powers.";
-  try {
-    const value = evaluateSafeArithmetic(raw);
-    if (!Number.isFinite(value)) return "Verification expression is not finite.";
-  } catch {
-    return "Verification expression is not a safe arithmetic expression.";
+  if (evaluate) {
+    try {
+      const value = evaluate(raw);
+      if (!Number.isFinite(value)) return "Verification expression is not finite.";
+    } catch {
+      return "Verification expression is not a safe arithmetic expression.";
+    }
   }
   return null;
 }
