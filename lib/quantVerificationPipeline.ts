@@ -14,12 +14,12 @@ export type QuantVerificationQuestion = {
 type Parsed = { primary: string; alternate?: string };
 
 function numeric(value: string): Parsed | null {
-  const s = String(value ?? "").trim().replace(/^(rs\\.?|inr|usd)\\s*/i, "").replace(/[₹$]/g, "").replace(/,/g, "").trim();
-  const pct = s.match(/^(-?\\d+(?:\\.\\d+)?)\\s*%$/);
+  const s = String(value ?? "").trim().replace(/^(rs\.?|inr|usd)\s*/i, "").replace(/[₹$]/g, "").replace(/,/g, "").trim();
+  const pct = s.match(/^(-?\d+(?:\.\d+)?)\s*%$/);
   if (pct) return { primary: String(Number(pct[1]) / 100), alternate: pct[1] };
-  const fraction = s.match(/^(-?\\d+)\\s*\\/\\s*(\\d+)$/);
+  const fraction = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
   if (fraction && Number(fraction[2]) !== 0) return { primary: String(Number(fraction[1]) / Number(fraction[2])) };
-  if (!/^-?\\d+(?:\\.\\d+)?$/.test(s)) return null;
+  if (!/^-?\d+(?:\.\d+)?$/.test(s)) return null;
   return { primary: String(Number(s)) };
 }
 
@@ -33,9 +33,9 @@ function equalNumeric(a: string, b: string): boolean {
 function rejectFakeExpression(question: string, expression: string): string | null {
   const raw = expression.trim();
   if (!raw || !/[+*/%()-]/.test(raw)) return "Verification expression is a constant or empty.";
-  const numericTokens = raw.match(/\\d+(?:\\.\\d+)?/g) ?? [];
+  const numericTokens = raw.match(/\d+(?:\.\d+)?/g) ?? [];
   if (numericTokens.length < 3) return "Verification expression is trivial and does not independently demonstrate the calculation.";
-  const questionNumbers = new Set((question.match(/\\d+(?:\\.\\d+)?/g) ?? []).map(v => String(Number(v))));
+  const questionNumbers = new Set((question.match(/\d+(?:\.\d+)?/g) ?? []).map(v => String(Number(v))));
   const grounded = numericTokens.some(v => questionNumbers.has(String(Number(v))));
   if (!grounded) return "Verification expression is not grounded in the question's numerical data.";
   try {
@@ -68,7 +68,7 @@ async function independentSolve(question: string, apiKey: string): Promise<{ ans
     'Return JSON only: {"valid":true,"answer":"exact numeric answer","expression":"fresh arithmetic expression using the question data","reason":"brief"}',
     "The expression must be a genuine multi-step calculation from the question, not a constant, placeholder, or arithmetic using invented numbers.",
     "Question: " + question,
-  ].join("\\n");
+  ].join("\n");
   const response = await withTimeout(
     ai.models.generateContent({
       model: "gemini-3.5-flash-lite",
@@ -108,7 +108,7 @@ export async function verifyGeneratedQuestion(q: QuantVerificationQuestion, apiK
   const solved = numeric(independent.answer);
   if (!solved) return { verified: false, reason: "Independent answer is not numeric." };
   if (q.questionType === "TITA") {
-    if (!/^-?\\d+$/.test(q.titaAnswer.trim()) || !Number.isSafeInteger(Number(q.titaAnswer))) {
+    if (!/^-?\d+$/.test(q.titaAnswer.trim()) || !Number.isSafeInteger(Number(q.titaAnswer))) {
       return { verified: false, reason: "TITA answer must be a safe integer." };
     }
     if (!equalNumeric(solved.primary, q.titaAnswer)) return { verified: false, reason: "Independent answer does not match TITA." };
