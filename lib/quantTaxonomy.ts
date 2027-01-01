@@ -54,9 +54,9 @@ const chapterPillars: Record<string, QuantClassification> = {
   "trigonometry": "Modern Mathematics",
   "binomial theorem": "Modern Mathematics",
 
-  "caselets": "Data Interpretation & Data Sufficiency",
-  "tables & graphs": "Data Interpretation & Data Sufficiency",
-  "data sufficiency": "Data Interpretation & Data Sufficiency",
+  "caselets": "Needs Review",
+  "tables & graphs": "Needs Review",
+  "data sufficiency": "Needs Review",
 };
 
 function normalize(value: unknown): string {
