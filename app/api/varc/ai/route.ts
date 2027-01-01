@@ -41,7 +41,7 @@ async function generateOpenAiCompatible(
           "Content-Type": "application/json",
         },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(25000),
+        signal: AbortSignal.timeout(60000),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -52,8 +52,25 @@ async function generateOpenAiCompatible(
         console.error("VARC AI (" + provider + "/" + model + ") failed:", res.status, reason);
         continue;
       }
-      const content = data?.choices?.[0]?.message?.content;
-      if (typeof content === "string" && content.trim()) return content;
+      const choice = data?.choices?.[0];
+      const content = choice?.message?.content;
+      if (typeof content === "string" && content.trim()) {
+        if (choice?.finish_reason === "length") {
+          diagnostics.push(provider + "/" + model + ": output reached the token limit (finish_reason=length)");
+          console.warn("VARC AI (" + provider + "/" + model + ") hit its output token limit; trying the next provider/model");
+          continue;
+        }
+        try {
+          // Do not return a truncated response: allow the next configured model/provider to try.
+          extractJsonObject(content);
+          return content;
+        } catch (err) {
+          const reason = err instanceof Error ? err.message : String(err);
+          diagnostics.push(provider + "/" + model + ": invalid/incomplete JSON: " + reason.slice(0, 160));
+          console.warn("VARC AI (" + provider + "/" + model + ") returned incomplete JSON; trying the next provider/model");
+          continue;
+        }
+      }
       diagnostics.push(provider + "/" + model + ": empty response");
       console.error("VARC AI (" + provider + "/" + model + ") returned an empty response");
     } catch (err) {
@@ -101,7 +118,23 @@ async function generateJsonWithFallback(
             maxOutputTokens,
           },
         });
-        if (res.text?.trim()) return res.text;
+        if (res.text?.trim()) {
+          const finishReason = res.candidates?.[0]?.finishReason;
+          if (finishReason === "MAX_TOKENS") {
+            providerDiagnostics.push("Gemini/" + model + ": output reached the token limit (MAX_TOKENS)");
+            console.warn("VARC AI (Gemini/" + model + ") hit its output token limit; trying the next model");
+            continue;
+          }
+          try {
+            extractJsonObject(res.text);
+            return res.text;
+          } catch (err) {
+            const reason = err instanceof Error ? err.message : String(err);
+            providerDiagnostics.push("Gemini/" + model + ": invalid/incomplete JSON: " + reason.slice(0, 160));
+            console.warn("VARC AI (Gemini/" + model + ") returned incomplete JSON; trying the next model");
+            continue;
+          }
+        }
         providerDiagnostics.push("Gemini/" + model + ": empty response");
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
@@ -420,8 +453,8 @@ Return ONLY valid JSON with these exact keys:
         '{ "passages": [ { "essayId": "exact source ID", "questions": [ { "questionType": "main_idea | inference | critical_reasoning | tone_or_detail", "question": "CAT-level question stem", "options": { "A": "Option A", "B": "Option B", "C": "Option C", "D": "Option D" }, "correctAnswer": "A", "evidence": "Exact continuous quotation of 6–24 words from the passage", "explanation": "Reasoned explanation without referring to option letters", "qualityAudit": { "reasoningPath": "Two linked reasoning steps", "closestDistractorText": "A plausible but incorrect option text", "whyClosestDistractorFails": "Specific textual or logical flaw", "whyCorrectAnswerWins": "Why this is uniquely supported" } } ] } ] }',
       ].join("");
 
-      // Four short source excerpts plus compact question-only output keep the
-      // request below the configured Groq per-minute token budget.
+      // Source passages are attached server-side. The model returns questions only;
+      // output budget and provider fallback protect the full 16-question JSON payload.
       let parsed: unknown = null;
       let validationErrors: string[] = [];
       let generationError = '';
@@ -437,7 +470,10 @@ Return ONLY valid JSON with these exact keys:
         ].join('\n');
 
         try {
-          const raw = await generateJsonWithFallback(retryPrompt, 6500, true);
+          // Sixteen questions plus the required quality audits can exceed a small
+          // completion budget. Give the provider enough room and reject truncation
+          // before parsing/validating so a partial JSON response is never accepted.
+          const raw = await generateJsonWithFallback(retryPrompt, 10000, true);
           parsed = attachRcSourcePassages(extractJsonObject(raw), preparedSources);
           if (parsed && typeof parsed === "object" && "passages" in parsed && Array.isArray(parsed.passages)) {
             parsed.passages = parsed.passages.map((passage: unknown) => {
