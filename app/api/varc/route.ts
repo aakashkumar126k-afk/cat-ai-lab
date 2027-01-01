@@ -580,7 +580,7 @@ async function archiveRcEssaysAtomically(essays: VarcEssay[]): Promise<{ saved: 
     "vault.rcLibrary = ordered",
     "redis.call('SET', KEYS[1], cjson.encode(vault))",
     "return cjson.encode({saved=saved, rcPoolCount=#ordered, rcConsumedIds=vault.rcConsumedIds})"
-  ].join("\\n");
+  ].join("\n");
   const response = await fetch(redis.url, {
     method: "POST",
     headers: { Authorization: `Bearer ${redis.token}`, "Content-Type": "application/json" },
