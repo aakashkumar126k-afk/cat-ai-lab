@@ -1,4 +1,4 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
 function extractJsonObject(raw: string): Record<string, unknown> {
   const cleaned = raw
@@ -52,11 +52,32 @@ function buildLocalFallback(
 export async function POST(req: Request) {
   let category = "CAT VARC Reading";
   try {
-    const body = await req.json();
-    const title = String(body?.title || "Untitled");
-    const source = String(body?.source || "Vault");
-    category = String(body?.category || "CAT VARC Reading");
-    const excerpt = String(body?.excerpt || "").slice(0, 60000);
+    const declaredLength = Number(req.headers.get("content-length") || 0);
+    if (declaredLength > 70_000) {
+      return NextResponse.json({ error: "Essay request is too large (maximum 60,000 characters)." }, { status: 413 });
+    }
+    const rawBody = await req.text();
+    if (rawBody.length > 70_000) {
+      return NextResponse.json({ error: "Essay request is too large (maximum 60,000 characters)." }, { status: 413 });
+    }
+    let body: Record<string, unknown>;
+    try {
+      const parsed: unknown = JSON.parse(rawBody);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Expected an object.");
+      body = parsed as Record<string, unknown>;
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON request body." }, { status: 400 });
+    }
+    if (typeof body.excerpt !== "string" || body.excerpt.length > 60000) {
+      return NextResponse.json({ error: "Essay text must be a string of at most 60,000 characters." }, { status: 400 });
+    }
+    if ([body.title, body.source, body.category].some((value) => value !== undefined && typeof value !== "string")) {
+      return NextResponse.json({ error: "Title, source and category must be text values." }, { status: 400 });
+    }
+    const title = String(body.title || "Untitled").slice(0, 300);
+    const source = String(body.source || "Vault").slice(0, 120);
+    category = String(body.category || "CAT VARC Reading").slice(0, 120);
+    const excerpt = body.excerpt;
 
     if (!excerpt.trim()) {
       return NextResponse.json({ error: "Empty essay text" }, { status: 400 });
