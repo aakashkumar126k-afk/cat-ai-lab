@@ -836,6 +836,19 @@ const body: any = await request.json().catch(() => ({}));
     let persisted = false;
     if (added > 0) {
       persisted = await writeBank(bank);
+      if (!persisted) {
+        return NextResponse.json(
+          {
+            status: "persistence_failed",
+            harvested: 0,
+            message: "Generated question was not confirmed in Redis. It has not been counted as saved.",
+            total: stats.total,
+            counts: stats.counts,
+            stats,
+          },
+          { status: 503 }
+        );
+      }
     }
 
     const updatedStats = getBankStats(bank);
