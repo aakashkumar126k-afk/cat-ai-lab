@@ -27,7 +27,7 @@ test("pair verifier compares evaluated values", () => {
 
 test("opens long cooldown for Gemini daily quota and retry delays over 60 seconds",()=>{
  assert.equal(getGeminiQuotaCooldownMs(new Error("GenerateRequestsPerDay limit exceeded")),24*60*60*1000);
- assert.equal(getGeminiQuotaCooldownMs(new Error('retryDelay: "55002s"')),24*60*60*1000);
+ assert.equal(getGeminiQuotaCooldownMs(new Error('retryDelay: "55002s"')),55002*1000);
  assert.equal(getGeminiQuotaCooldownMs(new Error("retry in 90s")),90000);
  assert.equal(getGeminiQuotaCooldownMs(new Error("retry in 20s")),0);
 });
