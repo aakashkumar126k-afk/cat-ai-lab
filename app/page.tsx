@@ -1006,7 +1006,7 @@ export default function Home() {
         setHarvestLog(`+${data.harvested} ${data.section} saved (${data.total} total)`);
       } else if (data.status === "capped") {
         setBankStats({ total: data.total, counts: data.counts });
-        setHarvestLog("Vault full (500+ questions ready!)");
+        setHarvestLog("Vault reached its configured capacity.");
         setAutoHarvest(false);
       } else {
         setHarvestLog("Providers busy — retrying quietly...");
