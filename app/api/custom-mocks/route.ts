@@ -117,7 +117,7 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const mocks = readMocks();
+    const mocks = await readMocks();
 
     if (body?.action === "delete" && typeof body?.id === "string") {
       const filtered = mocks.filter((m) => m.id !== body.id);
