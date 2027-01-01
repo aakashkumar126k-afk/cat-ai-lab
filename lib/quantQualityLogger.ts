@@ -16,7 +16,7 @@ export async function appendQuantRejectedEntries(entries:QuantRejectedEntry[]):P
  const limit=Math.max(1,Math.min(1000,Number(process.env.QUANT_REJECTED_LOG_LIMIT||DEFAULT_REJECTED_LOG_LIMIT)));
  const commands=entries.map(entry=>["LPUSH",QUANT_REJECTED_LOG_KEY,JSON.stringify(entry)]);commands.push(["LTRIM",QUANT_REJECTED_LOG_KEY,"0",String(limit-1)]);
  const response=await fetch(`${redis.url}/pipeline`,{method:"POST",headers:{Authorization:`Bearer ${redis.token}`,"Content-Type":"application/json"},body:JSON.stringify(commands),cache:"no-store",signal:AbortSignal.timeout(10000)});
- if(!response.ok)throw new Error(`Rejected log Redis write failed (${response.status}).`);const result=await response.json();if(Array.isArray(result)&&result.some(item=>item?.error))throw new Error("Rejected log Redis pipeline returned an error.");
+ if(!response.ok)throw new Error(`Rejected log Redis write failed (${response.status}).`);const result=await response.json();if(Array.isArray(result)&&result.some((item:{error?:unknown})=>Boolean(item?.error)))throw new Error("Rejected log Redis pipeline returned an error.");
 }
 export async function readQuantRejectedEntries(limit=100):Promise<QuantRejectedEntry[]>{
  const redis=redisConfig();if(!redis)throw new Error("Redis is not configured.");const safeLimit=Math.max(1,Math.min(1000,Math.floor(limit)));
