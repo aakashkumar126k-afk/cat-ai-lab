@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
-import { allocateWeightedCounts, classifyQuantPillar, getQuantChapterLabel, QUANT_PILLAR_WEIGHTS } from "../../../lib/quantTaxonomy";type StoredQuestion = {
+import { allocateWeightedCounts, classifyQuantPillar, getQuantChapterLabel, QUANT_PILLAR_WEIGHTS } from "../../../lib/quantTaxonomy";
+import { checkQuestionDuplicate } from "../../../lib/quantDuplicateChecker";
+import { validateQuantQuestion } from "../../../lib/quantQuestionValidator";type StoredQuestion = {
   id: string;
   section: string;
   topic: string;
@@ -918,6 +920,10 @@ export async function POST(request: Request) {
       };
 
       if (!isCleanQuestion(candidate)) continue;
+      const quality = validateQuantQuestion(candidate);
+      if (!quality.valid || quality.cat_relevance === "Low") continue;
+      const duplicate = checkQuestionDuplicate(candidate, [combined, readLocalSeedBank(), harvesting.slice(-added)]);
+      if (duplicate.duplicate) continue;
 
       existingFingerprints.add(fingerprint);
       harvesting.push(candidate);
