@@ -618,9 +618,10 @@ export async function POST(request: Request) {
       }
 
       const bank = await readBank();
-      const seen = new Set(
-        bank.map((q) => q.question.toLowerCase().replace(/\s+/g, " ").slice(0, 75))
-      );
+      // Match the Vault's full-question fingerprint. A 75-character prefix
+      // incorrectly discarded distinct questions sharing a common opening.
+      const fingerprint = (value: string) => value.toLowerCase().replace(/\s+/g, " ").trim();
+      const seen = new Set(bank.map((q) => fingerprint(q.question)));
       let added = 0;
       const newItems: StoredQuestion[] = [];
       let invalid = 0;
@@ -628,8 +629,8 @@ export async function POST(request: Request) {
       for (let i = 0; i < body.questions.length; i += 1) {
         const rawQ = body.questions[i];
         const text = String(rawQ?.question || "").trim();
-        const prefix = text.toLowerCase().replace(/\s+/g, " ").slice(0, 75);
-        if (!prefix || seen.has(prefix)) continue;
+        const questionFingerprint = fingerprint(text);
+        if (!questionFingerprint || seen.has(questionFingerprint)) continue;
 
         const rawType = String(rawQ?.questionType ?? "").trim().toUpperCase();
         // Imports must declare their question format explicitly; do not silently
@@ -682,7 +683,7 @@ export async function POST(request: Request) {
           continue;
         }
 
-        seen.add(prefix);
+        seen.add(questionFingerprint);
         newItems.push(candidate);
         added += 1;
       }
