@@ -403,6 +403,17 @@ export default function VarcStudio() {
       }
 
       if (essays.length > 0) {
+        // Keep every previously displayed publisher essay in the server-side RC pool.
+        // This archive is independent of the six-item reading queue.
+        try {
+          await fetch("/api/varc", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "archive_for_rc", essays }),
+          });
+        } catch (archiveError) {
+          console.error("Could not archive essays for RC generation:", archiveError);
+        }
         // Record every delivered essay, not only completed reads, so unread essays do not resurface after queue replacement.
         markEssaysAsShown(essays);
         localStorage.setItem(batchKey, JSON.stringify({
@@ -760,13 +771,30 @@ export default function VarcStudio() {
   }
 
   async function startUnreadRcTest() {
-    const pool = [...queue];
+    // RC generation uses the independent server-side essay library, not only
+    // the six visible queue items. Previously displayed essays remain eligible
+    // until a successful RC generation consumes them permanently.
+    let pool: VarcEssay[] = [];
+    try {
+      const poolRes = await fetch("/api/varc", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "get_rc_pool" }),
+        cache: "no-store",
+      });
+      if (!poolRes.ok) throw new Error("Could not load the RC essay library.");
+      const poolData = await poolRes.json();
+      pool = Array.isArray(poolData.essays) ? poolData.essays : [];
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "Could not load the RC essay library. Please retry.");
+      return;
+    }
     if (pool.length < 4) {
-      alert("Need at least 4 unread essays in your queue. Click 'Refresh Essays' first!");
+      alert("Only " + pool.length + " unused eligible essays are available for RC generation. Refresh the feed to add more essays.");
       return;
     }
 
-    // Pick 4 diverse-category unread essays
+    // Pick 4 diverse-category unused essays from the complete archive pool.
     const chosen: VarcEssay[] = [];
     const usedCats = new Set<string>();
     const shuffled = pool.sort(() => Math.random() - 0.5);
@@ -821,10 +849,11 @@ export default function VarcStudio() {
 
       // Immediately retire these 4 essays so they never repeat in suggestions
       const consumedIds = chosen.map((c) => c.id);
+      const essayKeys = chosen.map((essay) => String(essay.url || "").trim().toLowerCase().replace(/[?#].*$/, "").replace(/\/$/, ""));
       const consumeRes = await fetch("/api/varc", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "consume_for_test", essayIds: consumedIds }),
+        body: JSON.stringify({ action: "consume_for_test", essayIds: consumedIds, essayKeys }),
       });
       if (consumeRes.ok) {
         const updated = await consumeRes.json();
