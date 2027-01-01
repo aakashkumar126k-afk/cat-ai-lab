@@ -745,10 +745,12 @@ export async function POST(request: Request) {
 
         const topic = String(rawQ?.topic || rawQ?.chapter || rawQ?.section || "").trim();
         const chapter = String(rawQ?.chapter || "").trim() || undefined;
+        const classifiedSection = classifyQuantPillar({ topic, chapter, questionText: text });
+        if (!classifiedSection) { invalid += 1; continue; }
         const candidate: StoredQuestion = {
           id: String(rawQ?.id || `book_${Date.now()}_${i}`),
-          section: classifyQuantPillar({ topic, chapter, questionText: text }),
-          topic: topic || "Needs Review",
+          section: classifiedSection,
+          topic,
           chapter,
           questionType,
           question: text,
