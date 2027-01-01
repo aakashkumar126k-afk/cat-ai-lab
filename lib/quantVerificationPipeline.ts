@@ -51,7 +51,7 @@ async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   } finally { if (timer) clearTimeout(timer); }
 }
 
-async function independentSolve(question: string, apiKey: string, deadlineAt = Date.now() + 30000): Promise<{ answer: string; expression: string; provider: string; model: string } | null> {
+async function independentSolve(question: string, apiKey: string, deadlineAt = Date.now() + 30000, generatorProvider = ""): Promise<{ answer: string; expression: string; provider: string; model: string } | null> {
   if (!apiKey) throw new Error("Independent verifier API key is missing; fail-closed.");
   const ai = new GoogleGenAI({ apiKey });
   const prompt = [
@@ -67,7 +67,7 @@ async function independentSolve(question: string, apiKey: string, deadlineAt = D
   let response: any = null;
   const failures: string[] = [];
   let responseMeta = { provider: "", model: "" };
-  for (const model of ["gemini-3.5-flash-lite"]) {
+  const generatorIsGroq = /^Groq\\b/i.test(generatorProvider);\n  const preferGroqVerifier = !generatorIsGroq;\n  if (!preferGroqVerifier) {\n  for (const model of ["gemini-3.5-flash-lite"]) {
     try {
       const generated = await withTimeout(runPacedGeminiRequest(model, apiKey, () => ai.models.generateContent({
         model, contents: prompt, config: { responseMimeType: "application/json", temperature: 0 },
@@ -132,7 +132,7 @@ async function independentSolve(question: string, apiKey: string, deadlineAt = D
   return { answer: parsed.answer, expression: parsed.expression, ...responseMeta };
 }
 
-export async function verifyGeneratedQuestion(q: QuantVerificationQuestion, apiKey: string, deadlineAt = Date.now() + 30000): Promise<{ verified: boolean; reason: string; provider?: string | null; model?: string | null }> {
+export async function verifyGeneratedQuestion(q: QuantVerificationQuestion, apiKey: string, deadlineAt = Date.now() + 30000, generatorProvider = ""): Promise<{ verified: boolean; reason: string; provider?: string | null; model?: string | null }> {
   const expected = numeric(q.verification.expected);
   if (!expected || !pythonCheckSafe(q.verification.expression, expected.primary)) {
     return { verified: false, reason: "Generator expression check failed." };
@@ -141,7 +141,7 @@ export async function verifyGeneratedQuestion(q: QuantVerificationQuestion, apiK
   if (fake) return { verified: false, reason: fake };
 
   let independent: { answer: string; expression: string; provider: string; model: string } | null;
-  try { independent = await independentSolve(q.question, apiKey, deadlineAt); }
+  try { independent = await independentSolve(q.question, apiKey, deadlineAt, generatorProvider); }
   catch (error) {
     return { verified: false, reason: error instanceof Error ? error.message : "Independent verifier failed; fail-closed." };
   }
