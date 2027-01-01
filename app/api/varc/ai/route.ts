@@ -1,4 +1,4 @@
-﻿import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI } from "@google/genai";
 import { NextResponse } from "next/server";
 import { makeExplanationShuffleSafe, recoverExactEvidenceQuote, validateRcTestResponse } from "@/lib/rcTestVerifier";
 import { rebalanceRcAnswerOptions } from "@/lib/rcAnswerBalancer";
@@ -310,8 +310,23 @@ function extractJsonObject(raw: string): unknown {
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-    const mode = body.mode as string;
+    const declaredLength = Number(request.headers.get("content-length") || 0);
+    if (declaredLength > 300_000) {
+      return NextResponse.json({ error: "Request is too large. Refresh the essay selection and retry." }, { status: 413 });
+    }
+    const rawBody = await request.text();
+    if (rawBody.length > 300_000) {
+      return NextResponse.json({ error: "Request is too large. Refresh the essay selection and retry." }, { status: 413 });
+    }
+    let body: Record<string, unknown>;
+    try {
+      const parsed: unknown = JSON.parse(rawBody);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Expected a JSON object.");
+      body = parsed as Record<string, unknown>;
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON request body." }, { status: 400 });
+    }
+    const mode = typeof body.mode === "string" ? body.mode : "";
 
     if (mode === "explain") {
       const selectedText = String(body.selectedText || "").trim();
@@ -430,7 +445,7 @@ Return ONLY valid JSON with these exact keys:
     }
 
     if (mode === "generate_rc_test") {
-      const requestedEssays = Array.isArray(body.essays) ? body.essays.slice(0, 4) : [];
+      const requestedEssays = Array.isArray(body.essays) && body.essays.length === 4 ? body.essays : [];
       if (requestedEssays.length !== 4) {
         return NextResponse.json(
           { error: "Select exactly four unread essays to generate a CAT RC set." },
