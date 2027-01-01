@@ -55,19 +55,24 @@ async function readMocks(): Promise<SavedCustomMock[]> {
       body: JSON.stringify(["GET", REDIS_KEY]),
       cache: "no-store",
     });
-    if (!res.ok) return localSeed;
+    if (!res.ok) throw new Error("Redis HTTP " + res.status);
     const data = await res.json();
-    if (!data?.result) {
-      if (localSeed.length) await writeMocks(localSeed);
+    if (data?.error) throw new Error(String(data.error));
+    if (data?.result === null || data?.result === undefined || data?.result === "") {
+      if (localSeed.length) {
+        const seeded = await writeMocks(localSeed);
+        if (!seeded) throw new Error("Could not initialize Redis from the local mock seed.");
+      }
       return localSeed;
     }
     let parsed: unknown = data.result;
     if (typeof parsed === "string") parsed = JSON.parse(parsed);
     if (typeof parsed === "string") parsed = JSON.parse(parsed);
-    return Array.isArray(parsed) ? parsed as SavedCustomMock[] : localSeed;
+    if (!Array.isArray(parsed)) throw new Error("Stored custom mocks are not a valid array.");
+    return parsed as SavedCustomMock[];
   } catch (error) {
     console.error("Custom mock Redis read failed:", error);
-    return localSeed;
+    throw new Error("Could not load the saved custom mocks from Redis. Please retry; local seed data was not substituted.");
   }
 }
 
