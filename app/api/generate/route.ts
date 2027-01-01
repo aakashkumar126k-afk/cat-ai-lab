@@ -1166,9 +1166,9 @@ export async function POST(request: Request) {
         res.providers.forEach((p) => allProviders.add(p));
       });
 
-      if (allQuestions.length === 0) {
+      if (allQuestions.length !== requestedCount) {
         throw new Error(
-          "Could not generate verified questions for Full Quant. Please try again."
+          `Only ${allQuestions.length}/${requestedCount} questions passed topic, CAT-quality and mathematical verification. No incomplete batch was returned; please retry.`
         );
       }
 
@@ -1187,9 +1187,9 @@ export async function POST(request: Request) {
       requestedCount
     );
 
-    if (result.questions.length === 0) {
+    if (result.questions.length !== requestedCount) {
       throw new Error(
-        "All generated questions failed quality or mathematical verification. Please try again."
+        `Only ${result.questions.length}/${requestedCount} questions passed topic, CAT-quality and mathematical verification. No incomplete batch was returned; please retry.`
       );
     }
 
