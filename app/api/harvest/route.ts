@@ -22,6 +22,7 @@ import { allocateWeightedCounts, classifyQuantPillar, getQuantChapterLabel, QUAN
 
 const BANK_PATH = path.join(process.cwd(), "data", "verified_bank.json");
 const REDIS_KEY = "cat_ai_lab:verified_bank_v2";
+const HARVESTING_REDIS_KEY = "cat_ai_lab:harvesting_pool_v1";
 const MAX_VAULT_SIZE = Math.max(500, Number(process.env.MAX_VAULT_SIZE || 5000));
 
 // Required Full Quant composition: Arithmetic:Algebra:Number System:Geometry:Modern Maths = 8:6:3:3:2.
@@ -243,6 +244,68 @@ async function consumeBankAtomically(
   );
 }
 
+
+
+async function readHarvestingPool(): Promise<StoredQuestion[]> {
+  const redis = getRedisConfig();
+  if (!redis) throw new Error("Harvesting Pool requires connected Redis.");
+  const res = await fetch(redis.url, { method: "POST", headers: { Authorization: `Bearer ${redis.token}`, "Content-Type": "application/json" }, body: JSON.stringify(["GET", HARVESTING_REDIS_KEY]), cache: "no-store", signal: AbortSignal.timeout(10_000) });
+  if (!res.ok) throw new Error("Could not read the active Harvesting Pool.");
+  const data = await res.json();
+  if (data?.error) throw new Error("Redis could not read the active Harvesting Pool.");
+  if (!data?.result) return [];
+  const parsed = typeof data.result === "string" ? JSON.parse(data.result) : data.result;
+  if (!Array.isArray(parsed)) throw new Error("Harvesting Pool data is invalid.");
+  return parsed.filter(isCleanQuestion);
+}
+
+async function addToHarvestingPool(incoming: StoredQuestion[]): Promise<{ added: number; total: number }> {
+  const script = `
+local raw = redis.call("GET", KEYS[1])
+local pool = {}
+if raw then pool = cjson.decode(raw) end
+local bankRaw = redis.call("GET", KEYS[2])
+local bank = {}
+if bankRaw then bank = cjson.decode(bankRaw) end
+local seen = {}
+for _, q in ipairs(pool) do seen[string.lower((q.question or ""):gsub("%s+", " "))] = true end
+for _, q in ipairs(bank) do seen[string.lower((q.question or ""):gsub("%s+", " "))] = true end
+local incoming = cjson.decode(ARGV[1])
+local added = 0
+for _, q in ipairs(incoming) do
+ local fp = string.lower((q.question or ""):gsub("%s+", " "))
+ if fp ~= "" and not seen[fp] and #pool < 500 then table.insert(pool, q); seen[fp] = true; added = added + 1 end
+end
+redis.call("SET", KEYS[1], cjson.encode(pool))
+return cjson.encode({added = added, total = #pool})
+`;
+  return runRedisEval(script, [HARVESTING_REDIS_KEY, REDIS_KEY], [JSON.stringify(incoming)]);
+}
+
+async function saveHarvestingPool(): Promise<{ added: number; total: number }> {
+  const script = `
+local poolRaw = redis.call("GET", KEYS[1])
+local bankRaw = redis.call("GET", KEYS[2])
+local pool = {}
+local bank = {}
+if poolRaw then pool = cjson.decode(poolRaw) end
+if bankRaw then bank = cjson.decode(bankRaw) end
+local seenIds = {}
+local seenFp = {}
+for _, q in ipairs(bank) do seenIds[tostring(q.id or "")] = true; seenFp[string.lower((q.question or ""):gsub("%s+", " "))] = true end
+local added = 0
+for _, q in ipairs(pool) do
+ local id = tostring(q.id or "")
+ local fp = string.lower((q.question or ""):gsub("%s+", " "))
+ if id ~= "" and fp ~= "" and not seenIds[id] and not seenFp[fp] then table.insert(bank, q); seenIds[id] = true; seenFp[fp] = true; added = added + 1 end
+end
+redis.call("SET", KEYS[2], cjson.encode(bank))
+redis.call("SET", KEYS[1], "[]")
+return cjson.encode({added = added, total = #bank})
+`;
+  return runRedisEval(script, [HARVESTING_REDIS_KEY, REDIS_KEY], []);
+}
+
 async function writeBank(questions: StoredQuestion[]): Promise<boolean> {
   if (!Array.isArray(questions)) return false;
 
@@ -350,7 +413,11 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const mode = searchParams.get("mode") || "stats";
   const bank = await readBank();
+  const harvesting = await readHarvestingPool();
+  const combined = [...bank, ...harvesting];
   const stats = getBankStats(bank);
+
+  if (mode === "harvest-stats") return NextResponse.json({ savedTotal: bank.length, harvestingTotal: harvesting.length, saveReady: harvesting.length >= 500, harvestingCounts: getBankStats(harvesting).counts, harvestingChapterCounts: getBankStats(harvesting).chapterCounts });
 
   if (mode === "mock") {
     if (!stats.readyForMock) {
@@ -365,7 +432,7 @@ export async function GET(request: Request) {
       );
     }
 
-    const mockQuestions = sampleBalancedMock(bank);
+    const mockQuestions = sampleBalancedMock(combined);
     if (mockQuestions.length !== 22) {
       return NextResponse.json(
         { error: "Vault does not yet have enough correctly classified questions for the required 8:6:3:3:2 Full Quant mix.", total: stats.total, counts: stats.counts, stats },
@@ -392,7 +459,7 @@ export async function GET(request: Request) {
         .filter(Boolean)
     );
 
-    const shuffled = [...bank].sort(() => Math.random() - 0.5);
+    const shuffled = [...combined].sort(() => Math.random() - 0.5);
     const filtered = shuffled.filter((q) => {
       const prefix = q.question.toLowerCase().replace(/\s+/g, " ").slice(0, 75);
       if (excluded.has(prefix)) return false;
@@ -512,6 +579,12 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ error: "Invalid harvest JSON request body." }, { status: 400 });
   }
+    if (body?.mode === "save-harvest") {
+      const result = await saveHarvestingPool();
+      const saved = await readBank();
+      return NextResponse.json({ status: "saved", added: result.added, total: saved.length, harvestingTotal: 0, stats: getBankStats(saved) });
+    }
+
     if (body?.mode === "claim") {
       if (!getRedisConfig()) {
         return NextResponse.json(
@@ -527,6 +600,8 @@ export async function POST(request: Request) {
       }
 
       const bank = await readBank();
+      const harvesting = await readHarvestingPool();
+      const combined = [...bank, ...harvesting];
       const stats = getBankStats(bank);
       const excludedIds = new Set(Array.isArray(body.excludeIds) ? body.excludeIds.map(String) : []);
       const excludedPrefixes = new Set(
@@ -536,7 +611,7 @@ export async function POST(request: Request) {
       );
 
       const seenQuestions = new Set<string>();
-      const available = bank.filter((q) => {
+      const available = combined.filter((q) => {
         if (excludedIds.has(String(q.id))) return false;
         const prefix = q.question.toLowerCase().replace(/\s+/g, " ").slice(0, 75);
         if (prefix && excludedPrefixes.has(prefix)) return false;
@@ -591,24 +666,15 @@ export async function POST(request: Request) {
       }
 
       const testId = String(body.testId || `test_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
-      const consumed = await consumeBankAtomically(selected.map((q) => q.id), testId);
-      if (!consumed.ok || !Array.isArray(consumed.questions) || consumed.questions.length !== count) {
-        return NextResponse.json(
-          { error: "Vault changed during test assembly. No questions were reserved; please retry." },
-          { status: 409 }
-        );
-      }
-
-      const remainingBank = await readBank();
-      const updatedStats = getBankStats(remainingBank);
       return NextResponse.json({
-        questions: consumed.questions,
+        questions: selected,
         testId,
-        provider: "Verified Question Vault (Atomic One-Time Claim)",
-        total: updatedStats.total,
-        counts: updatedStats.counts,
-        chapterCounts: updatedStats.chapterCounts,
-        stats: updatedStats,
+        provider: "Saved Question Bank + Active Harvesting Pool (non-destructive)",
+        total: bank.length,
+        harvestingTotal: harvesting.length,
+        counts: stats.counts,
+        chapterCounts: stats.chapterCounts,
+        stats,
       });
     }
 
@@ -752,9 +818,11 @@ export async function POST(request: Request) {
     }
 
     const bank = await readBank();
+    const harvesting = await readHarvestingPool();
+    const combined = [...bank, ...harvesting];
     const stats = getBankStats(bank);
 
-    if (bank.length >= MAX_VAULT_SIZE) {
+    if (harvesting.length >= 500) {
       return NextResponse.json({
         status: "capped",
         harvested: 0,
@@ -777,7 +845,7 @@ export async function POST(request: Request) {
     }
 
     const origin = new URL(request.url).origin;
-    const targetChapter = getHarvestPlanTargetChapter(prioritySection, bank);
+    const targetChapter = getHarvestPlanTargetChapter(prioritySection, combined);
     if (!targetChapter) {
       return NextResponse.json({ status: "chapter_targets_met", harvested: 0, section: prioritySection, total: stats.total, counts: stats.counts, stats });
     }
@@ -810,7 +878,7 @@ export async function POST(request: Request) {
 
     const questionFingerprint = (value: string) =>
       value.toLowerCase().replace(/\s+/g, " ").trim();
-    const existingFingerprints = new Set(bank.map((q) => questionFingerprint(q.question)));
+    const existingFingerprints = new Set(combined.map((q) => questionFingerprint(q.question)));
 
     let added = 0;
     for (const q of genData.questions) {
@@ -838,26 +906,15 @@ export async function POST(request: Request) {
       if (!isCleanQuestion(candidate)) continue;
 
       existingFingerprints.add(fingerprint);
-      bank.push(candidate);
+      harvesting.push(candidate);
       added += 1;
     }
 
     let persisted = false;
     if (added > 0) {
-      persisted = await writeBank(bank);
-      if (!persisted) {
-        return NextResponse.json(
-          {
-            status: "persistence_failed",
-            harvested: 0,
-            message: "Generated question was not confirmed in Redis. It has not been counted as saved.",
-            total: stats.total,
-            counts: stats.counts,
-            stats,
-          },
-          { status: 503 }
-        );
-      }
+      const result = await addToHarvestingPool(harvesting.slice(-added));
+      persisted = result.added === added;
+      if (!persisted) return NextResponse.json({ status: "persistence_failed", harvested: 0, message: "Harvesting Pool save was not confirmed. Retry safely.", total: stats.total, counts: stats.counts, stats }, { status: 503 });
     }
 
     const updatedStats = getBankStats(bank);
@@ -868,6 +925,8 @@ export async function POST(request: Request) {
       section: prioritySection,
       chapter: targetChapter,
       total: updatedStats.total,
+      harvestingTotal: harvesting.length,
+      saveReady: harvesting.length >= 500,
       counts: updatedStats.counts,
       chapterCounts: updatedStats.chapterCounts,
       needsReviewCount: updatedStats.needsReviewCount,
