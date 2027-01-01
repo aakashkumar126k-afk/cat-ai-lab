@@ -861,6 +861,10 @@ async function generateExactTopicQuestions(
   const { sectionLabel } = getTopicBlueprints(topic);
   const expectedPillar = classifyQuantPillar({ section: sectionLabel });
   let safetyRounds = 0;
+  const logRejected = async (question: Question, failureStage: "validation" | "verification" | "duplicate", reason: string, provider: string) => {
+    try { await appendQuantRejectedEntries([createQuantRejectedEntry({ question: question.question, failureStage, reason, topic: question.topic || topic, provider, model: provider })]); }
+    catch (error) { console.error("Could not append Quant rejection log:", error); }
+  };
 
   while (verified.length < targetCount && safetyRounds < 4) {
     safetyRounds += 1;
@@ -878,9 +882,9 @@ async function generateExactTopicQuestions(
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, " ")
         .trim();
-      if (seenQuestions.has(normText)) continue;
+      if (seenQuestions.has(normText)) { await logRejected(candidate, "duplicate", "Duplicate question within generated batch.", batch.provider); continue; }
 
-      if (!isValidQuestion(candidate)) continue;
+      if (!isValidQuestion(candidate)) { await logRejected(candidate, "validation", "Generated question failed structural validation (question/options/answer/explanation/verification fields).", batch.provider); continue; }
 
       const candidatePillar = classifyQuantPillar({ topic: candidate.topic, questionText: candidate.question });
       const normalizedRequest = topic.toLowerCase().trim();
@@ -899,16 +903,19 @@ async function generateExactTopicQuestions(
           candidatePillar,
           chapterMatches,
         });
+        await logRejected(candidate, "validation", "Topic/chapter mismatch: " + JSON.stringify({ generatedTopic: candidate.topic, requestedTopic: topic, expectedPillar, candidatePillar, chapterMatches }), batch.provider);
         continue;
       }
       const quality = passesDifficultyGate(candidate, difficulty, topic);
       if (!quality.passed) {
         console.warn(`Rejected (${sectionLabel}):`, quality.reason);
+        await logRejected(candidate, "validation", quality.reason || "CAT difficulty gate failed.", batch.provider);
         continue;
       }
       const deterministic = validateQuantQuestion(candidate);
       if (!deterministic.valid || deterministic.cat_relevance === "Low") {
         console.warn("Deterministic Quant validator rejected:", deterministic.reasons, deterministic.cat_relevance);
+        await logRejected(candidate, "validation", [...deterministic.reasons, "CAT relevance: " + deterministic.cat_relevance].join("; "), batch.provider);
         continue;
       }
 
@@ -916,10 +923,12 @@ async function generateExactTopicQuestions(
         const verification = await verifyGeneratedQuestion(candidate, getApiKeys("GEMINI_API_KEY")[0] || "");
         if (!verification.verified) {
           console.warn("Quant verification rejected (" + sectionLabel + "):", verification.reason);
+          await logRejected(candidate, "verification", verification.reason || "Independent mathematical verification failed.", batch.provider);
           continue;
         }
       } catch (err) {
         console.error("Math verification error:", err);
+        await logRejected(candidate, "verification", err instanceof Error ? err.message : "Math verification threw an unknown error.", batch.provider);
         continue;
       }
 
