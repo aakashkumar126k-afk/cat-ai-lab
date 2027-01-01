@@ -173,6 +173,16 @@ test("rejects superficial question-quality audits", () => {
   assert.ok(validateRcTestResponse(shallowAudit, essayIds).some((error) => error.includes("too superficial")));
 });
 
+test("rejects a correct-answer audit that is too short", () => {
+  const invalid = makeFixture();
+  invalid.passages[0].questions[0].qualityAudit.whyCorrectAnswerWins = "Because this is supported.";
+  assert.ok(
+    validateRcTestResponse(invalid, essayIds).some((error) =>
+      error.includes("correct-answer justification 10 words")
+    )
+  );
+});
+
 test("copies every RC passage and question without exposing the answer key", () => {
   const passages = Array.from({ length: 4 }, (_, passageIndex) => ({
     title: "Passage title " + (passageIndex + 1),
