@@ -3,7 +3,8 @@ import fs from "fs";
 import path from "path";
 import { allocateWeightedCounts, classifyQuantPillar, getQuantChapterLabel, QUANT_PILLAR_WEIGHTS } from "../../../lib/quantTaxonomy";
 import { checkQuestionDuplicate } from "../../../lib/quantDuplicateChecker";
-import { validateQuantQuestion } from "../../../lib/quantQuestionValidator";type StoredQuestion = {
+import { validateQuantQuestion } from "../../../lib/quantQuestionValidator";
+import { appendQuantRejectedEntries, createQuantRejectedEntry } from "../../../lib/quantQualityLogger";type StoredQuestion = {
   id: string;
   section: string;
   topic: string;
