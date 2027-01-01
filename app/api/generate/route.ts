@@ -1222,7 +1222,7 @@ export async function POST(request: Request) {
           error instanceof Error
             ? error.message
             : "Question generation failed.",
-        diagnostics: error && typeof error === "object" && "diagnostics" in error ? (error as { diagnostics?: unknown }).diagnostics : undefined,\n        generator: { provider: error && typeof error === "object" && "generatorProviders" in error ? (error as { generatorProviders?: unknown }).generatorProviders : null, model: error && typeof error === "object" && "generatorProviders" in error ? (error as { generatorProviders?: unknown }).generatorProviders : null },\n        passedCount: error && typeof error === "object" && "passedCount" in error ? (error as { passedCount?: unknown }).passedCount : 0,
+        diagnostics: error && typeof error === "object" && "diagnostics" in error ? (error as { diagnostics?: unknown }).diagnostics : undefined,\n        generator: { provider: error && typeof error === "object" && "generatorProviders" in error && Array.isArray((error as any).generatorProviders) ? (error as any).generatorProviders.map((value: string) => value.split(" (")[0]) : null, model: error && typeof error === "object" && "generatorProviders" in error && Array.isArray((error as any).generatorProviders) ? (error as any).generatorProviders.map((value: string) => value.match(/\\((.*?) #\\d+\\)/)?.[1] || value) : null },\n        passedCount: error && typeof error === "object" && "passedCount" in error ? (error as { passedCount?: unknown }).passedCount : 0,
       },
       { status: 500 }
     );
