@@ -770,6 +770,12 @@ export async function POST(request: Request) {
           continue;
         }
         candidate.cat_relevance = quality.cat_relevance;
+        const activePool = await readHarvestingPool();
+        const duplicate = checkQuestionDuplicate(candidate, [bank, activePool, readLocalSeedBank(), newItems]);
+        if (duplicate.duplicate) {
+          invalid += 1;
+          continue;
+        }
 
         seen.add(questionFingerprint);
         newItems.push(candidate);
