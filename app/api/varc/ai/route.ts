@@ -392,7 +392,7 @@ Return ONLY valid JSON with these exact keys:
           id: String(essay.id),
           title: String(essay.title || "Reading Comprehension"),
           category: String(essay.category || "General"),
-          text: selectRcSourcePassage(String(essay.excerpt || ""), 400, 450),
+          text: selectRcSourcePassage(String(essay.excerpt || ""), 250, 900),
         })
       );
       const unusablePassage = rcSourcePassages.find((passage: { text: string | null }) => !passage.text);
@@ -400,7 +400,7 @@ Return ONLY valid JSON with these exact keys:
         const title = String(unusablePassage.title || "One selected essay");
         return NextResponse.json(
           {
-            error: title + " does not begin with enough context for a standalone RC passage, or does not contain 400–450 complete source words. Refresh the feed and replace this essay.",
+            error: title + " does not begin with enough context for a standalone RC passage, or does not contain at least 250 complete source words. Refresh the feed and replace this essay.",
           },
           { status: 422 }
         );

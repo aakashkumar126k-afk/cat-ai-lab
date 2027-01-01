@@ -42,8 +42,8 @@ export function getRcPassageOpeningIssue(text: string): string | null {
  */
 export function selectRcSourcePassage(
   input: string,
-  minWords = 400,
-  maxWords = 450
+  minWords = 250,
+  maxWords = 900
 ): string | null {
   const paragraphs = String(input || "")
     .replace(/\r\n/g, "\n")
@@ -108,7 +108,7 @@ export function selectRcSourcePassage(
     ).size;
     if (paragraphCount < 2) continue;
 
-    let score = Math.abs(actualWords - 425);
+    let score = Math.abs(actualWords - 600);
     if (!units[end].endsParagraph) score += 2;
     if (paragraphCount < 3) score += 2;
     if (!best || score < best.score) best = { text, score };

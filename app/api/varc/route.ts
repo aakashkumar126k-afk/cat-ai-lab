@@ -418,7 +418,7 @@ async function readVarcVault(): Promise<VarcVaultState> {
       body: JSON.stringify(["GET", REDIS_VARC_KEY]),
       cache: "no-store",
     });
-    if (!res.ok) return defaultVault();
+    if (!res.ok) throw new Error("VARC vault Redis read failed: " + res.status);
     const data = await res.json();
     if (!data?.result) return defaultVault();
     let parsed: unknown = data.result;
@@ -435,22 +435,28 @@ async function readVarcVault(): Promise<VarcVaultState> {
       rcConsumedIds: Array.isArray(obj.rcConsumedIds) ? obj.rcConsumedIds : [],
       batchIndex: Number(obj.batchIndex || 0),
     };
-  } catch {
-    return defaultVault();
+  } catch (error) {
+    console.error("VARC Redis read error:", error);
+    throw new Error("Could not safely read the saved VARC vault. No data was changed.");
   }
 }
 
 async function writeVarcVault(vault: VarcVaultState): Promise<void> {
   const redis = getRedisConfig();
-  if (!redis) return;
+  if (!redis) throw new Error("VARC vault persistence is unavailable: Redis credentials are not configured.");
   try {
-    await fetch(redis.url, {
+    const response = await fetch(redis.url, {
       method: "POST",
       headers: { Authorization: `Bearer ${redis.token}`, "Content-Type": "application/json" },
       body: JSON.stringify(["SET", REDIS_VARC_KEY, JSON.stringify(vault)]),
+      cache: "no-store",
     });
+    if (!response.ok) throw new Error("Redis HTTP " + response.status);
+    const payload = await response.json();
+    if (payload?.error) throw new Error(String(payload.error));
   } catch (err) {
     console.error("VARC Redis save error:", err);
+    throw new Error("Could not persist the VARC vault. The operation was not confirmed.");
   }
 }
 
@@ -577,13 +583,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ saved: essays.length, rcPoolCount: buildRcPool(vault).length, rcConsumedIds: vault.rcConsumedIds });
     }
 
-    if (action === "consume_for_test") {
+    if (action === "bookmark") {
       const essay = body.essay as VarcEssay;
-      if (!essay?.id) return NextResponse.json({ error: "Missing essay" }, { status: 400 });
-      const exists = vault.bookmarks.some((b) => b.id === essay.id);
+      if (!essay?.id || essay.provenance !== "publisher_article" || !essay.url || !essay.excerpt) {
+        return NextResponse.json({ error: "A complete publisher essay is required." }, { status: 400 });
+      }
+      const exists = vault.bookmarks.some((item) => item.id === essay.id);
       vault.bookmarks = exists
-        ? vault.bookmarks.filter((b) => b.id !== essay.id)
-        : [essay, ...vault.bookmarks];
+        ? vault.bookmarks.filter((item) => item.id !== essay.id)
+        : [essay, ...vault.bookmarks.filter((item) => item.id !== essay.id)].slice(0, 500);
       await writeVarcVault(vault);
       return NextResponse.json({ bookmarks: vault.bookmarks, queue: vault.queue });
     }
@@ -609,8 +617,20 @@ export async function POST(request: Request) {
     }
 
     if (action === "consume_for_test") {
-      const essayIds = (body.essayIds as string[]) || [];
-      const essayKeys = (Array.isArray(body.essayKeys) ? body.essayKeys : []) as string[];
+      const essayIds = Array.isArray(body.essayIds) ? body.essayIds.map((id: unknown) => String(id || "").trim()).filter(Boolean) : [];
+      if (essayIds.length !== 4 || new Set(essayIds).size !== 4) {
+        return NextResponse.json({ error: "Exactly four unique essay IDs are required." }, { status: 400 });
+      }
+      const selected = essayIds.map((id: string) =>
+        [...vault.rcLibrary, ...vault.queue, ...vault.bookmarks, ...vault.readHistory].find((essay) => essay.id === id)
+      );
+      if (selected.some((essay) => !essay || essay.provenance !== "publisher_article" || !essay.url || !essay.excerpt)) {
+        return NextResponse.json({ error: "One or more essays are not eligible publisher articles in the RC library." }, { status: 409 });
+      }
+      const essayKeys = selected.map((essay) => canonicalEssayKey(essay!));
+      if (essayKeys.some((key) => !key) || essayKeys.some((key) => (vault.rcConsumedIds || []).includes(key))) {
+        return NextResponse.json({ error: "One or more essays have already been used in an RC test." }, { status: 409 });
+      }
       for (const id of essayIds) {
         if (!vault.consumedIds.includes(id)) vault.consumedIds.push(id);
       }

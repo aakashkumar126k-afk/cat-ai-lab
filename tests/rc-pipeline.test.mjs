@@ -46,7 +46,7 @@ function makeFixture() {
         explanation: "The passage supports this interpretation because it connects the stated evidence with the author's qualified conclusion.",
         qualityAudit: {
           reasoningPath: "Connect the stated evidence to the qualification in the concluding claim before choosing the narrowest supported inference.",
-          closestDistractorText: "B",
+          closestDistractorText: "A plausible but narrower interpretation " + passageIndex + "-" + questionIndex,
           whyClosestDistractorFails: "It captures one premise but omits the limiting qualification, so it overstates the conclusion.",
           whyCorrectAnswerWins: "It preserves both the evidence and the qualification and follows the full reasoning.",
         },
@@ -91,11 +91,11 @@ test("recovers only contiguous verbatim evidence from the source passage", () =>
   assert.ok(source.includes(clipped));
 });
 
-test("selects a 400–450 word passage from the actual article opening", () => {
+test("selects a complete source passage from the actual article opening without artificial truncation", () => {
   const selected = selectRcSourcePassage(sourceText);
   assert.ok(selected);
   const words = selected.trim().split(/\s+/).filter(Boolean).length;
-  assert.ok(words >= 400 && words <= 450, "selected " + words + " words");
+  assert.ok(words >= 250 && words <= 900, "selected " + words + " words");
   assert.ok(sourceText.replace(/\s+/g, " ").startsWith(selected.replace(/\s+/g, " ")));
 });
 
@@ -155,6 +155,12 @@ test("rejects missing evidence, repeated question types and letter-dependent exp
   assert.ok(validateRcTestResponse(badExplanation, essayIds).some((error) => error.includes("option letter")));
 });
 
+
+test("rejects a closest-distractor audit that does not match a wrong option", () => {
+  const invalid = makeFixture();
+  invalid.passages[0].questions[0].qualityAudit.closestDistractorText = "B";
+  assert.ok(validateRcTestResponse(invalid, essayIds).some((error) => error.includes("must exactly match")));
+});
 
 test("rejects superficial question-quality audits", () => {
   const missingAudit = makeFixture();

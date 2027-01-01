@@ -603,7 +603,7 @@ async function getPersistentlyServedIds(ids: string[]): Promise<Set<string>> {
     return getRecentlyServedIds(unique, records);
   } catch (error) {
     console.error("VARC persistent duplicate lookup failed:", String(error));
-    return new Set();
+    throw new Error("The persistent VARC duplicate ledger could not be checked safely; feed generation was stopped to prevent repeats.");
   }
 }
 
@@ -624,6 +624,7 @@ async function persistServedArticles(items: FeedEssay[]): Promise<void> {
     await redisCommand(["HSET", REDIS_VARC_ARTICLE_HASH, ...hashArgs]);
   } catch (error) {
     console.error("VARC persistent article save failed:", String(error));
+    throw new Error("The persistent VARC duplicate ledger could not save this batch; the batch was not confirmed as served.");
   }
 }
 

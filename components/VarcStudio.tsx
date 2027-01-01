@@ -862,11 +862,13 @@ export default function VarcStudio() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "consume_for_test", essayIds: consumedIds, essayKeys }),
       });
-      if (consumeRes.ok) {
-        const updated = await consumeRes.json();
-        setQueue(updated.queue || []);
-        setBookmarks(updated.bookmarks || []);
+      if (!consumeRes.ok) {
+        const failure = await consumeRes.json().catch(() => ({}));
+        throw new Error(failure?.error || "RC test was generated, but permanent essay-consumption could not be saved. Please retry after checking the vault connection.");
       }
+      const updated = await consumeRes.json();
+      setQueue(updated.queue || []);
+      setBookmarks(updated.bookmarks || []);
 
       setRcTestPassages(passages);
       setRcCopyStatus("idle");
