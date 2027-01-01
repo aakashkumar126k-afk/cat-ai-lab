@@ -638,6 +638,60 @@ async function archiveRcEssaysAtomically(essays: VarcEssay[]): Promise<{ saved: 
   return result as { saved: number; rcPoolCount: number; rcConsumedIds: string[] };
 }
 
+async function mutateVarcVaultAtomically(
+  operation: "refresh" | "bookmark" | "mark_read",
+  payload: { essay?: VarcEssay; record?: ReadEssayRecord; queue?: VarcEssay[]; now?: number; batchIndex?: number }
+): Promise<VarcVaultState> {
+  const redis = getRedisConfig();
+  if (!redis) throw new Error("VARC vault persistence is unavailable: Redis credentials are not configured.");
+  const script = [
+    "local raw = redis.call('GET', KEYS[1])",
+    "if not raw then return redis.error_reply('VARC vault is empty') end",
+    "local vault = cjson.decode(raw)",
+    "local op = ARGV[1]",
+    "local payload = cjson.decode(ARGV[2])",
+    "vault.queue = vault.queue or {}",
+    "vault.bookmarks = vault.bookmarks or {}",
+    "vault.readHistory = vault.readHistory or {}",
+    "vault.consumedIds = vault.consumedIds or {}",
+    "if op == 'refresh' then",
+    "  vault.queue = payload.queue",
+    "  vault.batchIndex = payload.batchIndex",
+    "  vault.lastRefreshedAt = payload.now",
+    "elseif op == 'bookmark' then",
+    "  local essay = payload.essay",
+    "  local found = false",
+    "  local kept = {}",
+    "  for _, item in ipairs(vault.bookmarks) do if item.id == essay.id then found = true else table.insert(kept, item) end end",
+    "  if not found then table.insert(kept, 1, essay) end",
+    "  while #kept > 500 do table.remove(kept) end",
+    "  vault.bookmarks = kept",
+    "elseif op == 'mark_read' then",
+    "  local record = payload.record",
+    "  local seen = false",
+    "  for _, id in ipairs(vault.consumedIds) do if id == record.id then seen = true; break end end",
+    "  if not seen then table.insert(vault.consumedIds, record.id) end",
+    "  local queue = {}; for _, item in ipairs(vault.queue) do if item.id ~= record.id then table.insert(queue, item) end end; vault.queue = queue",
+    "  local bookmarks = {}; for _, item in ipairs(vault.bookmarks) do if item.id ~= record.id then table.insert(bookmarks, item) end end; vault.bookmarks = bookmarks",
+    "  local history = {record}; for _, item in ipairs(vault.readHistory) do if item.id ~= record.id then table.insert(history, item) end end; vault.readHistory = history",
+    "else return redis.error_reply('Unsupported VARC mutation') end",
+    "redis.call('SET', KEYS[1], cjson.encode(vault))",
+    "return cjson.encode(vault)"
+  ].join("\\n");
+  const response = await fetch(redis.url, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${redis.token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(["EVAL", script, "1", REDIS_VARC_KEY, operation, JSON.stringify(payload)]),
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error("Atomic VARC update failed: Redis HTTP " + response.status);
+  const result = await response.json();
+  if (result?.error || typeof result?.result !== "string") throw new Error(String(result?.error || "Atomic VARC update returned no state."));
+  const parsed = JSON.parse(result.result) as VarcVaultState;
+  if (!parsed || !Array.isArray(parsed.queue) || !Array.isArray(parsed.bookmarks)) throw new Error("Atomic VARC update returned invalid state.");
+  return parsed;
+}
+
 function buildCuratedBatch(batchIndex: number, now: number): VarcEssay[] {
   const total = CURATED_ESSAY_LIBRARY.length;
   const start = (batchIndex * BATCH_SIZE) % total;
