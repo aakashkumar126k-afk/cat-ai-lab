@@ -24,7 +24,7 @@ test("flags caselet and table formats for primary-chapter review", () => {
   );
   assert.equal(
     classifyQuantPillar({ section: "Arithmetic", topic: "Tables & Graphs", chapter: "Tables & Graphs" }),
-    "Data Interpretation & Data Sufficiency"
+    "Needs Review"
   );
 });
 
