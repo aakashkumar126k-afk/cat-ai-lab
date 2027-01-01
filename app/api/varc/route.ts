@@ -602,13 +602,16 @@ export async function POST(request: Request) {
       return NextResponse.json({ saved: essays.length, rcPoolCount: buildRcPool(vault).length, rcConsumedIds: vault.rcConsumedIds });
     }
 
-    if (action === "consume_for_test") {
+
+    if (action === "bookmark") {
       const essay = body.essay as VarcEssay;
-      if (!essay?.id) return NextResponse.json({ error: "Missing essay" }, { status: 400 });
-      const exists = vault.bookmarks.some((b) => b.id === essay.id);
+      if (!essay?.id || essay.provenance !== "publisher_article" || !essay.url || !essay.excerpt) {
+        return NextResponse.json({ error: "A complete publisher essay is required." }, { status: 400 });
+      }
+      const exists = vault.bookmarks.some((item) => item.id === essay.id);
       vault.bookmarks = exists
-        ? vault.bookmarks.filter((b) => b.id !== essay.id)
-        : [essay, ...vault.bookmarks];
+        ? vault.bookmarks.filter((item) => item.id !== essay.id)
+        : [essay, ...vault.bookmarks.filter((item) => item.id !== essay.id)].slice(0, 500);
       await writeVarcVault(vault);
       return NextResponse.json({ bookmarks: vault.bookmarks, queue: vault.queue });
     }
@@ -631,6 +634,15 @@ export async function POST(request: Request) {
         },
         { headers: { "Cache-Control": "no-store, max-age=0" } }
       );
+    }
+
+    if (action === "consume_for_test") {
+      const essayIds = Array.isArray(body.essayIds) ? body.essayIds.map((id: unknown) => String(id || "").trim()).filter(Boolean) : [];
+      if (essayIds.length !== 4 || new Set(essayIds).size !== 4) {
+        return NextResponse.json({ error: "Exactly four unique essay IDs are required." }, { status: 400 });
+      }
+      const updated = await consumeRcEssaysAtomically(essayIds);
+      return NextResponse.json(updated, { headers: { "Cache-Control": "no-store, max-age=0" } });
     }
 
     return NextResponse.json({ error: "Unknown action" }, { status: 400 });
@@ -766,16 +778,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ saved: essays.length, rcPoolCount: buildRcPool(vault).length, rcConsumedIds: vault.rcConsumedIds });
     }
 
-    if (action === "consume_for_test") {
-      const essay = body.essay as VarcEssay;
-      if (!essay?.id) return NextResponse.json({ error: "Missing essay" }, { status: 400 });
-      const exists = vault.bookmarks.some((b) => b.id === essay.id);
-      vault.bookmarks = exists
-        ? vault.bookmarks.filter((b) => b.id !== essay.id)
-        : [essay, ...vault.bookmarks];
-      await writeVarcVault(vault);
-      return NextResponse.json({ bookmarks: vault.bookmarks, queue: vault.queue });
-    }
 
     if (action === "mark_read") {
       const record = body.record as ReadEssayRecord;
@@ -973,16 +975,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ saved: essays.length, rcPoolCount: buildRcPool(vault).length, rcConsumedIds: vault.rcConsumedIds });
     }
 
-    if (action === "consume_for_test") {
-      const essay = body.essay as VarcEssay;
-      if (!essay?.id) return NextResponse.json({ error: "Missing essay" }, { status: 400 });
-      const exists = vault.bookmarks.some((b) => b.id === essay.id);
-      vault.bookmarks = exists
-        ? vault.bookmarks.filter((b) => b.id !== essay.id)
-        : [essay, ...vault.bookmarks];
-      await writeVarcVault(vault);
-      return NextResponse.json({ bookmarks: vault.bookmarks, queue: vault.queue });
-    }
 
     if (action === "mark_read") {
       const record = body.record as ReadEssayRecord;
