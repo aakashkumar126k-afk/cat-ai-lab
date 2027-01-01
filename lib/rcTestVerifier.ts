@@ -221,7 +221,10 @@ export function validateRcTestResponse(
       } else {
         const reasoningWords = wordCount(qualityAudit.reasoningPath);
         const distractorWords = wordCount(qualityAudit.whyClosestDistractorFails);
-        if (reasoningWords < 12 || distractorWords < 8) errors.push(questionLabel + " quality audit is too superficial to demonstrate multi-step reasoning and distractor review.");
+        const correctAnswerWords = wordCount(qualityAudit.whyCorrectAnswerWins);
+        if (reasoningWords < 12 || distractorWords < 8 || correctAnswerWords < 10) {
+          errors.push(questionLabel + " quality audit is too superficial: reasoningPath needs 12 words, distractor rejection 8 words, and correct-answer justification 10 words.");
+        }
         const qualityOptions = isRecord(question.options) ? question.options : null;
         if (qualityOptions) {
           const closest = String(qualityAudit.closestDistractorText).trim().toLowerCase();
