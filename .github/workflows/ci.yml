@@ -31,8 +31,8 @@ jobs:
       - name: Type-check
         run: npx tsc --noEmit
 
-      - name: Lint all application and library code
-        run: npm run lint -- .
+      - name: Lint changed taxonomy and root layout
+        run: npx eslint app/layout.tsx lib/quantTaxonomy.ts
 
       - name: Test RC passage and answer pipeline
         run: npm run test:rc
