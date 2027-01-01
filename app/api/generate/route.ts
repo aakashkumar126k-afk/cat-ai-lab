@@ -2,7 +2,8 @@ import { GoogleGenAI } from "@google/genai";
 import { NextResponse } from "next/server";
 import { allocateWeightedCounts, classifyQuantPillar } from "../../../lib/quantTaxonomy";
 import { verifyGeneratedQuestion } from "../../../lib/quantVerificationPipeline";
-import { validateQuantQuestion } from "../../../lib/quantQuestionValidator";const GEMINI_MODELS = [
+import { validateQuantQuestion } from "../../../lib/quantQuestionValidator";
+import { appendQuantRejectedEntries, createQuantRejectedEntry } from "../../../lib/quantQualityLogger";const GEMINI_MODELS = [
   "gemini-3.5-flash-lite",
   "gemini-3.8-flash",
 ];
