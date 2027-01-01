@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   allocateWeightedCounts,
   classifyQuantPillar,
@@ -103,4 +104,31 @@ test("allocates every custom question count without losing or adding questions",
     assert.equal(Object.values(allocation).reduce((sum, value) => sum + value, 0), count);
     assert.ok(Object.values(allocation).every((value) => Number.isInteger(value) && value >= 0));
   }
+});
+
+
+test("harvest plan covers all 31 configured chapters with the intended pillar totals", () => {
+  const plan = JSON.parse(readFileSync(new URL("../data/harvest_plan.json", import.meta.url), "utf8"));
+  assert.equal(plan.length, 31);
+  const expected = {
+    Arithmetic: 184,
+    Algebra: 136,
+    "Number System": 68,
+    Geometry: 68,
+    "Modern Mathematics": 45,
+  };
+  const actual = Object.fromEntries(Object.keys(expected).map((pillar) => [pillar, 0]));
+  const seen = new Set();
+
+  for (const item of plan) {
+    const pillar = classifyQuantPillar({ section: item.pillar });
+    assert.ok(Object.hasOwn(expected, pillar), `Unexpected harvest pillar: ${item.pillar}`);
+    assert.ok(item.chapter && Number.isInteger(item.target) && item.target > 0);
+    const key = `${pillar}::${getQuantChapterLabel({ chapter: item.chapter })}`.toLowerCase();
+    assert.ok(!seen.has(key), `Duplicate harvest chapter: ${key}`);
+    seen.add(key);
+    actual[pillar] += item.target;
+  }
+
+  assert.deepEqual(actual, expected);
 });
