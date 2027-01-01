@@ -6,7 +6,8 @@ import { allocateWeightedCounts, classifyQuantPillar, getQuantChapterLabel } fro
 import { checkQuestionDuplicate } from "../../../lib/quantDuplicateChecker";
 import { verifyGeneratedQuestion } from "../../../lib/quantVerificationPipeline";
 import { validateQuantQuestion } from "../../../lib/quantQuestionValidator";
-import { appendQuantRejectedEntries, createQuantRejectedEntry } from "../../../lib/quantQualityLogger";const GEMINI_MODELS = [
+import { appendQuantRejectedEntries, createQuantRejectedEntry } from "../../../lib/quantQualityLogger";
+import { runPacedGeminiRequest, isTransientProviderError } from "../../../lib/quantAiRateLimiter";const GEMINI_MODELS = [
   "gemini-3.5-flash-lite",
   "gemini-3.8-flash",
 ];
@@ -629,7 +630,7 @@ async function generateWithGemini(
 ): Promise<string> {
   const ai = new GoogleGenAI({ apiKey });
 
-  const response = await ai.models.generateContent({
+  const response = await runPacedGeminiRequest(modelName, apiKey, () => ai.models.generateContent({
     model: modelName,
     contents: prompt,
     config: {
@@ -637,7 +638,7 @@ async function generateWithGemini(
       responseJsonSchema: questionSchema,
       temperature: 0.4,
     },
-  });
+  }));
 
   if (!response.text) {
     throw new Error("Gemini returned an empty response.");
@@ -721,7 +722,7 @@ async function generateRawBatch(
         generate: async (p: string) => ({
           content: await generateWithGemini(p, model, geminiKeys[k]),
         }),
-        attempts: 2,
+        attempts: 1,
       });
     }
   }
@@ -774,9 +775,11 @@ async function generateRawBatch(
         console.error(`${provider.name} failed:`, message);
         errors.push(`${provider.name}: ${message}`);
 
-        if (attempt < provider.attempts - 1) {
-          await wait(message.includes("503") ? 2500 : 1200);
+        if (isTransientProviderError(error)) {
+          console.warn("Transient provider failure; switching to next configured model/provider.");
+          break;
         }
+        if (attempt < provider.attempts - 1) await wait(1000 + Math.floor(Math.random() * 750));
       }
     }
   }
@@ -858,7 +861,13 @@ CRITICAL ACCURACY RULES:
 7. Output strict JSON only. Do not include markdown fences, preambles, conclusions, drafting notes, chain-of-thought, internal monologue, or phrases such as "let us simplify", "wait", or "actually". If unable to solve, discard the question rather than narrating an attempt.
 8. Use only fixed standard CAT Quant topic/chapter names from the platform taxonomy. Never output "Needs Review", "Other", "Miscellaneous", or invented topic labels. Base Systems is a valid Number System chapter.
 9. In Base Systems questions, every digit in a numeral must be valid for its stated base (base b permits digits 0 through b-1); use A-F only for bases above 10 and never use a digit equal to or greater than the base.
-10. Return ONLY valid JSON matching this structure:
+10. BACKWARD CONSTRUCTION (MANDATORY):
+  - Averages: choose the clean integer answer and integer group sizes first, then construct totals and averages backwards. Recompute all group totals, weighted averages, and requested counts from the final wording. Never create fractional people/innings/students or contradictory conditions.
+  - Base Systems: choose valid bases and digit strings first; convert each numeral position-by-position to decimal; verify every stated equality and uniqueness before writing the question.
+11. "verification.expression" must be the actual arithmetic formula for the answer using raw numerical values stated in THIS question. It must contain at least two distinct raw question values and a real arithmetic operation; never use a lone constant, copied answer, unrelated numbers, or a generic template.
+12. Explanation numbers must appear in the question or be legitimate intermediate values derived from its numbers. Never reuse calculations or inputs from another question.
+13. Output only finished question content: no draft notes, monologue, self-corrections, or conversational words such as "wait", "actually", "let us simplify", "I will", "we need to", or similar.
+14. Return ONLY valid JSON matching this structure:
 
 {
   "questions": [
@@ -891,7 +900,7 @@ async function generateExactTopicQuestions(
   topic: string,
   difficulty: string,
   targetCount: number
-): Promise<{ questions: Question[]; providers: string[] }> {
+): Promise<{ questions: Question[]; providers: string[]; diagnostics: { rejectedByStage: Record<string, number>; topReasons: Array<{ reason: string; count: number }> } }> {
   const verified: Question[] = [];
   const providersUsed = new Set<string>();
   const seenQuestions = new Set<string>();
@@ -1148,9 +1157,7 @@ export async function POST(request: Request) {
     );
 
     if (result.questions.length !== requestedCount) {
-      throw new Error(
-        `Only ${result.questions.length}/${requestedCount} questions passed topic, CAT-quality and mathematical verification. No incomplete batch was returned; please retry.`
-      );
+      throw Object.assign(new Error(`Only ${result.questions.length}/${requestedCount} questions passed topic, CAT-quality and mathematical verification. No incomplete batch was returned; please retry.`), { diagnostics: result.diagnostics });
     }
 
     return NextResponse.json({
@@ -1169,6 +1176,7 @@ export async function POST(request: Request) {
           error instanceof Error
             ? error.message
             : "Question generation failed.",
+        diagnostics: error && typeof error === "object" && "diagnostics" in error ? (error as { diagnostics?: unknown }).diagnostics : undefined,
       },
       { status: 500 }
     );
