@@ -1003,10 +1003,14 @@ export default function Home() {
       const data = await res.json();
       if (data.status === "harvested") {
         setBankStats({ total: data.total, counts: data.counts });
-        setHarvestLog(`+${data.harvested} ${data.section} saved (${data.total} total)`);
+        setHarvestLog("+" + data.harvested + " " + data.section + " / " + (data.chapter || "chapter") + " saved (" + data.total + " total)");
       } else if (data.status === "capped") {
         setBankStats({ total: data.total, counts: data.counts });
         setHarvestLog("Vault reached its configured capacity.");
+        setAutoHarvest(false);
+      } else if (data.status === "chapter_targets_met") {
+        setBankStats({ total: data.total, counts: data.counts });
+        setHarvestLog("All configured Quant chapter targets are met.");
         setAutoHarvest(false);
       } else {
         setHarvestLog("Providers busy — retrying quietly...");
