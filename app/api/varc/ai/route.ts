@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { makeExplanationShuffleSafe, recoverExactEvidenceQuote, validateRcTestResponse } from "@/lib/rcTestVerifier";
 import { rebalanceRcAnswerOptions } from "@/lib/rcAnswerBalancer";
 import { selectRcSourcePassage } from "@/lib/rcSourcePassage";
+import { getRcEssaysForGeneration } from "../route";
 
 const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
 const GROQ_MODELS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b"];
@@ -362,24 +363,28 @@ Return ONLY valid JSON with these exact keys:
     }
 
     if (mode === "generate_rc_test") {
-      const essays = Array.isArray(body.essays) ? body.essays.slice(0, 4) : [];
-      if (essays.length !== 4) {
+      const requestedEssays = Array.isArray(body.essays) ? body.essays.slice(0, 4) : [];
+      if (requestedEssays.length !== 4) {
         return NextResponse.json(
           { error: "Select exactly four unread essays to generate a CAT RC set." },
           { status: 400 }
         );
       }
-      const expectedEssayIds = essays.map((essay: { id?: unknown }) => String(essay?.id || "").trim());
+      const expectedEssayIds = requestedEssays.map((essay: { id?: unknown }) => String(essay?.id || "").trim());
       if (expectedEssayIds.some((id: string) => !id) || new Set(expectedEssayIds).size !== 4) {
         return NextResponse.json(
           { error: "Each selected essay must have a unique source ID." },
           { status: 400 }
         );
       }
-      if (essays.some((essay: { excerpt?: unknown }) => !String(essay?.excerpt || "").trim())) {
+
+      // Resolve every ID against the persisted, unconsumed publisher archive.
+      // This blocks client-side edits, synthetic essays and already-used sources.
+      const essays = await getRcEssaysForGeneration(expectedEssayIds);
+      if (!essays) {
         return NextResponse.json(
-          { error: "One or more selected essays have no readable source text." },
-          { status: 400 }
+          { error: "One or more selected essays are no longer available in the unread publisher archive. Refresh the RC pool and try again." },
+          { status: 409 }
         );
       }
 
