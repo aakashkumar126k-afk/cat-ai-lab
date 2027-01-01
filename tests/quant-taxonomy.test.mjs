@@ -19,14 +19,14 @@ test("uses the actual chapter instead of a conflicting legacy section", () => {
   );
 });
 
-test("flags caselet and table formats for primary-chapter review", () => {
+test("rejects format-only labels without assigning a non-CAT taxonomy", () => {
   assert.equal(
     classifyQuantPillar({ section: "Arithmetic", topic: "Caselets", chapter: "Caselets" }),
-    "Needs Review"
+    null
   );
   assert.equal(
     classifyQuantPillar({ section: "Arithmetic", topic: "Tables & Graphs", chapter: "Tables & Graphs" }),
-    "Needs Review"
+    null
   );
 });
 
@@ -44,10 +44,10 @@ test("recognizes a chapter when the generator prefixes its pillar", () => {
   );
 });
 
-test("flags a mixed legacy chapter rather than silently assigning it", () => {
+test("rejects mixed legacy chapters rather than silently assigning them", () => {
   assert.equal(
     classifyQuantPillar({ section: "Number System", chapter: "Simplification & Series" }),
-    "Needs Review"
+    null
   );
 });
 
@@ -74,11 +74,11 @@ test("question content overrides incorrect legacy chapter labels", () => {
   );
 });
 
-test("resolves the underlying chapter and flags format-only labels", () => {
+test("resolves underlying chapters and rejects format-only labels", () => {
   assert.equal(getQuantChapterLabel({ chapter: "Caselets", topic: "Probability" }), "Probability");
   assert.equal(getQuantChapterLabel({ topic: "Arithmetic - Percentages" }), "Percentages");
-  assert.equal(getQuantChapterLabel({ chapter: "Caselets", topic: "Caselets" }), "Needs Review");
-  assert.equal(getQuantChapterLabel({ chapter: "Simplification & Series" }), "Needs Review");
+  assert.equal(getQuantChapterLabel({ chapter: "Caselets", topic: "Caselets" }), "");
+  assert.equal(getQuantChapterLabel({ chapter: "Simplification & Series" }), "");
 });
 
 test("uses the required 8:6:3:3:2 distribution for a 22-question mock", () => {
