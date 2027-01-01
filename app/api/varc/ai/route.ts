@@ -522,9 +522,15 @@ Return ONLY valid JSON with these exact keys:
           const retryPrompt = attempt === 0 ? passagePrompt : [
             passagePrompt,
             "",
-            "REPAIR REQUEST: The previous response was incomplete or failed validation.",
+            "MANDATORY TARGETED REPAIR: Your previous response failed these exact server checks:",
             lastError,
-            "Return a fresh complete JSON object with exactly four complete question objects. Do not omit qualityAudit fields. Keep evidence verbatim and between 6 and 24 words."
+            "Repair EVERY listed issue before returning. Do not merely repeat the previous response.",
+            "For reasoningPath, write at least 18 words and make the chain explicit with two linked steps: first identify the relevant textual premise, then explain how it supports or limits the conclusion.",
+            "For closestDistractorText, copy the FULL text of exactly one incorrect option from the same question. Copy it character-for-character, including punctuation. Never copy the correct option and never paraphrase.",
+            "For whyClosestDistractorFails, explain the precise flaw in that selected wrong option in at least 10 words.",
+            "For whyCorrectAnswerWins, explain why the correct option alone follows from the passage in at least 12 words.",
+            "Keep all four question types in the required order, retain four distinct A-D options, and preserve exact source evidence.",
+            "Return a fresh complete JSON object with exactly four complete question objects and every qualityAudit field. Do not omit or abbreviate any field."
           ].join("\n");
           try {
             const raw = await generateJsonWithFallback(retryPrompt, 5000, true);
@@ -566,7 +572,14 @@ Return ONLY valid JSON with these exact keys:
                 .map((letter) => options[letter])
                 .filter((value): value is string => typeof value === "string");
               const candidate = String(audit.closestDistractorText || "").trim();
-              const normalized = (value: string) => value.toLowerCase().replace(/\s+/g, " ").replace(/[“”‘’]/g, "'").trim();
+              const normalized = (value: string) => value
+                .normalize("NFKC")
+                .toLowerCase()
+                .replace(/[“”„‟]/g, '"')
+                .replace(/[‘’‚‛]/g, "'")
+                .replace(/[‐‑‒–—−]/g, "-")
+                .replace(/\s+/g, " ")
+                .trim();
               const exactWrongOption = wrongOptions.find((option) => normalized(option) === normalized(candidate));
               if (!exactWrongOption) {
                 auditIssues.push("Question " + (questionIndex + 1) + " closestDistractorText must copy one complete incorrect option exactly.");
