@@ -22,7 +22,7 @@ import { allocateWeightedCounts, classifyQuantPillar, QUANT_PILLAR_WEIGHTS } fro
 
 const BANK_PATH = path.join(process.cwd(), "data", "verified_bank.json");
 const REDIS_KEY = "cat_ai_lab:verified_bank_v2";
-const MAX_VAULT_SIZE = 500;
+const MAX_VAULT_SIZE = Math.max(500, Number(process.env.MAX_VAULT_SIZE || 5000));
 
 // Required Full Quant composition: Arithmetic:Algebra:Number System:Geometry:Modern Maths = 8:6:3:3:2.
 const SECTION_WEIGHTS: Record<string, number> = { ...QUANT_PILLAR_WEIGHTS };
