@@ -156,7 +156,7 @@ async function generateJsonWithFallback(
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);
           providerDiagnostics.push(
-            "Gemini/" + model + ": " + message.replace(/\\s+/g, " ").slice(0, 240)
+            "Gemini/" + model + ": " + message.replace(/\s+/g, " ").slice(0, 240)
           );
           console.error("VARC AI (" + model + ") failed:", err);
           const transient = /429|RESOURCE_EXHAUSTED|quota exceeded|rate.?limit|503|UNAVAILABLE|502|504|temporar/i.test(message);
@@ -566,7 +566,7 @@ Return ONLY valid JSON with these exact keys:
                 .map((letter) => options[letter])
                 .filter((value): value is string => typeof value === "string");
               const candidate = String(audit.closestDistractorText || "").trim();
-              const normalized = (value: string) => value.toLowerCase().replace(/\\s+/g, " ").replace(/[“”‘’]/g, "'").trim();
+              const normalized = (value: string) => value.toLowerCase().replace(/\s+/g, " ").replace(/[“”‘’]/g, "'").trim();
               const exactWrongOption = wrongOptions.find((option) => normalized(option) === normalized(candidate));
               if (!exactWrongOption) {
                 auditIssues.push("Question " + (questionIndex + 1) + " closestDistractorText must copy one complete incorrect option exactly.");
