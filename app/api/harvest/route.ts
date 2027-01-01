@@ -87,9 +87,7 @@ async function readBank(): Promise<StoredQuestion[]> {
   const redis = getRedisConfig();
   const localSeed = readLocalSeedBank();
 
-  if (!redis) {
-    return localSeed;
-  }
+  if (!redis) return localSeed;
 
   try {
     const res = await fetch(redis.url, {
@@ -100,39 +98,30 @@ async function readBank(): Promise<StoredQuestion[]> {
       },
       body: JSON.stringify(["GET", REDIS_KEY]),
       cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
     });
 
-    if (!res.ok) return localSeed;
-
+    if (!res.ok) throw new Error("Redis HTTP " + res.status);
     const data = await res.json();
-    if (!data?.result) {
+    if (data?.error) throw new Error("Redis returned an error while reading the Quant Vault.");
+
+    if (data?.result === null || data?.result === undefined || data?.result === "") {
       if (localSeed.length > 0) {
-        await writeBank(localSeed);
+        const seeded = await writeBank(localSeed);
+        if (!seeded) throw new Error("Could not initialize the Redis Quant Vault from its local seed.");
       }
       return localSeed;
     }
 
     let parsed: unknown = data.result;
-    if (typeof parsed === "string") {
-      parsed = JSON.parse(parsed);
-    }
-    if (typeof parsed === "string") {
-      parsed = JSON.parse(parsed);
-    }
+    if (typeof parsed === "string") parsed = JSON.parse(parsed);
+    if (typeof parsed === "string") parsed = JSON.parse(parsed);
+    if (!Array.isArray(parsed)) throw new Error("Stored Quant Vault data is not a valid question array.");
 
-    if (Array.isArray(parsed)) {
-      const cleaned = parsed.filter(isCleanQuestion);
-      if (cleaned.length > 0) return cleaned;
-      if (localSeed.length > 0) {
-        await writeBank(localSeed);
-        return localSeed;
-      }
-      return [];
-    }
-
-    return localSeed;
-  } catch {
-    return localSeed;
+    return parsed.filter(isCleanQuestion);
+  } catch (error) {
+    console.error("Quant Vault Redis read failed:", error);
+    throw new Error("Could not load the Quant Vault from Redis. Please retry; local seed data was not substituted.");
   }
 }
 
