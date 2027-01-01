@@ -123,7 +123,7 @@ async function independentSolve(question: string, apiKey: string, deadlineAt = D
   try { parsed = parseVerifierJson(response.text); }
   catch { throw new Error("Independent verifier returned invalid JSON."); }
   if (parsed?.valid !== true || typeof parsed.answer !== "string" || typeof parsed.expression !== "string") return null;
-  const fake = rejectFakeExpression(question, parsed.expression);
+  const fake = rejectFakeExpression(question, parsed.expression, evaluateSafeArithmetic);
   if (fake) return null;
   const evaluated = evaluateSafeArithmetic(parsed.expression);
   const parsedAnswer = numeric(parsed.answer);
@@ -136,7 +136,7 @@ export async function verifyGeneratedQuestion(q: QuantVerificationQuestion, apiK
   if (!expected || !pythonCheckSafe(q.verification.expression, expected.primary)) {
     return { verified: false, reason: "Generator expression check failed." };
   }
-  const fake = rejectFakeExpression(q.question, q.verification.expression);
+  const fake = rejectFakeExpression(q.question, q.verification.expression, evaluateSafeArithmetic);
   if (fake) return { verified: false, reason: fake };
 
   let independent: { answer: string; expression: string; provider: string; model: string } | null;
