@@ -99,6 +99,15 @@ test("selects a complete source passage from the actual article opening without 
   assert.ok(sourceText.replace(/\s+/g, " ").startsWith(selected.replace(/\s+/g, " ")));
 });
 
+
+test("preserves the complete source article when it exceeds 900 words", () => {
+  const longSource = [sourceText, secondParagraph, secondParagraph, secondParagraph, secondParagraph].join("\n\n");
+  const selected = selectRcSourcePassage(longSource, 250);
+  assert.ok(selected);
+  assert.ok(selected.trim().split(/\s+/).length > 900);
+  assert.equal(selected, longSource);
+});
+
 test("rejects dependent openings rather than starting mid-argument", () => {
   const cases = [
     "And yet, the archive tells a different story about the tradition.\n\n" + sourceText,
