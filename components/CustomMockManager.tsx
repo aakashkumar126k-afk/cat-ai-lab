@@ -164,11 +164,13 @@ export default function CustomMockManager({
       if (!qText) return;
 
       const hasMcqOptions = Boolean(optAVal && optBVal && optCVal && optDVal);
+      const answerLetter = ansRaw.toUpperCase().match(/^([ABCD])\b/);
       if (hasMcqOptions) {
-        const letterMatch = ansRaw.toUpperCase().match(/^([ABCD])\b/);
-        const ansIdx = letterMatch ? letterMap[letterMatch[1]] ?? 0 : 0;
+        // Never silently default an unrecognized/missing MCQ key to option A.
+        if (!answerLetter) return;
+        const ansIdx = letterMap[answerLetter[1]];
         parsed.push({
-          id: `txt_${Date.now()}_${idx}`,
+          id: `txt_\${Date.now()}_\${idx}`,
           section: draftSection,
           topic: draftTopic.trim() || draftSection,
           questionType: "MCQ",
@@ -179,15 +181,18 @@ export default function CustomMockManager({
           explanation: expRaw || "Uploaded from text.",
         });
       } else {
+        // A letter key without four options is a malformed MCQ, not a TITA.
+        // TITA must carry a non-empty typed answer.
+        if (answerLetter || !ansRaw.trim()) return;
         parsed.push({
-          id: `txt_${Date.now()}_${idx}`,
+          id: `txt_\${Date.now()}_\${idx}`,
           section: draftSection,
           topic: draftTopic.trim() || draftSection,
           questionType: "TITA",
           question: qText,
           options: ["A", "B", "C", "D"],
           answer: 0,
-          titaAnswer: ansRaw || "",
+          titaAnswer: ansRaw.trim(),
           explanation: expRaw || "Uploaded from text.",
         });
       }
