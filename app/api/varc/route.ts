@@ -45,6 +45,8 @@ type VarcVaultState = {
   bookmarks: VarcEssay[];
   readHistory: ReadEssayRecord[];
   consumedIds: string[];
+  rcLibrary: VarcEssay[];
+  rcConsumedIds: string[];
   batchIndex: number;
 };
 
@@ -400,24 +402,27 @@ function defaultVault(): VarcVaultState {
     bookmarks: [],
     readHistory: [],
     consumedIds: [],
+    rcLibrary: [],
+    rcConsumedIds: [],
     batchIndex: 0,
   };
 }
 
 async function readVarcVault(): Promise<VarcVaultState> {
   const redis = getRedisConfig();
-  if (!redis) return defaultVault();
+  if (!redis) throw new Error("VARC vault persistence is unavailable: Redis credentials are not configured.");
   try {
-    const res = await fetch(redis.url, {
+    const response = await fetch(redis.url, {
       method: "POST",
       headers: { Authorization: `Bearer ${redis.token}`, "Content-Type": "application/json" },
       body: JSON.stringify(["GET", REDIS_VARC_KEY]),
       cache: "no-store",
     });
-    if (!res.ok) return defaultVault();
-    const data = await res.json();
-    if (!data?.result) return defaultVault();
-    let parsed: unknown = data.result;
+    if (!response.ok) throw new Error("Redis HTTP " + response.status);
+    const payload = await response.json();
+    if (payload?.error) throw new Error(String(payload.error));
+    if (!payload?.result) return defaultVault();
+    let parsed: unknown = payload.result;
     if (typeof parsed === "string") parsed = JSON.parse(parsed);
     if (typeof parsed === "string") parsed = JSON.parse(parsed);
     const obj = parsed as Partial<VarcVaultState>;
@@ -427,25 +432,210 @@ async function readVarcVault(): Promise<VarcVaultState> {
       bookmarks: Array.isArray(obj.bookmarks) ? obj.bookmarks.map((essay) => ({ ...essay, provenance: essay.provenance ?? "legacy_unverified" })) : [],
       readHistory: Array.isArray(obj.readHistory) ? obj.readHistory.map((essay) => ({ ...essay, provenance: essay.provenance ?? "legacy_unverified" })) : [],
       consumedIds: Array.isArray(obj.consumedIds) ? obj.consumedIds : [],
+      rcLibrary: Array.isArray(obj.rcLibrary) ? obj.rcLibrary.map((essay) => ({ ...essay, provenance: essay.provenance ?? "legacy_unverified" })) : [],
+      rcConsumedIds: Array.isArray(obj.rcConsumedIds) ? obj.rcConsumedIds : [],
       batchIndex: Number(obj.batchIndex || 0),
     };
-  } catch {
-    return defaultVault();
+  } catch (error) {
+    console.error("VARC Redis read error:", error);
+    throw new Error("Could not safely read the saved VARC vault. No data was changed.");
   }
 }
 
 async function writeVarcVault(vault: VarcVaultState): Promise<void> {
   const redis = getRedisConfig();
-  if (!redis) return;
+  if (!redis) throw new Error("VARC vault persistence is unavailable: Redis credentials are not configured.");
+  // Merge RC archive state atomically so stale ordinary writes cannot erase concurrent RC changes.
+  const script = [
+    "local raw = redis.call('GET', KEYS[1])",
+    "local current = raw and cjson.decode(raw) or {}",
+    "local incoming = cjson.decode(ARGV[1])",
+    "local consumed = {}",
+    "for _, key in ipairs(current.rcConsumedIds or {}) do consumed[key] = true end",
+    "for _, key in ipairs(incoming.rcConsumedIds or {}) do consumed[key] = true end",
+    "local mergedConsumed = {}",
+    "for key, _ in pairs(consumed) do table.insert(mergedConsumed, key) end",
+    "table.sort(mergedConsumed)",
+    "local consumedEssayIds = {}",
+    "for _, id in ipairs(current.consumedIds or {}) do consumedEssayIds[id] = true end",
+    "for _, id in ipairs(incoming.consumedIds or {}) do consumedEssayIds[id] = true end",
+    "local mergedConsumedEssayIds = {}",
+    "for id, _ in pairs(consumedEssayIds) do table.insert(mergedConsumedEssayIds, id) end",
+    "table.sort(mergedConsumedEssayIds)",
+    "local function canonical(essay)",
+    "  local url = string.lower(essay.url or '')",
+    "  url = string.gsub(url, '[?#].*$', '')",
+    "  url = string.gsub(url, '/$', '')",
+    "  if url == '' then return essay.id or '' end",
+    "  return url",
+    "end",
+    "local byKey = {}",
+    "local ordered = {}",
+    "for _, essay in ipairs(incoming.rcLibrary or {}) do",
+    "  local key = canonical(essay)",
+    "  if key ~= '' and not consumed[key] and not byKey[key] then byKey[key] = #ordered + 1; table.insert(ordered, essay) end",
+    "end",
+    "for _, essay in ipairs(current.rcLibrary or {}) do",
+    "  local key = canonical(essay)",
+    "  if key ~= '' and not consumed[key] then",
+    "    if byKey[key] then ordered[byKey[key]] = essay else byKey[key] = #ordered + 1; table.insert(ordered, essay) end",
+    "  end",
+    "end",
+    "incoming.rcConsumedIds = mergedConsumed",
+    "incoming.consumedIds = mergedConsumedEssayIds",
+    "incoming.rcLibrary = ordered",
+    "redis.call('SET', KEYS[1], cjson.encode(incoming))",
+    "return 'OK'"
+  ].join("\n");
   try {
-    await fetch(redis.url, {
+    const response = await fetch(redis.url, {
       method: "POST",
       headers: { Authorization: `Bearer ${redis.token}`, "Content-Type": "application/json" },
-      body: JSON.stringify(["SET", REDIS_VARC_KEY, JSON.stringify(vault)]),
+      body: JSON.stringify(["EVAL", script, "1", REDIS_VARC_KEY, JSON.stringify(vault)]),
+      cache: "no-store",
     });
-  } catch (err) {
-    console.error("VARC Redis save error:", err);
+    if (!response.ok) throw new Error("Redis HTTP " + response.status);
+    const payload = await response.json();
+    if (payload?.error) throw new Error(String(payload.error));
+    if (payload?.result !== "OK") throw new Error("Redis did not confirm the VARC vault merge.");
+  } catch (error) {
+    console.error("VARC Redis save error:", error);
+    throw new Error("Could not persist the VARC vault. The operation was not confirmed.");
   }
+}
+
+async function consumeRcEssaysAtomically(essayIds: string[]): Promise<{ queue: VarcEssay[]; bookmarks: VarcEssay[]; consumedCount: number }> {
+  const redis = getRedisConfig();
+  if (!redis) throw new Error("VARC vault persistence is unavailable: Redis credentials are not configured.");
+  const script = `
+    local raw = redis.call('GET', KEYS[1])
+    if not raw then return cjson.encode({error='VARC vault is empty.'}) end
+    local vault = cjson.decode(raw)
+    local ids = cjson.decode(ARGV[1])
+    local keys = {}
+    local seenIds = {}
+    local function findEssay(id)
+      for _, field in ipairs({'rcLibrary','queue','bookmarks','readHistory'}) do
+        for _, essay in ipairs(vault[field] or {}) do
+          if essay.id == id then return essay end
+        end
+      end
+      return nil
+    end
+    for _, id in ipairs(ids) do
+      if seenIds[id] then return cjson.encode({error='Duplicate essay IDs are not allowed.'}) end
+      seenIds[id] = true
+      local essay = findEssay(id)
+      if not essay or essay.provenance ~= 'publisher_article' or not essay.url or not essay.excerpt then
+        return cjson.encode({error='One or more essays are not eligible publisher articles in the RC library.'})
+      end
+      local canonical = string.lower(string.gsub(essay.url, '[?#].*$', ''))
+      canonical = string.gsub(canonical, '/$', '')
+      if canonical == '' then canonical = id end
+      for _, used in ipairs(vault.rcConsumedIds or {}) do
+        if used == canonical then return cjson.encode({error='One or more essays have already been used in an RC test.'}) end
+      end
+      keys[#keys + 1] = canonical
+    end
+    local usedKeys = {}
+    for _, key in ipairs(vault.rcConsumedIds or {}) do usedKeys[key] = true end
+    vault.rcConsumedIds = vault.rcConsumedIds or {}
+    vault.consumedIds = vault.consumedIds or {}
+    local consumedIds = {}
+    for _, id in ipairs(vault.consumedIds) do consumedIds[id] = true end
+    for _, id in ipairs(ids) do
+      if not consumedIds[id] then table.insert(vault.consumedIds, id); consumedIds[id] = true end
+    end
+    for _, key in ipairs(keys) do
+      if not usedKeys[key] then table.insert(vault.rcConsumedIds, key); usedKeys[key] = true end
+    end
+    local selected = {}
+    for _, id in ipairs(ids) do selected[id] = true end
+    for _, field in ipairs({'queue','bookmarks'}) do
+      local filtered = {}
+      for _, essay in ipairs(vault[field] or {}) do
+        if not selected[essay.id] then table.insert(filtered, essay) end
+      end
+      vault[field] = filtered
+    end
+    redis.call('SET', KEYS[1], cjson.encode(vault))
+    return cjson.encode({queue=vault.queue or {}, bookmarks=vault.bookmarks or {}, consumedCount=#vault.consumedIds})
+  `;
+  const response = await fetch(redis.url, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${redis.token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(["EVAL", script, "1", REDIS_VARC_KEY, JSON.stringify(essayIds)]),
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error("Atomic RC consumption failed: Redis HTTP " + response.status);
+  const payload = await response.json();
+  if (payload?.error) throw new Error(String(payload.error));
+  const result = typeof payload?.result === "string" ? JSON.parse(payload.result) : payload?.result;
+  if (!result || result.error) throw new Error(result?.error || "Atomic RC consumption returned no confirmation.");
+  return result as { queue: VarcEssay[]; bookmarks: VarcEssay[]; consumedCount: number };
+}
+
+async function archiveRcEssaysAtomically(essays: VarcEssay[]): Promise<{ saved: number; rcPoolCount: number; rcConsumedIds: string[] }> {
+  const redis = getRedisConfig();
+  if (!redis) throw new Error("VARC vault persistence is unavailable: Redis credentials are not configured.");
+  const script = [
+    "local raw = redis.call('GET', KEYS[1])",
+    "if not raw then return cjson.encode({error='VARC vault is empty.'}) end",
+    "local vault = cjson.decode(raw)",
+    "vault.rcLibrary = vault.rcLibrary or {}",
+    "vault.rcConsumedIds = vault.rcConsumedIds or {}",
+    "local consumed = {}",
+    "for _, key in ipairs(vault.rcConsumedIds) do consumed[key] = true end",
+    "local byKey = {}",
+    "local ordered = {}",
+    "local function canonical(essay)",
+    "  local url = string.lower(essay.url or '')",
+    "  url = string.gsub(url, '[?#].*$', '')",
+    "  url = string.gsub(url, '/$', '')",
+    "  if url == '' then return essay.id or '' end",
+    "  return url",
+    "end",
+    "for _, essay in ipairs(vault.rcLibrary) do",
+    "  local key = canonical(essay)",
+    "  if key ~= '' and not consumed[key] and not byKey[key] then",
+    "    byKey[key] = true",
+    "    table.insert(ordered, essay)",
+    "  end",
+    "end",
+    "local incoming = cjson.decode(ARGV[1])",
+    "local saved = 0",
+    "for _, essay in ipairs(incoming) do",
+    "  if essay.id and essay.provenance == 'publisher_article' and essay.url and essay.excerpt then",
+    "    local key = canonical(essay)",
+    "    if key ~= '' and not consumed[key] then",
+    "      if byKey[key] then",
+    "        for index, existing in ipairs(ordered) do",
+    "          if canonical(existing) == key then ordered[index] = essay; break end",
+    "        end",
+    "      else",
+    "        byKey[key] = true",
+    "        table.insert(ordered, essay)",
+    "      end",
+    "      saved = saved + 1",
+    "    end",
+    "  end",
+    "end",
+    "vault.rcLibrary = ordered",
+    "redis.call('SET', KEYS[1], cjson.encode(vault))",
+    "return cjson.encode({saved=saved, rcPoolCount=#ordered, rcConsumedIds=vault.rcConsumedIds})"
+  ].join("\n");
+  const response = await fetch(redis.url, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${redis.token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(["EVAL", script, "1", REDIS_VARC_KEY, JSON.stringify(essays)]),
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error("Atomic RC archive failed: Redis HTTP " + response.status);
+  const payload = await response.json();
+  if (payload?.error) throw new Error(String(payload.error));
+  const result = typeof payload?.result === "string" ? JSON.parse(payload.result) : payload?.result;
+  if (!result || result.error) throw new Error(result?.error || "Atomic RC archive returned no confirmation.");
+  return result as { saved: number; rcPoolCount: number; rcConsumedIds: string[] };
 }
 
 function buildCuratedBatch(batchIndex: number, now: number): VarcEssay[] {
@@ -465,6 +655,24 @@ function buildCuratedBatch(batchIndex: number, now: number): VarcEssay[] {
     });
   }
   return picked;
+}
+
+
+function canonicalEssayKey(essay: Pick<VarcEssay, "id" | "url">): string {
+  const url = String(essay.url || "").trim().toLowerCase().replace(/[?#].*$/, "").replace(/\/$/, "");
+  return url || String(essay.id || "").trim();
+}
+
+function buildRcPool(vault: VarcVaultState): VarcEssay[] {
+  const consumed = new Set(vault.rcConsumedIds || []);
+  const unique = new Map<string, VarcEssay>();
+  for (const essay of [...(vault.rcLibrary || []), ...vault.queue, ...vault.bookmarks, ...vault.readHistory]) {
+    if (!essay || essay.provenance !== "publisher_article" || !essay.excerpt || !essay.url) continue;
+    const key = canonicalEssayKey(essay);
+    if (!key || consumed.has(key)) continue;
+    if (!unique.has(key)) unique.set(key, essay);
+  }
+  return Array.from(unique.values()).sort((a, b) => Number(b.addedAt || 0) - Number(a.addedAt || 0));
 }
 
 async function buildNextQueue(vault: VarcVaultState, forceRefresh: boolean, now: number): Promise<VarcVaultState> {
@@ -501,6 +709,8 @@ export async function GET(request: Request) {
       queue: vault.queue,
       bookmarks: vault.bookmarks,
       readHistory: vault.readHistory,
+      rcPool: buildRcPool(vault),
+      rcConsumedIds: vault.rcConsumedIds,
       consumedCount: vault.consumedIds.length,
       batchIndex: vault.batchIndex,
       msRemaining,
@@ -524,6 +734,8 @@ export async function POST(request: Request) {
           queue: vault.queue,
           bookmarks: vault.bookmarks,
           readHistory: vault.readHistory,
+          rcPool: buildRcPool(vault),
+          rcConsumedIds: vault.rcConsumedIds,
           consumedCount: vault.consumedIds.length,
           batchIndex: vault.batchIndex,
           msRemaining: FORTY_EIGHT_HOURS_MS,
@@ -532,13 +744,25 @@ export async function POST(request: Request) {
       );
     }
 
+    if (action === "get_rc_pool") {
+      return NextResponse.json({ essays: buildRcPool(vault), rcConsumedIds: vault.rcConsumedIds || [] }, { headers: { "Cache-Control": "no-store, max-age=0" } });
+    }
+
+    if (action === "archive_for_rc") {
+      const essays = Array.isArray(body.essays) ? body.essays as VarcEssay[] : [];
+      const archived = await archiveRcEssaysAtomically(essays);
+      return NextResponse.json(archived, { headers: { "Cache-Control": "no-store, max-age=0" } });
+    }
+
     if (action === "bookmark") {
       const essay = body.essay as VarcEssay;
-      if (!essay?.id) return NextResponse.json({ error: "Missing essay" }, { status: 400 });
-      const exists = vault.bookmarks.some((b) => b.id === essay.id);
+      if (!essay?.id || essay.provenance !== "publisher_article" || !essay.url || !essay.excerpt) {
+        return NextResponse.json({ error: "A complete publisher essay is required." }, { status: 400 });
+      }
+      const exists = vault.bookmarks.some((item) => item.id === essay.id);
       vault.bookmarks = exists
-        ? vault.bookmarks.filter((b) => b.id !== essay.id)
-        : [essay, ...vault.bookmarks];
+        ? vault.bookmarks.filter((item) => item.id !== essay.id)
+        : [essay, ...vault.bookmarks.filter((item) => item.id !== essay.id)].slice(0, 500);
       await writeVarcVault(vault);
       return NextResponse.json({ bookmarks: vault.bookmarks, queue: vault.queue });
     }
@@ -564,19 +788,14 @@ export async function POST(request: Request) {
     }
 
     if (action === "consume_for_test") {
-      const essayIds = (body.essayIds as string[]) || [];
-      for (const id of essayIds) {
-        if (!vault.consumedIds.includes(id)) vault.consumedIds.push(id);
+      const essayIds = Array.isArray(body.essayIds)
+        ? body.essayIds.map((id: unknown) => String(id || "").trim()).filter(Boolean)
+        : [];
+      if (essayIds.length !== 4 || new Set(essayIds).size !== 4) {
+        return NextResponse.json({ error: "Exactly four unique essay IDs are required." }, { status: 400 });
       }
-      const idSet = new Set(essayIds);
-      vault.queue = vault.queue.filter((q) => !idSet.has(q.id));
-      vault.bookmarks = vault.bookmarks.filter((b) => !idSet.has(b.id));
-      await writeVarcVault(vault);
-      return NextResponse.json({
-        queue: vault.queue,
-        bookmarks: vault.bookmarks,
-        consumedCount: vault.consumedIds.length,
-      });
+      const updated = await consumeRcEssaysAtomically(essayIds);
+      return NextResponse.json(updated, { headers: { "Cache-Control": "no-store, max-age=0" } });
     }
 
     return NextResponse.json({ error: "Unknown action" }, { status: 400 });

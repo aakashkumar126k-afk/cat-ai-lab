@@ -287,7 +287,7 @@ export default function VarcStudio() {
   const [activeEssay, setActiveEssay] = useState<VarcEssay | null>(null);
 
   const fetchFresh48hBatch = async (forceNew = false): Promise<VarcEssay[]> => {
-    const batchKey = "cat_ai_lab_48h_batch_v6";
+    const batchKey = "cat_ai_lab_48h_batch_v7";
     const now = Date.now();
 
     try {
@@ -298,6 +298,24 @@ export default function VarcStudio() {
         if (cachedRaw) {
           const cached = JSON.parse(cachedRaw);
           if (cached?.expiresAt > now && Array.isArray(cached?.essays) && cached.essays.length > 0) {
+            // Reconcile a valid browser-cached batch into the independent server RC
+            // library as well. This covers batches cached before the archive write
+            // completed or before the independent library was introduced.
+            const cachedEssays = cached.essays.filter((essay: VarcEssay) =>
+              essay?.provenance === "publisher_article" && Boolean(essay.id && essay.url && essay.excerpt)
+            );
+            if (cachedEssays.length > 0) {
+              const archiveResponse = await fetch("/api/varc", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                cache: "no-store",
+                body: JSON.stringify({ action: "archive_for_rc", essays: cachedEssays }),
+              });
+              if (!archiveResponse.ok) {
+                const archiveFailure = await archiveResponse.json().catch(() => ({}));
+                throw new Error(archiveFailure?.error || "The cached essays could not be reconciled with the independent RC library.");
+              }
+            }
             return cached.essays as VarcEssay[];
           }
         }
@@ -403,6 +421,17 @@ export default function VarcStudio() {
       }
 
       if (essays.length > 0) {
+        // Keep every previously displayed publisher essay in the server-side RC pool.
+        // This archive is independent of the six-item reading queue.
+        const archiveResponse = await fetch("/api/varc", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "archive_for_rc", essays }),
+        });
+        if (!archiveResponse.ok) {
+          const archiveFailure = await archiveResponse.json().catch(() => ({}));
+          throw new Error(archiveFailure?.error || "The essays could not be saved to the independent RC library. The new feed batch was not accepted.");
+        }
         // Record every delivered essay, not only completed reads, so unread essays do not resurface after queue replacement.
         markEssaysAsShown(essays);
         localStorage.setItem(batchKey, JSON.stringify({
@@ -760,29 +789,70 @@ export default function VarcStudio() {
   }
 
   async function startUnreadRcTest() {
-    const pool = [...queue];
+    // RC generation uses the independent server-side essay library, not only
+    // the six visible queue items. Previously displayed essays remain eligible
+    // until a successful RC generation consumes them permanently.
+    let pool: VarcEssay[] = [];
+    try {
+      // Backfill essays already present in the current queue, bookmarks and
+      // read archive so the independent pool includes the user's existing history.
+      const archiveRes = await fetch("/api/varc", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "archive_for_rc", essays: [...queue, ...bookmarks, ...readHistory] }),
+      });
+      if (!archiveRes.ok) throw new Error("Could not safely archive previously displayed essays for RC generation.");
+      const poolRes = await fetch("/api/varc", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "get_rc_pool" }),
+        cache: "no-store",
+      });
+      if (!poolRes.ok) throw new Error("Could not load the RC essay library.");
+      const poolData = await poolRes.json();
+      pool = Array.isArray(poolData.essays) ? poolData.essays : [];
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "Could not load the RC essay library. Please retry.");
+      return;
+    }
     if (pool.length < 4) {
-      alert("Need at least 4 unread essays in your queue. Click 'Refresh Essays' first!");
+      alert("Only " + pool.length + " unused eligible essays are available for RC generation. Refresh the feed to add more essays.");
       return;
     }
 
-    // Pick 4 diverse-category unread essays
+    // The server requires four distinct publisher sources. Prefer category
+    // diversity within that constraint; never choose repeated publications.
     const chosen: VarcEssay[] = [];
+    const usedSources = new Set<string>();
     const usedCats = new Set<string>();
-    const shuffled = pool.sort(() => Math.random() - 0.5);
+    const shuffled = [...pool].sort(() => Math.random() - 0.5);
+    const sourceKey = (item: VarcEssay) => String(item.source || "").trim().toLowerCase();
 
+    // First pass: four different sources and, where possible, four categories.
     for (const item of shuffled) {
       if (chosen.length >= 4) break;
+      const source = sourceKey(item);
+      if (!source || usedSources.has(source)) continue;
       if (!usedCats.has(item.category)) {
         chosen.push(item);
+        usedSources.add(source);
         usedCats.add(item.category);
       }
     }
+    // Second pass: fill any remaining slots with a new source, even if its
+    // category repeats. Publication diversity is mandatory; category diversity
+    // is only a preference.
     for (const item of shuffled) {
       if (chosen.length >= 4) break;
-      if (!chosen.some((c) => c.id === item.id)) {
-        chosen.push(item);
-      }
+      const source = sourceKey(item);
+      if (!source || usedSources.has(source)) continue;
+      chosen.push(item);
+      usedSources.add(source);
+      usedCats.add(item.category);
+    }
+    if (chosen.length !== 4) {
+      alert("Four unread essays from four different publications are not currently available. Refresh the RC pool and try again.");
+      return;
     }
 
     setGeneratingTest(true);
@@ -826,11 +896,18 @@ export default function VarcStudio() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "consume_for_test", essayIds: consumedIds }),
       });
-      if (consumeRes.ok) {
-        const updated = await consumeRes.json();
-        setQueue(updated.queue || []);
-        setBookmarks(updated.bookmarks || []);
+      if (!consumeRes.ok) {
+        const failure = await consumeRes.json().catch(() => ({}));
+        alert(
+          (typeof failure?.error === "string" && failure.error.trim())
+            ? "The RC questions were generated, but the essays could not be permanently retired. The test has not been opened. Please retry after the vault is available."
+            : "The RC questions were generated, but permanent essay-consumption could not be confirmed. The test has not been opened."
+        );
+        return;
       }
+      const updated = await consumeRes.json();
+      setQueue(updated.queue || []);
+      setBookmarks(updated.bookmarks || []);
 
       setRcTestPassages(passages);
       setRcCopyStatus("idle");

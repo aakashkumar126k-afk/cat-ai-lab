@@ -10,6 +10,7 @@ import {
   validateRcTestResponse,
 } from "../lib/rcTestVerifier.ts";
 import { rebalanceRcAnswerOptions } from "../lib/rcAnswerBalancer.ts";
+import { pickMixedUnseenEssays } from "../lib/varcSources.ts";
 import { formatRcMockForClipboard } from "../lib/rcMockClipboard.ts";
 
 const evidence = "The radio transformed how writers imagined the future of literature";
@@ -46,7 +47,7 @@ function makeFixture() {
         explanation: "The passage supports this interpretation because it connects the stated evidence with the author's qualified conclusion.",
         qualityAudit: {
           reasoningPath: "Connect the stated evidence to the qualification in the concluding claim before choosing the narrowest supported inference.",
-          closestDistractorText: "B",
+          closestDistractorText: "A plausible but narrower interpretation " + passageIndex + "-" + questionIndex,
           whyClosestDistractorFails: "It captures one premise but omits the limiting qualification, so it overstates the conclusion.",
           whyCorrectAnswerWins: "It preserves both the evidence and the qualification and follows the full reasoning.",
         },
@@ -89,14 +90,28 @@ test("recovers only contiguous verbatim evidence from the source passage", () =>
   assert.ok(clipped);
   assert.ok(clipped.split(/\s+/).length <= 24);
   assert.ok(source.includes(clipped));
+
+  const punctuationHeavy = "An argument begins here — the author carefully qualifies the claim, and the evidence supports a narrower conclusion."; 
+  const recoveredAcrossDash = recoverExactEvidenceQuote(punctuationHeavy, "the author carefully qualifies the claim and the evidence supports a narrower conclusion");
+  assert.ok(recoveredAcrossDash);
+  assert.ok(punctuationHeavy.includes(recoveredAcrossDash));
 });
 
-test("selects a 400–450 word passage from the actual article opening", () => {
+test("selects a complete source passage from the actual article opening without artificial truncation", () => {
   const selected = selectRcSourcePassage(sourceText);
   assert.ok(selected);
   const words = selected.trim().split(/\s+/).filter(Boolean).length;
-  assert.ok(words >= 400 && words <= 450, "selected " + words + " words");
+  assert.ok(words >= 250 && words <= 900, "selected " + words + " words");
   assert.ok(sourceText.replace(/\s+/g, " ").startsWith(selected.replace(/\s+/g, " ")));
+});
+
+
+test("preserves the complete source article when it exceeds 900 words", () => {
+  const longSource = [sourceText, secondParagraph, secondParagraph, secondParagraph, secondParagraph].join("\n\n");
+  const selected = selectRcSourcePassage(longSource, 250);
+  assert.ok(selected);
+  assert.ok(selected.trim().split(/\s+/).length > 900);
+  assert.equal(selected, longSource);
 });
 
 test("rejects dependent openings rather than starting mid-argument", () => {
@@ -156,6 +171,12 @@ test("rejects missing evidence, repeated question types and letter-dependent exp
 });
 
 
+test("rejects a closest-distractor audit that does not match a wrong option", () => {
+  const invalid = makeFixture();
+  invalid.passages[0].questions[0].qualityAudit.closestDistractorText = "B";
+  assert.ok(validateRcTestResponse(invalid, essayIds).some((error) => error.includes("must exactly match")));
+});
+
 test("rejects superficial question-quality audits", () => {
   const missingAudit = makeFixture();
   delete missingAudit.passages[0].questions[0].qualityAudit;
@@ -165,6 +186,16 @@ test("rejects superficial question-quality audits", () => {
   shallowAudit.passages[0].questions[0].qualityAudit.reasoningPath = "The answer follows.";
   shallowAudit.passages[0].questions[0].qualityAudit.whyClosestDistractorFails = "It is wrong.";
   assert.ok(validateRcTestResponse(shallowAudit, essayIds).some((error) => error.includes("too superficial")));
+});
+
+test("rejects a correct-answer audit that is too short", () => {
+  const invalid = makeFixture();
+  invalid.passages[0].questions[0].qualityAudit.whyCorrectAnswerWins = "Because this is supported.";
+  assert.ok(
+    validateRcTestResponse(invalid, essayIds).some((error) =>
+      error.includes("correct-answer justification 10 words")
+    )
+  );
 });
 
 test("copies every RC passage and question without exposing the answer key", () => {
@@ -248,4 +279,17 @@ test("Marginalian RSS article extraction removes the donation and newsletter foo
     "The author develops the argument carefully.",
     "The essay concludes with a complete final thought.",
   ].join("\n\n"));
+});
+
+test("prioritizes six distinct publications before considering any repeat source", () => {
+  const candidates = [
+    ...Array.from({ length: 3 }, (_, index) => ({ id: "aeon-" + index, source: "Aeon", title: "Aeon essay " + index })),
+    ...Array.from({ length: 3 }, (_, index) => ({ id: "psyche-" + index, source: "Psyche", title: "Psyche essay " + index })),
+    ...["The Conversation", "Quanta Magazine", "JSTOR Daily", "BBC Future"].map((source, index) => ({
+      id: "source-" + index, source, title: source + " essay",
+    })),
+  ];
+  const picked = pickMixedUnseenEssays(candidates, new Set(), 6);
+  assert.equal(picked.length, 6);
+  assert.equal(new Set(picked.map((item) => item.source.trim().toLowerCase())).size, 6);
 });

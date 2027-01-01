@@ -4,7 +4,7 @@ import { cleanMarginalianFeedBody, combineStanfordEntrySections } from "../../..
 ﻿import { NextResponse } from "next/server";
 import { VARC_SOURCES_20, essayFingerprint, pickMixedUnseenEssays } from "@/lib/varcSources";
 import { verifyCatEssay } from "@/lib/catEssayVerifier";
-import { getRcPassageOpeningIssue } from "../../../lib/rcSourcePassage";
+import { getRcPassageOpeningIssue, selectRcSourcePassage } from "../../../lib/rcSourcePassage";
 
 export const maxDuration = 60;
 
@@ -243,8 +243,6 @@ async function fetchFullArticleText(url: string): Promise<string> {
       .sort((left, right) => countWords(right) - countWords(left));
     const namedArticleText = namedArticleCandidates[0] || "";
     const namedArticleParagraphs = namedArticleText ? namedArticleText.split(/\n\n+/) : [];
-    const pageParagraphs = extractParagraphs(html);
-
     // Stanford Encyclopedia entries put the opening overview in #preamble
     // and the numbered argument in #main-text. The largest container alone
     // starts at section 1 and loses the entry's introduction.
@@ -257,13 +255,12 @@ async function fetchFullArticleText(url: string): Promise<string> {
       : "";
 
     const articleText = articleParagraphs.join("\n\n").trim();
-    const pageText = pageParagraphs.join("\n\n").trim();
-
-    // Some publishers expose a short semantic <article> shell while the
-    // complete article paragraphs sit elsewhere in the page. Compare all
-    // cleaned candidates and keep the richest text; downstream contamination,
-    // provenance, opening and completeness checks remain strict.
-    const semanticTexts = [articleText, namedArticleText, pageText]
+    // Prefer bounded publisher article containers. Do not promote every
+    // paragraph on the page to article text: that fallback can pull in
+    // recommendation cards, navigation, references, and unrelated stories.
+    // If a publisher has no recognizable article container, let the structured
+    // Article/NewsArticle body below provide the fallback rather than guessing.
+    const semanticTexts = [articleText, namedArticleText]
       .filter((candidate) => countWords(candidate) > 0)
       .sort((left, right) => countWords(right) - countWords(left));
     let bestText = stanfordEntryText || semanticTexts[0] || "";
@@ -593,7 +590,8 @@ async function redisCommand(command: unknown[]): Promise<unknown> {
 
 async function getPersistentlyServedIds(ids: string[]): Promise<Set<string>> {
   const unique = Array.from(new Set(ids.filter(Boolean)));
-  if (!unique.length || !getVarcRedisConfig()) return new Set();
+  if (!unique.length) return new Set();
+  if (!getVarcRedisConfig()) throw new Error("The persistent VARC duplicate ledger is unavailable; feed generation was stopped to prevent repeats.");
   try {
     // Read each record's servedAt timestamp rather than the legacy permanent
     // SET membership. The SET remains intact for backwards compatibility, but
@@ -603,12 +601,13 @@ async function getPersistentlyServedIds(ids: string[]): Promise<Set<string>> {
     return getRecentlyServedIds(unique, records);
   } catch (error) {
     console.error("VARC persistent duplicate lookup failed:", String(error));
-    return new Set();
+    throw new Error("The persistent VARC duplicate ledger could not be checked safely; feed generation was stopped to prevent repeats.");
   }
 }
 
 async function persistServedArticles(items: FeedEssay[]): Promise<void> {
-  if (!items.length || !getVarcRedisConfig()) return;
+  if (!items.length) return;
+  if (!getVarcRedisConfig()) throw new Error("The persistent VARC duplicate ledger is unavailable; the batch cannot be safely marked as served.");
   const records = items.map((item) => ({
     id: essayFingerprint(item),
     title: item.title,
@@ -624,6 +623,7 @@ async function persistServedArticles(items: FeedEssay[]): Promise<void> {
     await redisCommand(["HSET", REDIS_VARC_ARTICLE_HASH, ...hashArgs]);
   } catch (error) {
     console.error("VARC persistent article save failed:", String(error));
+    throw new Error("The persistent VARC duplicate ledger could not save this batch; the batch was not confirmed as served.");
   }
 }
 
@@ -944,6 +944,17 @@ export async function POST(req: Request) {
         }
         const contextIssue = getRcPassageOpeningIssue(passage);
         if (contextIssue) return { item, passage: null as string | null, reason: contextIssue };
+        // An essay is feed-eligible only when the same selector used by RC
+        // generation can validate its real opening and complete source text.
+        // Do not impose a word ceiling: preserve the publisher's full argument.
+        const rcPassage = selectRcSourcePassage(passage, 250);
+        if (!rcPassage) {
+          return {
+            item,
+            passage: null as string | null,
+            reason: "Publisher article does not contain a standalone, contiguous source passage of at least 250 words from its opening",
+          };
+        }
         const actualWords = passage.trim().split(/\s+/).filter(Boolean).length;
         const quality = verifyCatEssay({
           id: item.id, title: item.title, source: item.source, url: item.url,

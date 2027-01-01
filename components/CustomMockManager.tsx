@@ -164,9 +164,11 @@ export default function CustomMockManager({
       if (!qText) return;
 
       const hasMcqOptions = Boolean(optAVal && optBVal && optCVal && optDVal);
+      const answerLetter = ansRaw.toUpperCase().match(/^([ABCD])\b/);
       if (hasMcqOptions) {
-        const letterMatch = ansRaw.toUpperCase().match(/^([ABCD])\b/);
-        const ansIdx = letterMatch ? letterMap[letterMatch[1]] ?? 0 : 0;
+        // Never silently default an unrecognized/missing MCQ key to option A.
+        if (!answerLetter) return;
+        const ansIdx = letterMap[answerLetter[1]];
         parsed.push({
           id: `txt_${Date.now()}_${idx}`,
           section: draftSection,
@@ -179,6 +181,9 @@ export default function CustomMockManager({
           explanation: expRaw || "Uploaded from text.",
         });
       } else {
+        // A letter key without four options is a malformed MCQ, not a TITA.
+        // TITA must carry a non-empty typed answer.
+        if (answerLetter || !ansRaw.trim()) return;
         parsed.push({
           id: `txt_${Date.now()}_${idx}`,
           section: draftSection,
@@ -187,7 +192,7 @@ export default function CustomMockManager({
           question: qText,
           options: ["A", "B", "C", "D"],
           answer: 0,
-          titaAnswer: ansRaw || "",
+          titaAnswer: ansRaw.trim(),
           explanation: expRaw || "Uploaded from text.",
         });
       }
@@ -214,42 +219,59 @@ export default function CustomMockManager({
         return;
       }
 
+      let invalidCount = 0;
       const converted: CustomMockQuestion[] = arr
         .map((q: any, i: number): CustomMockQuestion | null => {
           const text = String(q?.question || "").trim();
-          if (!text) return null;
-          const qType: "MCQ" | "TITA" =
-            String(q?.questionType || "MCQ").toUpperCase() === "TITA" ? "TITA" : "MCQ";
+          const rawType = String(q?.questionType || "MCQ").toUpperCase();
+          if (!text || (rawType !== "MCQ" && rawType !== "TITA")) {
+            invalidCount += 1;
+            return null;
+          }
+
+          const qType = rawType as "MCQ" | "TITA";
           const rawOpts = Array.isArray(q?.options)
             ? q.options
             : [q?.options?.A, q?.options?.B, q?.options?.C, q?.options?.D];
-          const opts: [string, string, string, string] = [
-            String(rawOpts[0] ?? "Option A").trim() || "Option A",
-            String(rawOpts[1] ?? "Option B").trim() || "Option B",
-            String(rawOpts[2] ?? "Option C").trim() || "Option C",
-            String(rawOpts[3] ?? "Option D").trim() || "Option D",
-          ];
-          let ans = 0;
-          if (typeof q?.answer === "number" && q.answer >= 0 && q.answer <= 3) {
-            ans = q.answer;
-          } else if (typeof q?.correctAnswer === "string") {
-            const m: Record<string, number> = { A: 0, B: 1, C: 2, D: 3 };
-            ans = m[q.correctAnswer.trim().toUpperCase()] ?? 0;
+          const opts = [0, 1, 2, 3].map((index) => String(rawOpts?.[index] ?? "").trim());
+          const answerMap: Record<string, number> = { A: 0, B: 1, C: 2, D: 3 };
+          const rawAnswer = q?.answer;
+          const answer = typeof rawAnswer === "number" && Number.isInteger(rawAnswer)
+            ? rawAnswer
+            : typeof rawAnswer === "string"
+              ? answerMap[rawAnswer.trim().toUpperCase()]
+              : typeof q?.correctAnswer === "string"
+                ? answerMap[q.correctAnswer.trim().toUpperCase()]
+                : undefined;
+          const titaAnswer = String(q?.titaAnswer ?? "").trim();
+
+          if (qType === "MCQ" && (opts.some((option) => !option) || answer === undefined || answer < 0 || answer > 3)) {
+            invalidCount += 1;
+            return null;
           }
+          if (qType === "TITA" && !titaAnswer) {
+            invalidCount += 1;
+            return null;
+          }
+
           return {
             id: `bulk_${Date.now()}_${i}`,
             section: String(q?.section || draftSection),
             topic: String(q?.topic || q?.section || draftSection),
             questionType: qType,
             question: text,
-            options: opts,
-            answer: ans,
-            titaAnswer: String(q?.titaAnswer ?? "").trim(),
+            options: qType === "MCQ" ? opts as [string, string, string, string] : ["A", "B", "C", "D"],
+            answer: qType === "MCQ" ? answer! : 0,
+            titaAnswer: qType === "TITA" ? titaAnswer : "",
             explanation: String(q?.explanation || "Imported question.").trim(),
           };
         })
         .filter((x: CustomMockQuestion | null): x is CustomMockQuestion => x !== null);
 
+      if (invalidCount > 0 || converted.length !== arr.length) {
+        setErrorMessage(`${invalidCount || arr.length - converted.length} invalid question(s) found. MCQs need four non-empty options and a valid A–D answer; TITAs need a typed answer. Nothing was imported.`);
+        return;
+      }
       if (converted.length === 0) {
         setErrorMessage("Koi valid question nahi mila JSON mein.");
         return;

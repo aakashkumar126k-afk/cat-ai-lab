@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { makeExplanationShuffleSafe, recoverExactEvidenceQuote, validateRcTestResponse } from "@/lib/rcTestVerifier";
 import { rebalanceRcAnswerOptions } from "@/lib/rcAnswerBalancer";
 import { selectRcSourcePassage } from "@/lib/rcSourcePassage";
+import { getVarcRedisNamespace } from "../../../../lib/varcRedisNamespace";
 
 const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
 const GROQ_MODELS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b"];
@@ -23,7 +24,10 @@ async function generateOpenAiCompatible(
       const body = {
         model,
         messages: [{ role: "user", content: prompt }],
-        response_format: { type: "json_object" },
+        // Groq's GPT-OSS models can reject JSON mode with HTTP 400 even
+        // when the prompt already requires strict JSON. Keep JSON mode for
+        // other compatible models and validate the returned object ourselves.
+        ...(!isGroqGptOss ? { response_format: { type: "json_object" } } : {}),
         temperature: 0.2,
         ...(isGroqGptOss
           ? {
@@ -34,26 +38,54 @@ async function generateOpenAiCompatible(
           : { max_tokens: maxOutputTokens }),
       };
 
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          Authorization: "Bearer " + apiKey,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(body),
-        signal: AbortSignal.timeout(25000),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
+      let res: Response | null = null;
+      let data: any = {};
+      // Retry transient throttling and provider outages once before falling
+      // through to the next model/provider.
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        res = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            Authorization: "Bearer " + apiKey,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(body),
+          signal: AbortSignal.timeout(60000),
+        });
+        data = await res.json().catch(() => ({}));
+        if (res.ok || ![429, 502, 503, 504].includes(res.status) || attempt === 1) break;
+        const retryAfter = Number(res.headers.get("retry-after") || 0);
+        const delayMs = retryAfter > 0 ? Math.min(retryAfter * 1000, 8000) : 2500;
+        diagnostics.push(provider + "/" + model + " HTTP " + res.status + ": transient failure; retrying once");
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+      }
+      if (!res?.ok) {
         const reason = String(data?.error?.message || data?.message || "Provider request failed")
           .replace(/\s+/g, " ")
           .slice(0, 240);
-        diagnostics.push(provider + "/" + model + " HTTP " + res.status + ": " + reason);
-        console.error("VARC AI (" + provider + "/" + model + ") failed:", res.status, reason);
+        diagnostics.push(provider + "/" + model + " HTTP " + res?.status + ": " + reason);
+        console.error("VARC AI (" + provider + "/" + model + ") failed:", res?.status, reason);
         continue;
       }
-      const content = data?.choices?.[0]?.message?.content;
-      if (typeof content === "string" && content.trim()) return content;
+      const choice = data?.choices?.[0];
+      const content = choice?.message?.content;
+      if (typeof content === "string" && content.trim()) {
+        if (choice?.finish_reason === "length") {
+          diagnostics.push(provider + "/" + model + ": output reached the token limit (finish_reason=length)");
+          console.warn("VARC AI (" + provider + "/" + model + ") hit its output token limit; trying the next provider/model");
+          continue;
+        }
+        try {
+          // Do not return a truncated response: allow the next configured model/provider to try.
+          extractJsonObject(content);
+          return content;
+        } catch (err) {
+          const reason = err instanceof Error ? err.message : String(err);
+          diagnostics.push(provider + "/" + model + ": invalid/incomplete JSON: " + reason.slice(0, 160));
+          console.warn("VARC AI (" + provider + "/" + model + ") returned incomplete JSON; trying the next provider/model");
+          continue;
+        }
+      }
       diagnostics.push(provider + "/" + model + ": empty response");
       console.error("VARC AI (" + provider + "/" + model + ") returned an empty response");
     } catch (err) {
@@ -91,25 +123,46 @@ async function generateJsonWithFallback(
   if (geminiKey) {
     const ai = new GoogleGenAI({ apiKey: geminiKey });
     for (const model of GEMINI_MODELS) {
-      try {
-        const res = await ai.models.generateContent({
-          model,
-          contents: prompt,
-          config: {
-            responseMimeType: "application/json",
-            temperature: 0.2,
-            maxOutputTokens,
-          },
-        });
-        if (res.text?.trim()) return res.text;
-        providerDiagnostics.push("Gemini/" + model + ": empty response");
-      } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        providerDiagnostics.push(
-          "Gemini/" + model + ": " + message.replace(/\s+/g, " ").slice(0, 240)
-        );
-        console.error("VARC AI (" + model + ") failed:", err);
-        if (/429|RESOURCE_EXHAUSTED|quota exceeded|rate.?limit/i.test(message)) break;
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        try {
+          const res = await ai.models.generateContent({
+            model,
+            contents: prompt,
+            config: {
+              responseMimeType: "application/json",
+              temperature: 0.2,
+              maxOutputTokens,
+            },
+          });
+          if (res.text?.trim()) {
+            const finishReason = res.candidates?.[0]?.finishReason;
+            if (finishReason === "MAX_TOKENS") {
+              providerDiagnostics.push("Gemini/" + model + ": output reached the token limit (MAX_TOKENS)");
+              console.warn("VARC AI (Gemini/" + model + ") hit its output token limit; trying the next model");
+              break;
+            }
+            try {
+              extractJsonObject(res.text);
+              return res.text;
+            } catch (err) {
+              const reason = err instanceof Error ? err.message : String(err);
+              providerDiagnostics.push("Gemini/" + model + ": invalid/incomplete JSON: " + reason.slice(0, 160));
+              console.warn("VARC AI (Gemini/" + model + ") returned incomplete JSON; trying the next model");
+              break;
+            }
+          }
+          providerDiagnostics.push("Gemini/" + model + ": empty response");
+          break;
+        } catch (err) {
+          const message = err instanceof Error ? err.message : String(err);
+          providerDiagnostics.push(
+            "Gemini/" + model + ": " + message.replace(/\s+/g, " ").slice(0, 240)
+          );
+          console.error("VARC AI (" + model + ") failed:", err);
+          const transient = /429|RESOURCE_EXHAUSTED|quota exceeded|rate.?limit|503|UNAVAILABLE|502|504|temporar/i.test(message);
+          if (!transient || attempt === 1) break;
+          await new Promise((resolve) => setTimeout(resolve, 2500));
+        }
       }
     }
   }
@@ -149,6 +202,57 @@ async function generateJsonWithFallback(
       : "No AI provider key is configured in this server environment. Configure GEMINI_API_KEY or GROQ_API_KEY."
   );
 }
+
+const RC_VAULT_KEY = `cat_ai_lab:varc_vault_v3${getVarcRedisNamespace(process.env.VERCEL_ENV)}`;
+
+async function loadRcEssaysForGeneration(essayIds: string[]): Promise<Array<{
+  id: string; title?: string; source?: string; category?: string; excerpt?: string; url?: string; provenance?: string;
+}> | null> {
+  if (essayIds.length !== 4 || new Set(essayIds).size !== 4 || essayIds.some((id) => !id)) return null;
+  const redisUrl = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || "";
+  const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || "";
+  if (!redisUrl || !redisToken) throw new Error("The saved RC archive is unavailable because Redis is not configured.");
+  const response = await fetch(redisUrl.replace(/\/$/, ""), {
+    method: "POST",
+    headers: { Authorization: "Bearer " + redisToken, "Content-Type": "application/json" },
+    body: JSON.stringify(["GET", RC_VAULT_KEY]),
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error("The saved RC archive could not be checked (Redis HTTP " + response.status + ").");
+  const payload = await response.json();
+  if (payload?.error) throw new Error("The saved RC archive could not be checked.");
+  if (!payload?.result) return null;
+  let vault: Record<string, unknown> = typeof payload.result === "string" ? JSON.parse(payload.result) : payload.result;
+  if (typeof vault === "string") vault = JSON.parse(vault) as Record<string, unknown>;
+  const consumed = new Set(Array.isArray(vault.rcConsumedIds) ? vault.rcConsumedIds.map(String) : []);
+  const candidates = [
+    ...(Array.isArray(vault.rcLibrary) ? vault.rcLibrary : []),
+    ...(Array.isArray(vault.queue) ? vault.queue : []),
+    ...(Array.isArray(vault.bookmarks) ? vault.bookmarks : []),
+    ...(Array.isArray(vault.readHistory) ? vault.readHistory : []),
+  ] as Array<{ id?: unknown; title?: unknown; source?: unknown; category?: unknown; excerpt?: unknown; url?: unknown; provenance?: unknown }>;
+  const byId = new Map<string, typeof candidates[number]>();
+  for (const essay of candidates) {
+    if (essay?.provenance !== "publisher_article" || !essay.id || !essay.url || !essay.excerpt) continue;
+    const canonical = String(essay.url).trim().toLowerCase().replace(/[?#].*$/, "").replace(/\/$/, "") || String(essay.id);
+    if (consumed.has(canonical)) continue;
+    if (!byId.has(String(essay.id))) byId.set(String(essay.id), essay);
+  }
+  const selected = essayIds.map((id) => byId.get(id));
+  if (selected.some((essay) => !essay)) return null;
+  const selectedSources = selected.map((essay) => String(essay?.source || "").trim().toLowerCase());
+  if (selectedSources.some((source) => !source) || new Set(selectedSources).size !== 4) return null;
+  return selected.map((essay) => ({
+    id: String(essay!.id),
+    title: String(essay!.title || "Reading Comprehension"),
+    source: String(essay!.source || ""),
+    category: String(essay!.category || "General"),
+    excerpt: String(essay!.excerpt || ""),
+    url: String(essay!.url || ""),
+    provenance: String(essay!.provenance || ""),
+  }));
+}
+
 
 function attachRcSourcePassages(
   value: unknown,
@@ -326,24 +430,28 @@ Return ONLY valid JSON with these exact keys:
     }
 
     if (mode === "generate_rc_test") {
-      const essays = Array.isArray(body.essays) ? body.essays.slice(0, 4) : [];
-      if (essays.length !== 4) {
+      const requestedEssays = Array.isArray(body.essays) ? body.essays.slice(0, 4) : [];
+      if (requestedEssays.length !== 4) {
         return NextResponse.json(
           { error: "Select exactly four unread essays to generate a CAT RC set." },
           { status: 400 }
         );
       }
-      const expectedEssayIds = essays.map((essay: { id?: unknown }) => String(essay?.id || "").trim());
+      const expectedEssayIds = requestedEssays.map((essay: { id?: unknown }) => String(essay?.id || "").trim());
       if (expectedEssayIds.some((id: string) => !id) || new Set(expectedEssayIds).size !== 4) {
         return NextResponse.json(
           { error: "Each selected essay must have a unique source ID." },
           { status: 400 }
         );
       }
-      if (essays.some((essay: { excerpt?: unknown }) => !String(essay?.excerpt || "").trim())) {
+
+      // Resolve every ID against the persisted, unconsumed publisher archive.
+      // This blocks client-side edits, synthetic essays and already-used sources.
+      const essays = await loadRcEssaysForGeneration(expectedEssayIds);
+      if (!essays) {
         return NextResponse.json(
-          { error: "One or more selected essays have no readable source text." },
-          { status: 400 }
+          { error: "One or more selected essays are no longer available in the unread publisher archive. Refresh the RC pool and try again." },
+          { status: 409 }
         );
       }
 
@@ -356,7 +464,7 @@ Return ONLY valid JSON with these exact keys:
           id: String(essay.id),
           title: String(essay.title || "Reading Comprehension"),
           category: String(essay.category || "General"),
-          text: selectRcSourcePassage(String(essay.excerpt || ""), 400, 450),
+          text: selectRcSourcePassage(String(essay.excerpt || ""), 250),
         })
       );
       const unusablePassage = rcSourcePassages.find((passage: { text: string | null }) => !passage.text);
@@ -364,7 +472,7 @@ Return ONLY valid JSON with these exact keys:
         const title = String(unusablePassage.title || "One selected essay");
         return NextResponse.json(
           {
-            error: title + " does not begin with enough context for a standalone RC passage, or does not contain 400–450 complete source words. Refresh the feed and replace this essay.",
+            error: title + " does not begin with enough context for a standalone RC passage, or does not contain at least 250 complete source words. Refresh the feed and replace this essay.",
           },
           { status: 422 }
         );
@@ -376,103 +484,158 @@ Return ONLY valid JSON with these exact keys:
         category: string;
         text: string;
       }>;
-      const passagesInput = preparedSources
-        .map((passage, index) =>
-          [
-            "--- SOURCE " + (index + 1) + " (ID: " + passage.id +
-              ", Category: " + passage.category + ", Title: " + passage.title + ") ---",
-            passage.text,
-          ].join("\n")
-        )
-        .join("\n\n");
+      // Generate one passage at a time. A single 16-question response with
+      // four lengthy quality audits frequently exceeds provider output limits.
+      // Four smaller, independently validated responses are substantially safer.
+      const generatedPassages: Array<{ essayId: string; questions: unknown[] }> = [];
+      const generationDiagnostics: string[] = [];
 
-      const prompt = [
-        "You are an elite CAT VARC paper setter and an independent question-quality examiner. Create a rigorous 4-passage, 16-question CAT RC set from the four immutable source passages below.\n\n",
-        "For EACH passage create exactly four questions, in this exact order and with these exact questionType values:\n",
-        "1. main_idea — central thesis, purpose or overall argumentative structure; do not ask a trivial topic-identification question.\n",
-        "2. inference — a defensible implication that requires connecting ideas, not copying a sentence.\n",
-        "3. critical_reasoning — an assumption, strengthen, weaken or logical evaluation question grounded in the author's actual argument.\n",
-        "4. tone_or_detail — nuanced authorial tone, rhetorical function or a detail whose significance must be interpreted.\n\n",
-        "QUALITY RULES — apply these before returning JSON:\n",
-        "- Each question must have EXACTLY ONE defensible correct option. Check all four options individually; reject or rewrite any question where a second option could also be defended.\n",
-        "- Every correct answer must be directly supported by the passage's reasoning. Do not use outside facts, invented events, unsupported motives or assumptions absent from the text.\n",
-        "- Distractors must be plausible and close to the passage's subject, but each must be wrong for a specific textual or logical reason. Do not use absurd, unrelated or obviously fabricated alternatives.\n",
-        "- Avoid questions whose answer is a near-verbatim sentence lookup. Prefer inference, argument structure, scope, qualification and authorial intent.\n",
-        "- Do not overstate qualified claims. Preserve words such as may, sometimes, tends, suggests and could.\n",
-        "- Do not write ambiguous negatives, double negatives, overlapping options or options that differ only stylistically.\n",
-        "- Keep options similar in length, specificity and grammatical form.\n",
-        "- Provide an evidence field containing one exact, continuous 6–24 word quotation from the passage that supports the correct answer. Do not paraphrase this quotation.\n",
-        "- The explanation must justify the correct reasoning and briefly eliminate the closest distractor. Never refer to option letters (A/B/C/D), because the server will rearrange option positions after validation.\n",
-        "- CAT DIFFICULTY BAR: write at the level of the hardest credible CAT RC items, not generic comprehension worksheets. Every item must require interpretation, synthesis, scope control, argument evaluation, or close reading of rhetorical function. A question answerable by copying one sentence is unacceptable unless it tests that sentence function or implication.\\n",
-        "- MAIN IDEA: test the precise thesis, argumentative movement or purpose; avoid broad topic labels and lists of subjects.\\n",
-        "- INFERENCE: require at least two linked textual cues or a premise plus qualification. Choose the narrowest defensible implication; never turn possibility into certainty.\\n",
-        "- CRITICAL REASONING: identify the actual claim and support before constructing a strengthen/weaken/assumption question. Target a necessary link in that argument, not an unrelated fact.\\n",
-        "- TONE / FUNCTION: distinguish attitude from subject matter. Test why a comparison, example, concession, quotation or qualification is used, not a generic mood word.\\n",
-        "- DISTRACTOR STANDARD: all three wrong options must be credible to a careful but imperfect reader. Use distinct traps such as scope shift, reversed causality, overgeneralisation, partial truth, misattributed view, or ignoring a qualification. No absurd, unrelated, extreme or grammatically mismatched options.\\n",
-        "- OPTION PARITY: keep all four options comparable in length, abstraction, specificity and syntax. The correct option must not be conspicuously longer, more nuanced or more qualified.\\n",
-        "- SOLVE-BLIND CHECK: assess every option as if the answer key were hidden. Explain why the strongest competing option is tempting but fails, and why the keyed option is uniquely better supported. Rewrite any item where this distinction is imprecise.\\n",
-        "- Require a qualityAudit object for every question: reasoningPath (at least two linked reasoning steps), closestDistractorText (exact text of one wrong option), whyClosestDistractorFails (specific textual/logical flaw), and whyCorrectAnswerWins (why uniquely supported).\\n",
-        "- Before returning, independently re-check answer key, evidence quotation, question type, distractor plausibility and uniqueness for all 16 questions.\\n\\n",
-        "The source text is final and immutable. Do not rewrite, summarize, expand, shorten or reproduce the passage in the response. Return questions only. Preserve exact essay IDs and original passage order.\n\n",
-        "SOURCE PASSAGES:\n",
-        passagesInput,
-        "\n\nReturn ONLY valid JSON with this exact structure:\n",
-        '{ "passages": [ { "essayId": "exact source ID", "questions": [ { "questionType": "main_idea | inference | critical_reasoning | tone_or_detail", "question": "CAT-level question stem", "options": { "A": "Option A", "B": "Option B", "C": "Option C", "D": "Option D" }, "correctAnswer": "A", "evidence": "Exact continuous quotation of 6–24 words from the passage", "explanation": "Reasoned explanation without referring to option letters", "qualityAudit": { "reasoningPath": "Two linked reasoning steps", "closestDistractorText": "A plausible but incorrect option text", "whyClosestDistractorFails": "Specific textual or logical flaw", "whyCorrectAnswerWins": "Why this is uniquely supported" } } ] } ] }',
-      ].join("");
+      for (let passageIndex = 0; passageIndex < preparedSources.length; passageIndex += 1) {
+        const source = preparedSources[passageIndex];
+        const passagePrompt = [
+          "You are an elite CAT VARC paper setter. Create exactly FOUR difficult CAT-level Reading Comprehension questions from the immutable source passage below.",
+          "Return questions in this exact order: main_idea, inference, critical_reasoning, tone_or_detail.",
+          "Every question must have exactly one defensible correct option. Test argument structure, synthesis, scope, qualifications, inference or rhetorical function; avoid trivial sentence lookup.",
+          "All three distractors must be plausible and close, but each must fail for a specific textual or logical reason. Avoid overlapping options, absurd alternatives, double negatives and outside facts.",
+          "Keep all four options comparable in length, specificity, abstraction and grammatical form. Do not make the correct answer conspicuously longer or more nuanced.",
+          "Evidence must be one exact continuous quotation of 6–24 words from the passage. Never paraphrase evidence.",
+          "The explanation must justify the correct answer and eliminate the closest distractor without referring to option letters.",
+          "For every question include qualityAudit with: reasoningPath (at least 12 words and at least two explicit linked reasoning steps), closestDistractorText (copy-paste EXACTLY one incorrect option, character-for-character; never paraphrase it), whyClosestDistractorFails (at least 8 words identifying the precise logical/textual flaw), and whyCorrectAnswerWins (at least 10 words explaining why only this option is supported).",
+          "The closestDistractorText must be one of the three wrong options, not the correct option. Copy its full option text exactly, including punctuation.",
+          "Do not use generic audit statements such as 'it is not supported' or 'the passage does not say so'. Explain the precise scope shift, causal leap, overgeneralisation, reversal, missing qualification or contradiction.",
+          "Before returning, solve each question independently with the answer key hidden and verify that no second option is defensible. Then mechanically compare closestDistractorText against the three wrong options and repair any mismatch.",
+          "Do not reproduce, summarize, rewrite, expand or shorten the passage. Return questions only.",
+          "",
+          "SOURCE ESSAY ID: " + source.id,
+          "SOURCE TITLE: " + source.title,
+          "SOURCE CATEGORY: " + source.category,
+          "SOURCE PASSAGE:",
+          '"""' + source.text + '"""',
+          "",
+          "Return ONLY valid JSON in this exact structure:",
+          '{ "questions": [ { "questionType": "main_idea | inference | critical_reasoning | tone_or_detail", "question": "Question stem", "options": { "A": "Option A", "B": "Option B", "C": "Option C", "D": "Option D" }, "correctAnswer": "A", "evidence": "Exact 6–24 word quotation", "explanation": "Reasoned explanation without option letters", "qualityAudit": { "reasoningPath": "Two linked reasoning steps", "closestDistractorText": "Exact text of one wrong option", "whyClosestDistractorFails": "Specific textual or logical flaw", "whyCorrectAnswerWins": "Why uniquely supported" } } ] }',
+        ].join("\n");
 
-      // Four short source excerpts plus compact question-only output keep the
-      // request below the configured Groq per-minute token budget.
-      let parsed: unknown = null;
-      let validationErrors: string[] = [];
-      let generationError = '';
-
-      // Retry once with concrete validation feedback, without weakening checks.
-      for (let attempt = 0; attempt < 2; attempt += 1) {
-        const retryPrompt = attempt === 0 ? prompt : [
-          prompt,
-          '\n\nREPAIR THE PREVIOUS FAILED OUTPUT. Fix every validation failure below:',
-          validationErrors.join('\n- '),
-          generationError,
-          '\nReturn a fresh complete JSON object. Each evidence value MUST be copied verbatim from the supplied passage, character-for-character; do not paraphrase. Keep each quotation between 6 and 24 words. Explanations must never mention option letters or identify choices by A/B/C/D. Re-check every quotation against the passage.'
-        ].join('\n');
-
-        try {
-          const raw = await generateJsonWithFallback(retryPrompt, 6500, true);
-          parsed = attachRcSourcePassages(extractJsonObject(raw), preparedSources);
-          if (parsed && typeof parsed === "object" && "passages" in parsed && Array.isArray(parsed.passages)) {
-            parsed.passages = parsed.passages.map((passage: unknown) => {
-              if (!passage || typeof passage !== "object" || !("questions" in passage) || !Array.isArray(passage.questions)) return passage;
-              return {
-                ...passage,
-                questions: passage.questions.map((question: unknown) => makeExplanationShuffleSafe(question)),
-              };
+        let passageQuestions: unknown[] | null = null;
+        let lastError = "";
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+          const retryPrompt = attempt === 0 ? passagePrompt : [
+            passagePrompt,
+            "",
+            "MANDATORY TARGETED REPAIR: Your previous response failed these exact server checks:",
+            lastError,
+            "Repair EVERY listed issue before returning. Do not merely repeat the previous response.",
+            "For reasoningPath, write at least 18 words and make the chain explicit with two linked steps: first identify the relevant textual premise, then explain how it supports or limits the conclusion.",
+            "For closestDistractorText, copy the FULL text of exactly one incorrect option from the same question. Copy it character-for-character, including punctuation. Never copy the correct option and never paraphrase.",
+            "For whyClosestDistractorFails, explain the precise flaw in that selected wrong option in at least 10 words.",
+            "For whyCorrectAnswerWins, explain why the correct option alone follows from the passage in at least 12 words.",
+            "Keep all four question types in the required order and retain four distinct A-D options.",
+            "CRITICAL EVIDENCE REPAIR: Every question MUST contain an evidence field with one exact, continuous quotation of 6–24 words copied verbatim from the SOURCE PASSAGE. The quotation must be present in the source with the same words and order. Do not leave evidence blank, null, omitted, paraphrased, or invented. Choose a passage sentence that directly supports the correct answer.",
+            "Before returning, check each of the four evidence strings against the source passage character-for-character (allowing only whitespace and curly-quote normalization).",
+            "Return a fresh complete JSON object with exactly four complete question objects and every qualityAudit field. Do not omit or abbreviate any field."
+          ].join("\n");
+          try {
+            const raw = await generateJsonWithFallback(retryPrompt, 5000, true);
+            const parsedOne = extractJsonObject(raw);
+            if (!parsedOne || typeof parsedOne !== "object" || Array.isArray(parsedOne) ||
+                !("questions" in parsedOne) || !Array.isArray((parsedOne as { questions?: unknown }).questions) ||
+                (parsedOne as { questions: unknown[] }).questions.length !== 4) {
+              throw new Error("Provider did not return exactly four complete questions for passage " + (passageIndex + 1) + ".");
+            }
+            const questions = (parsedOne as { questions: unknown[] }).questions.map((question) => makeExplanationShuffleSafe(question));
+            const auditIssues: string[] = [];
+            questions.forEach((question, questionIndex) => {
+              if (!question || typeof question !== "object") {
+                auditIssues.push("Question " + (questionIndex + 1) + " is not an object.");
+                return;
+              }
+              const q = question as Record<string, unknown>;
+              if (typeof q.evidence === "string") {
+                const exactQuote = recoverExactEvidenceQuote(source.text, q.evidence);
+                if (exactQuote) q.evidence = exactQuote;
+              }
+              const evidence = typeof q.evidence === "string" ? q.evidence.trim() : "";
+              const normalizedEvidence = (value: string) => value
+                .normalize("NFKC")
+                .replace(/[“”]/g, '"')
+                .replace(/[‘’]/g, "'")
+                .replace(/\s+/g, " ")
+                .trim()
+                .toLowerCase();
+              const evidenceWordCount = evidence.split(/\s+/).filter(Boolean).length;
+              if (evidenceWordCount < 6 || evidenceWordCount > 24 ||
+                  !normalizedEvidence(source.text).includes(normalizedEvidence(evidence))) {
+                auditIssues.push("Question " + (questionIndex + 1) + " must include one exact continuous 6–24 word quotation copied from the source passage as evidence.");
+              }
+              const audit = q.qualityAudit && typeof q.qualityAudit === "object"
+                ? q.qualityAudit as Record<string, unknown>
+                : null;
+              const options = q.options && typeof q.options === "object"
+                ? q.options as Record<string, unknown>
+                : null;
+              if (!audit || !options) {
+                auditIssues.push("Question " + (questionIndex + 1) + " is missing options or qualityAudit.");
+                return;
+              }
+              const words = (value: unknown) => typeof value === "string" ? value.trim().split(/\s+/).filter(Boolean).length : 0;
+              if (words(audit.reasoningPath) < 12) auditIssues.push("Question " + (questionIndex + 1) + " reasoningPath needs at least 12 words and linked reasoning steps.");
+              if (words(audit.whyClosestDistractorFails) < 8) auditIssues.push("Question " + (questionIndex + 1) + " whyClosestDistractorFails needs at least 8 specific words.");
+              if (words(audit.whyCorrectAnswerWins) < 10) auditIssues.push("Question " + (questionIndex + 1) + " whyCorrectAnswerWins needs at least 10 specific words.");
+              const answer = String(q.correctAnswer || "");
+              const wrongOptions = ["A", "B", "C", "D"]
+                .filter((letter) => letter !== answer)
+                .map((letter) => options[letter])
+                .filter((value): value is string => typeof value === "string");
+              const candidate = String(audit.closestDistractorText || "").trim();
+              const normalized = (value: string) => value
+                .normalize("NFKC")
+                .toLowerCase()
+                .replace(/[“”„‟]/g, '"')
+                .replace(/[‘’‚‛]/g, "'")
+                .replace(/[‐‑‒–—−]/g, "-")
+                .replace(/\s+/g, " ")
+                .trim();
+              const exactWrongOption = wrongOptions.find((option) => normalized(option) === normalized(candidate));
+              if (!exactWrongOption) {
+                auditIssues.push("Question " + (questionIndex + 1) + " closestDistractorText must copy one complete incorrect option exactly.");
+              } else {
+                // Canonicalize harmless casing/whitespace differences only; never
+                // substitute a different distractor or weaken the content check.
+                audit.closestDistractorText = exactWrongOption;
+              }
             });
+            if (auditIssues.length) throw new Error(auditIssues.join(" "));
+            passageQuestions = questions;
+            break;
+          } catch (err) {
+            lastError = err instanceof Error ? err.message : String(err);
+            generationDiagnostics.push("Passage " + (passageIndex + 1) + " attempt " + (attempt + 1) + ": " + lastError.slice(0, 180));
           }
-          if (parsed && typeof parsed === "object" && "passages" in parsed && Array.isArray(parsed.passages)) {
-            parsed.passages.forEach((passage, passageIndex) => {
-              if (!passage || typeof passage !== "object" || !("questions" in passage) || !Array.isArray(passage.questions)) return;
-              const sourceText = preparedSources[passageIndex]?.text || "";
-              passage.questions.forEach((question: unknown) => {
-                if (!question || typeof question !== "object" || !("evidence" in question) || typeof question.evidence !== "string") return;
-                const exactQuote = recoverExactEvidenceQuote(sourceText, question.evidence);
-                if (exactQuote) question.evidence = exactQuote;
-              });
-            });
-          }
-          validationErrors = validateRcTestResponse(parsed, expectedEssayIds);
-          generationError = '';
-          if (validationErrors.length === 0) break;
-        } catch (err) {
-          generationError = err instanceof Error ? err.message : String(err);
-          validationErrors = ['The model response could not be parsed or attached to source passages: ' + generationError];
         }
+
+        if (!passageQuestions) {
+          console.error("VARC RC per-passage generation failed:", generationDiagnostics);
+          return NextResponse.json(
+            {
+              error: "Passage " + (passageIndex + 1) + " ke 4 questions complete generate nahi ho paaye. Retry karo; tumhare essays consume nahi hue hain.",
+              validationErrors: generationDiagnostics.slice(-3),
+            },
+            { status: 502 }
+          );
+        }
+        generatedPassages.push({ essayId: source.id, questions: passageQuestions });
       }
 
-      if (validationErrors.length > 0 || !parsed) {
-        console.error('VARC RC output failed independent validation after repair attempt:', validationErrors);
+      const parsed: unknown = attachRcSourcePassages(
+        { passages: generatedPassages },
+        preparedSources
+      );
+      const validationErrors = validateRcTestResponse(parsed, expectedEssayIds);
+      if (validationErrors.length > 0) {
+        console.error("VARC RC combined output failed independent validation:", validationErrors);
         return NextResponse.json(
           {
-            error: 'AI ne RC questions banaye, lekin evidence quotation ya explanation checks pass nahi hue. Ek baar retry karo; agar phir fail ho, source essays refresh karo.',
+            error: "RC questions generate hue, lekin final quality checks pass nahi hue. Essays consume nahi hue; retry kar sakte ho.",
             validationErrors,
           },
           { status: 502 }

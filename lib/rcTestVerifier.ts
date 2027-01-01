@@ -54,7 +54,10 @@ function normalizeEvidenceWords(value: string): string[] {
  * the source. Never synthesize or paraphrase evidence.
  */
 export function recoverExactEvidenceQuote(source: string, candidate: string): string | null {
-  const sourceWords = normalizeEvidenceWords(source);
+  const sourceMatches = Array.from(
+    source.matchAll(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu)
+  );
+  const sourceWords = sourceMatches.map((match) => normalizeEvidenceWords(match[0])[0] || "");
   const candidateWords = normalizeEvidenceWords(candidate);
   if (sourceWords.length < 6 || candidateWords.length < 6) return null;
 
@@ -78,11 +81,13 @@ export function recoverExactEvidenceQuote(source: string, candidate: string): st
 
   if (bestLength < 6 || bestStart < 0) return null;
   const take = Math.min(bestLength, 24);
-  const sourceTokens = Array.from(source.matchAll(/\S+/g));
-  const startToken = sourceTokens[bestStart];
-  const endToken = sourceTokens[bestStart + take - 1];
-  if (!startToken || !endToken || startToken.index === undefined) return null;
-  return source.slice(startToken.index, endToken.index! + endToken[0].length).trim();
+  const startMatch = sourceMatches[bestStart];
+  const endMatch = sourceMatches[bestStart + take - 1];
+  if (!startMatch || !endMatch || startMatch.index === undefined || endMatch.index === undefined) return null;
+
+  let endOffset = endMatch.index + endMatch[0].length;
+  while (endOffset < source.length && /[,.;:!?…)"'’”\]]/.test(source[endOffset])) endOffset += 1;
+  return source.slice(startMatch.index, endOffset).trim();
 }
 
 /**
@@ -172,8 +177,8 @@ export function validateRcTestResponse(
       errors.push(label + " is missing its reading passage text.");
     } else {
       const words = wordCount(passage.text);
-      if (words < 400 || words > 450) {
-        errors.push(label + " must contain 400–450 words; received " + words + ".");
+      if (words < 250) {
+        errors.push(label + " is too short to support a full CAT-level RC set; received " + words + " words.");
       }
       const openingIssue = getRcPassageOpeningIssue(passage.text);
       if (openingIssue) errors.push(label + ": " + openingIssue);
@@ -221,8 +226,20 @@ export function validateRcTestResponse(
       } else {
         const reasoningWords = wordCount(qualityAudit.reasoningPath);
         const distractorWords = wordCount(qualityAudit.whyClosestDistractorFails);
-        if (reasoningWords < 12 || distractorWords < 8) errors.push(questionLabel + " quality audit is too superficial to demonstrate multi-step reasoning and distractor review.");
-        if (isRecord(question.options) && String(qualityAudit.closestDistractorText).trim().toLowerCase() === String(question.options[String(question.correctAnswer)] || "").trim().toLowerCase()) errors.push(questionLabel + " identifies the correct option text as its closest distractor.");
+        const correctAnswerWords = wordCount(qualityAudit.whyCorrectAnswerWins);
+        if (reasoningWords < 12 || distractorWords < 8 || correctAnswerWords < 10) {
+          errors.push(questionLabel + " quality audit is too superficial: reasoningPath needs 12 words, distractor rejection 8 words, and correct-answer justification 10 words.");
+        }
+        const qualityOptions = isRecord(question.options) ? question.options : null;
+        if (qualityOptions) {
+          const closest = String(qualityAudit.closestDistractorText).trim().toLowerCase();
+          const correct = String(qualityOptions[String(question.correctAnswer)] || "").trim().toLowerCase();
+          const wrongOptions = ["A", "B", "C", "D"]
+            .filter((letter) => letter !== String(question.correctAnswer))
+            .map((letter) => String(qualityOptions[letter] || "").trim().toLowerCase());
+          if (closest === correct) errors.push(questionLabel + " identifies the correct option text as its closest distractor.");
+          else if (!wrongOptions.includes(closest)) errors.push(questionLabel + " closestDistractorText must exactly match one of the three incorrect options.");
+        }
       }
 
       if (!nonEmptyString(question.explanation)) {
@@ -258,6 +275,13 @@ export function validateRcTestResponse(
         errors.push(questionLabel + " must contain four non-empty A–D options.");
       } else if (new Set(options.map((option) => String(option).trim().toLowerCase())).size !== 4) {
         errors.push(questionLabel + " contains duplicate answer options.");
+      } else {
+        const lengths = options.map((option) => wordCount(String(option)));
+        const shortest = Math.max(1, Math.min(...lengths));
+        const longest = Math.max(...lengths);
+        if (longest > shortest * 2.8 && longest - shortest > 9) {
+          errors.push(questionLabel + " has conspicuously uneven option lengths; revise for CAT-level option parity.");
+        }
       }
     });
 
