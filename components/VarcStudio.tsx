@@ -820,23 +820,39 @@ export default function VarcStudio() {
       return;
     }
 
-    // Pick 4 diverse-category unused essays from the complete archive pool.
+    // The server requires four distinct publisher sources. Prefer category
+    // diversity within that constraint; never choose repeated publications.
     const chosen: VarcEssay[] = [];
+    const usedSources = new Set<string>();
     const usedCats = new Set<string>();
-    const shuffled = pool.sort(() => Math.random() - 0.5);
+    const shuffled = [...pool].sort(() => Math.random() - 0.5);
+    const sourceKey = (item: VarcEssay) => String(item.source || "").trim().toLowerCase();
 
+    // First pass: four different sources and, where possible, four categories.
     for (const item of shuffled) {
       if (chosen.length >= 4) break;
+      const source = sourceKey(item);
+      if (!source || usedSources.has(source)) continue;
       if (!usedCats.has(item.category)) {
         chosen.push(item);
+        usedSources.add(source);
         usedCats.add(item.category);
       }
     }
+    // Second pass: fill any remaining slots with a new source, even if its
+    // category repeats. Publication diversity is mandatory; category diversity
+    // is only a preference.
     for (const item of shuffled) {
       if (chosen.length >= 4) break;
-      if (!chosen.some((c) => c.id === item.id)) {
-        chosen.push(item);
-      }
+      const source = sourceKey(item);
+      if (!source || usedSources.has(source)) continue;
+      chosen.push(item);
+      usedSources.add(source);
+      usedCats.add(item.category);
+    }
+    if (chosen.length !== 4) {
+      alert("Four unread essays from four different publications are not currently available. Refresh the RC pool and try again.");
+      return;
     }
 
     setGeneratingTest(true);
