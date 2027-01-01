@@ -87,10 +87,12 @@ export function classifyCatRelevance(q:QuantValidationQuestion):"High"|"Medium"|
 }
 function validateExplanationGrounding(question:string,explanation:string):string[]{
  const normalize=(value:number)=>Number(value.toPrecision(12)).toPrecision(12);
- const inputs=(question.match(/\\d+(?:\\.\\d+)?/g)??[]).map(Number).filter(Number.isFinite);
+ const inputs=(question.match(/\d+(?:\.\d+)?/g)??[]).map(Number).filter(Number.isFinite);
  const wordNumbers:Record<string,number>={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20};
  for(const [word,value] of Object.entries(wordNumbers))if(question.toLowerCase().split(/[^a-z]+/).includes(word))inputs.push(value);
- const allowed=new Set(inputs.map(normalize));\n // Digits inside explicitly stated base numerals are legitimate explanation inputs.\n for(const term of extractBaseTerms(question))for(const char of term.digits.toUpperCase()){const digit=parseInt(char,36);if(Number.isFinite(digit))allowed.add(normalize(digit));}
+ const allowed=new Set(inputs.map(normalize));
+ // Digits inside explicitly stated base numerals are legitimate explanation inputs.
+ for(const term of extractBaseTerms(question))for(const char of term.digits.toUpperCase()){const digit=parseInt(char,36);if(Number.isFinite(digit))allowed.add(normalize(digit));}
  // Legitimate arithmetic intermediates: powers/squares/cubes, pairwise totals,
  // differences, products, quotients and remainders of values supplied in the question.
  for(const value of inputs){
@@ -100,7 +102,7 @@ function validateExplanationGrounding(question:string,explanation:string):string
   const a=inputs[i],b=inputs[j];
   for(const value of [a+b,a-b,a*b,...(b!==0?[a/b,a%b]:[])])if(Number.isFinite(value)&&Math.abs(value)<=1e12)allowed.add(normalize(value));
  }
- const equations=[...explanation.matchAll(/(\\d+(?:\\.\\d+)?)\\s*([+*/×÷%-])\\s*(\\d+(?:\\.\\d+)?)\\s*=\\s*(\\d+(?:\\.\\d+)?)/g)];
+ const equations=[...explanation.matchAll(/(\d+(?:\.\d+)?)\s*([+*/×÷%-])\s*(\d+(?:\.\d+)?)\s*=\s*(\d+(?:\.\d+)?)/g)];
  for(let pass=0;pass<3;pass++){
   let changed=false;
   for(const match of equations){
@@ -111,7 +113,7 @@ function validateExplanationGrounding(question:string,explanation:string):string
   }
   if(!changed)break;
  }
- const values=(explanation.match(/\\d+(?:\\.\\d+)?/g)??[]).map(Number);
+ const values=(explanation.match(/\d+(?:\.\d+)?/g)??[]).map(Number);
  const unrelated=values.filter(value=>!allowed.has(normalize(value)));
  return unrelated.length?["Explanation contains numerical values not grounded in the question or simple derived arithmetic: "+unrelated.slice(0,5).join(", ")]:[];
 }
