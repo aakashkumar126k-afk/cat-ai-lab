@@ -3,7 +3,7 @@ import { spawnSync } from "child_process";
 import fs from "fs";
 import { NextResponse } from "next/server";
 import path from "path";
-import { allocateWeightedCounts } from "../../../lib/quantTaxonomy";const GEMINI_MODELS = [
+import { allocateWeightedCounts, classifyQuantPillar } from "../../../lib/quantTaxonomy";const GEMINI_MODELS = [
   "gemini-3.5-flash-lite",
   "gemini-3.8-flash",
 ];
@@ -955,6 +955,7 @@ async function generateExactTopicQuestions(
   const providersUsed = new Set<string>();
   const seenQuestions = new Set<string>();
   const { sectionLabel } = getTopicBlueprints(topic);
+  const expectedPillar = classifyQuantPillar({ section: sectionLabel });
   let safetyRounds = 0;
 
   while (verified.length < targetCount && safetyRounds < 4) {
@@ -976,6 +977,16 @@ async function generateExactTopicQuestions(
       if (seenQuestions.has(normText)) continue;
 
       if (!isValidQuestion(candidate)) continue;
+
+      const candidatePillar = classifyQuantPillar({ topic: candidate.topic });
+      if (candidatePillar !== expectedPillar) {
+        console.warn(`Rejected (${sectionLabel}): generated topic classification mismatch`, {
+          generatedTopic: candidate.topic,
+          expectedPillar,
+          candidatePillar,
+        });
+        continue;
+      }
 
       const quality = passesDifficultyGate(candidate, difficulty, topic);
       if (!quality.passed) {
