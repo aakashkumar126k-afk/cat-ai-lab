@@ -54,8 +54,11 @@ export function validateBaseDigits(question: string, answer?: string): boolean {
  const sumMatch=question.match(/minimum\s+(?:possible\s+)?value\s+of\s+([a-z])\s*\+\s*([a-z])/i);
  if (sumMatch && answer !== undefined) {
   const a=sumMatch[1].toLowerCase(), b=sumMatch[2].toLowerCase();
-  return valid.some(values => values[a] !== undefined && values[b] !== undefined && values[a]+values[b]===Number(answer)) &&
-    Number(answer)===Math.min(...valid.map(values => values[a]+values[b]).filter(Number.isFinite));
+  let minimum = Infinity;
+  for (const values of valid) {
+   if (values[a] !== undefined && values[b] !== undefined) minimum = Math.min(minimum, values[a] + values[b]);
+  }
+  return Number(answer) === minimum;
  }
  const baseVariable=vars.find(variable => new RegExp("\\b(?:value of|find|determine)\\s+(?:the\\s+)?(?:base\\s+)?" + variable + "\\b").test(lower));
  if (baseVariable && answer !== undefined) return valid.some(values => String(values[baseVariable]) === String(Number(answer)));
