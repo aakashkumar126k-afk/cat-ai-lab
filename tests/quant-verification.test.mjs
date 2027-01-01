@@ -1,0 +1,25 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { evaluateSafeArithmetic, verifyArithmeticPair } from "../lib/quantIndependentVerifier.ts";
+
+test("safe evaluator supports arithmetic and modulo", () => {
+  assert.equal(evaluateSafeArithmetic("17 % 5"), 2);
+  assert.equal(evaluateSafeArithmetic("2 ** 5"), 32);
+});
+test("safe evaluator supports approved math functions", () => {
+  assert.equal(evaluateSafeArithmetic("sqrt(81)"), 9);
+  assert.equal(evaluateSafeArithmetic("abs(-7)"), 7);
+  assert.equal(evaluateSafeArithmetic("log(1)"), 0);
+  assert.equal(evaluateSafeArithmetic("log10(1000)"), 3);
+  assert.equal(evaluateSafeArithmetic("floor(4.9)"), 4);
+  assert.equal(evaluateSafeArithmetic("ceil(4.1)"), 5);
+});
+test("safe evaluator rejects unsafe syntax and invalid domains", () => {
+  assert.throws(() => evaluateSafeArithmetic("process.exit()"));
+  assert.throws(() => evaluateSafeArithmetic("sqrt(-1)"));
+  assert.throws(() => evaluateSafeArithmetic("5 / 0"));
+});
+test("pair verifier compares evaluated values", () => {
+  assert.equal(verifyArithmeticPair("sqrt(144) + 2", "14"), true);
+  assert.equal(verifyArithmeticPair("sqrt(144)", "13"), false);
+});
