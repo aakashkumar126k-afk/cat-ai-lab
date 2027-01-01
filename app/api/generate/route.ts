@@ -906,10 +906,14 @@ async function generateExactTopicQuestions(
   const providersUsed = new Set<string>();
   const seenQuestions = new Set<string>();
   const existingQuestions = await readExistingQuantQuestions();
+  const rejectionCounts: Record<string, number> = {};
+  const reasonCounts: Record<string, number> = {};
   const { sectionLabel } = getTopicBlueprints(topic);
   const expectedPillar = classifyQuantPillar({ section: sectionLabel });
   let safetyRounds = 0;
   const logRejected = async (question: Question, failureStage: "validation" | "verification" | "duplicate", reason: string, provider: string) => {
+    rejectionCounts[failureStage] = (rejectionCounts[failureStage] || 0) + 1;
+    reasonCounts[reason] = (reasonCounts[reason] || 0) + 1;
     try { await appendQuantRejectedEntries([createQuantRejectedEntry({ question: question.question, failureStage, reason, topic: question.topic || topic, provider, model: provider })]); }
     catch (error) { console.error("Could not append Quant rejection log:", error); }
   };
@@ -1008,6 +1012,7 @@ async function generateExactTopicQuestions(
   return {
     questions: verified,
     providers: Array.from(providersUsed),
+    diagnostics: { rejectedByStage: rejectionCounts, topReasons: Object.entries(reasonCounts).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([reason,count])=>({reason,count})) },
   };
 }
 
