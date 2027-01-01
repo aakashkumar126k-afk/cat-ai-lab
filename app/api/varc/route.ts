@@ -417,6 +417,7 @@ async function readVarcVault(): Promise<VarcVaultState> {
       headers: { Authorization: `Bearer ${redis.token}`, "Content-Type": "application/json" },
       body: JSON.stringify(["GET", REDIS_VARC_KEY]),
       cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) throw new Error("Redis HTTP " + response.status);
     const payload = await response.json();
@@ -493,6 +494,7 @@ async function writeVarcVault(vault: VarcVaultState): Promise<void> {
       headers: { Authorization: `Bearer ${redis.token}`, "Content-Type": "application/json" },
       body: JSON.stringify(["EVAL", script, "1", REDIS_VARC_KEY, JSON.stringify(vault)]),
       cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) throw new Error("Redis HTTP " + response.status);
     const payload = await response.json();
@@ -566,6 +568,7 @@ async function consumeRcEssaysAtomically(essayIds: string[]): Promise<{ queue: V
     headers: { Authorization: `Bearer ${redis.token}`, "Content-Type": "application/json" },
     body: JSON.stringify(["EVAL", script, "1", REDIS_VARC_KEY, JSON.stringify(essayIds)]),
     cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
   });
   if (!response.ok) throw new Error("Atomic RC consumption failed: Redis HTTP " + response.status);
   const payload = await response.json();
@@ -629,6 +632,7 @@ async function archiveRcEssaysAtomically(essays: VarcEssay[]): Promise<{ saved: 
     headers: { Authorization: `Bearer ${redis.token}`, "Content-Type": "application/json" },
     body: JSON.stringify(["EVAL", script, "1", REDIS_VARC_KEY, JSON.stringify(essays)]),
     cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
   });
   if (!response.ok) throw new Error("Atomic RC archive failed: Redis HTTP " + response.status);
   const payload = await response.json();
@@ -684,6 +688,7 @@ async function mutateVarcVaultAtomically(
     headers: { Authorization: `Bearer ${redis.token}`, "Content-Type": "application/json" },
     body: JSON.stringify(["EVAL", script, "1", REDIS_VARC_KEY, operation, JSON.stringify(payload)]),
     cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
   });
   if (!response.ok) throw new Error("Atomic VARC update failed: Redis HTTP " + response.status);
   const result = await response.json();
