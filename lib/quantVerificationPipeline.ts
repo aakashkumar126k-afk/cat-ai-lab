@@ -14,7 +14,7 @@ export type QuantVerificationQuestion = {
 
 type Parsed = { primary: string; alternate?: string };
 function parseVerifierJson(raw:string):any{
- const cleaned=raw.replace(/<think>[\\s\\S]*?<\\/think>/gi,"").replace(/^\\s*```(?:json)?/i,"").replace(/```\\s*$/,"").trim();
+ const cleaned=raw.replace(/<think>[\s\S]*?<\/think>/gi,"").trim();
  const start=cleaned.indexOf("{"),end=cleaned.lastIndexOf("}");
  if(start<0||end<=start)throw new Error("Provider returned reasoning-only or empty verifier content.");
  return JSON.parse(cleaned.slice(start,end+1));
