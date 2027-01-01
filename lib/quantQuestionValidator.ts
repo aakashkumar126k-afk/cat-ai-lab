@@ -51,14 +51,14 @@ export function validateBaseDigits(question: string, answer?: string): boolean {
  });
  if (!valid.length) return false;
  const lower=question.toLowerCase();
- const baseVariable=vars.find(variable => new RegExp("\\b(?:value of|find|determine)\\s+(?:the\\s+)?(?:base\\s+)?" + variable + "\\b").test(lower));
- if (baseVariable && answer !== undefined) return valid.some(values => String(values[baseVariable]) === String(Number(answer)));
  const sumMatch=question.match(/minimum\s+(?:possible\s+)?value\s+of\s+([a-z])\s*\+\s*([a-z])/i);
  if (sumMatch && answer !== undefined) {
   const a=sumMatch[1].toLowerCase(), b=sumMatch[2].toLowerCase();
   return valid.some(values => values[a] !== undefined && values[b] !== undefined && values[a]+values[b]===Number(answer)) &&
     Number(answer)===Math.min(...valid.map(values => values[a]+values[b]).filter(Number.isFinite));
  }
+ const baseVariable=vars.find(variable => new RegExp("\\b(?:value of|find|determine)\\s+(?:the\\s+)?(?:base\\s+)?" + variable + "\\b").test(lower));
+ if (baseVariable && answer !== undefined) return valid.some(values => String(values[baseVariable]) === String(Number(answer)));
  return true;
 }
 export function validateTitaConstraints(q:QuantValidationQuestion):string[]{
