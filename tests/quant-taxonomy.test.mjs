@@ -28,6 +28,13 @@ test("flags caselet and table formats for primary-chapter review", () => {
   );
 });
 
+test("recognizes a chapter when the generator prefixes its pillar", () => {
+  assert.equal(
+    classifyQuantPillar({ topic: "Arithmetic - Percentages" }),
+    "Arithmetic"
+  );
+});
+
 test("flags a mixed legacy chapter rather than silently assigning it", () => {
   assert.equal(
     classifyQuantPillar({ section: "Number System", chapter: "Simplification & Series" }),
