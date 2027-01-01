@@ -40,13 +40,22 @@ function getRedisConfig(): { url: string; token: string } | null {
 }
 
 function isCleanQuestion(q: any): q is StoredQuestion {
-  if (!q || typeof q.question !== "string" || q.question.trim().length === 0) {
+  if (
+    !q ||
+    typeof q.id !== "string" ||
+    !q.id.trim() ||
+    typeof q.question !== "string" ||
+    q.question.trim().length === 0 ||
+    !["MCQ", "TITA"].includes(q.questionType)
+  ) {
     return false;
   }
-  const qType = q.questionType === "TITA" ? "TITA" : "MCQ";
-  if (qType === "TITA") {
+
+  if (q.questionType === "TITA") {
     return Boolean(String(q.titaAnswer ?? "").trim());
   }
+
+  if (!["A", "B", "C", "D"].includes(q.correctAnswer)) return false;
   const opts = q.options;
   if (!opts || typeof opts !== "object") return false;
   const vals = [
