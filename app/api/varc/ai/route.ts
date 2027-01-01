@@ -123,41 +123,46 @@ async function generateJsonWithFallback(
   if (geminiKey) {
     const ai = new GoogleGenAI({ apiKey: geminiKey });
     for (const model of GEMINI_MODELS) {
-      try {
-        const res = await ai.models.generateContent({
-          model,
-          contents: prompt,
-          config: {
-            responseMimeType: "application/json",
-            temperature: 0.2,
-            maxOutputTokens,
-          },
-        });
-        if (res.text?.trim()) {
-          const finishReason = res.candidates?.[0]?.finishReason;
-          if (finishReason === "MAX_TOKENS") {
-            providerDiagnostics.push("Gemini/" + model + ": output reached the token limit (MAX_TOKENS)");
-            console.warn("VARC AI (Gemini/" + model + ") hit its output token limit; trying the next model");
-            continue;
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        try {
+          const res = await ai.models.generateContent({
+            model,
+            contents: prompt,
+            config: {
+              responseMimeType: "application/json",
+              temperature: 0.2,
+              maxOutputTokens,
+            },
+          });
+          if (res.text?.trim()) {
+            const finishReason = res.candidates?.[0]?.finishReason;
+            if (finishReason === "MAX_TOKENS") {
+              providerDiagnostics.push("Gemini/" + model + ": output reached the token limit (MAX_TOKENS)");
+              console.warn("VARC AI (Gemini/" + model + ") hit its output token limit; trying the next model");
+              break;
+            }
+            try {
+              extractJsonObject(res.text);
+              return res.text;
+            } catch (err) {
+              const reason = err instanceof Error ? err.message : String(err);
+              providerDiagnostics.push("Gemini/" + model + ": invalid/incomplete JSON: " + reason.slice(0, 160));
+              console.warn("VARC AI (Gemini/" + model + ") returned incomplete JSON; trying the next model");
+              break;
+            }
           }
-          try {
-            extractJsonObject(res.text);
-            return res.text;
-          } catch (err) {
-            const reason = err instanceof Error ? err.message : String(err);
-            providerDiagnostics.push("Gemini/" + model + ": invalid/incomplete JSON: " + reason.slice(0, 160));
-            console.warn("VARC AI (Gemini/" + model + ") returned incomplete JSON; trying the next model");
-            continue;
-          }
+          providerDiagnostics.push("Gemini/" + model + ": empty response");
+          break;
+        } catch (err) {
+          const message = err instanceof Error ? err.message : String(err);
+          providerDiagnostics.push(
+            "Gemini/" + model + ": " + message.replace(/\\s+/g, " ").slice(0, 240)
+          );
+          console.error("VARC AI (" + model + ") failed:", err);
+          const transient = /429|RESOURCE_EXHAUSTED|quota exceeded|rate.?limit|503|UNAVAILABLE|502|504|temporar/i.test(message);
+          if (!transient || attempt === 1) break;
+          await new Promise((resolve) => setTimeout(resolve, 2500));
         }
-        providerDiagnostics.push("Gemini/" + model + ": empty response");
-      } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        providerDiagnostics.push(
-          "Gemini/" + model + ": " + message.replace(/\s+/g, " ").slice(0, 240)
-        );
-        console.error("VARC AI (" + model + ") failed:", err);
-        if (/429|RESOURCE_EXHAUSTED|quota exceeded|rate.?limit/i.test(message)) break;
       }
     }
   }
