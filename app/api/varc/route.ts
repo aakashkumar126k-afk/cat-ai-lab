@@ -479,7 +479,7 @@ async function writeVarcVault(vault: VarcVaultState): Promise<void> {
     "incoming.rcLibrary = ordered",
     "redis.call('SET', KEYS[1], cjson.encode(incoming))",
     "return 'OK'"
-  ].join("\\n");
+  ].join("\n");
   try {
     const response = await fetch(redis.url, {
       method: "POST",
