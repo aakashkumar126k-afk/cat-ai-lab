@@ -1,104 +1,29 @@
-/**
- * Safe deterministic arithmetic evaluator for generated Quant answer checks.
- * Supports numeric literals, parentheses, unary +/- and + - * / **.
- * No eval, Function constructor, identifiers, property access or arbitrary code.
- */
-type Token = { type: "number" | "operator" | "eof"; value: string };
-
-function tokenize(input: string): Token[] {
-  if (input.length > 500) throw new Error("Expression too long.");
-  const tokens: Token[] = [];
-  let i = 0;
-  while (i < input.length) {
-    const ch = input[i];
-    if (/\s/.test(ch)) { i++; continue; }
-    if (/[0-9.]/.test(ch)) {
-      const match = input.slice(i).match(/^(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?/i);
-      if (!match) throw new Error("Invalid number.");
-      const value = match[0];
-      if (!Number.isFinite(Number(value))) throw new Error("Non-finite number.");
-      tokens.push({ type: "number", value });
-      i += value.length;
-      continue;
-    }
-    if (input.startsWith("**", i)) {
-      tokens.push({ type: "operator", value: "**" }); i += 2; continue;
-    }
-    if ("+-*/()^".includes(ch)) {
-      tokens.push({ type: "operator", value: ch === "^" ? "**" : ch }); i++; continue;
-    }
-    throw new Error("Unsupported expression token.");
-  }
-  tokens.push({ type: "eof", value: "" });
-  return tokens;
+/** Safe, bounded evaluator for numeric expressions. Never executes arbitrary JavaScript. */
+type Token={type:"number"|"identifier"|"operator"|"eof";value:string};
+const FUNCTIONS:Record<string,(x:number)=>number>={sqrt:Math.sqrt,abs:Math.abs,log:Math.log,log10:Math.log10,floor:Math.floor,ceil:Math.ceil};
+function tokenize(input:string):Token[]{
+ if(input.length>500)throw Error("Expression too long");
+ const out:Token[]=[];let i=0;
+ while(i<input.length){const c=input[i];if(/\s/.test(c)){i++;continue;}
+ const n=input.slice(i).match(/^(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?/i);
+ if(n){if(!Number.isFinite(Number(n[0])))throw Error("Invalid number");out.push({type:"number",value:n[0]});i+=n[0].length;continue;}
+ const id=input.slice(i).match(/^[a-zA-Z]+/);if(id){out.push({type:"identifier",value:id[0].toLowerCase()});i+=id[0].length;continue;}
+ if(input.startsWith("**",i)){out.push({type:"operator",value:"**"});i+=2;continue;}
+ if("+-*/%^()".includes(c)){out.push({type:"operator",value:c==="^"?"**":c});i++;continue;}
+ throw Error("Unsupported token");
+ }
+ out.push({type:"eof",value:""});return out;
 }
-
-export function evaluateSafeArithmetic(input: string): number {
-  const tokens = tokenize(input);
-  let index = 0;
-  const peek = () => tokens[index];
-  const take = () => tokens[index++];
-  const checked = (n: number) => {
-    if (!Number.isFinite(n) || Math.abs(n) > 1e15) throw new Error("Arithmetic overflow.");
-    return n;
-  };
-  const primary = (): number => {
-    const t = take();
-    if (t.value === "+" || t.value === "-") {
-      const n = primary(); return checked(t.value === "-" ? -n : n);
-    }
-    if (t.value === "(") {
-      const n = add();
-      if (take().value !== ")") throw new Error("Missing closing parenthesis.");
-      return n;
-    }
-    if (t.type === "number") return Number(t.value);
-    throw new Error("Expected a number.");
-  };
-  const power = (): number => {
-    const left = primary();
-    if (peek().value === "**") {
-      take();
-      const right = unary();
-      if (Math.abs(right) > 100) throw new Error("Exponent out of range.");
-      return checked(left ** right);
-    }
-    return left;
-  };
-  const unary = (): number => {
-    if (peek().value === "+") { take(); return unary(); }
-    if (peek().value === "-") { take(); return -unary(); }
-    return power();
-  };
-  const multiply = (): number => {
-    let value = unary();
-    while (["*", "/"].includes(peek().value)) {
-      const op = take().value, rhs = unary();
-      if (op === "/" && rhs === 0) throw new Error("Division by zero.");
-      value = checked(op === "*" ? value * rhs : value / rhs);
-    }
-    return value;
-  };
-  const add = (): number => {
-    let value = multiply();
-    while (["+", "-"].includes(peek().value)) {
-      const op = take().value, rhs = multiply();
-      value = checked(op === "+" ? value + rhs : value - rhs);
-    }
-    return value;
-  };
-  const result = add();
-  if (peek().type !== "eof") throw new Error("Unexpected trailing token.");
-  return checked(result);
+export function evaluateSafeArithmetic(input:string):number{
+ const ts=tokenize(input);let i=0;const peek=()=>ts[i];const take=()=>ts[i++];
+ const check=(n:number)=>{if(!Number.isFinite(n)||Math.abs(n)>1e15)throw Error("Invalid/overflow result");return n;};
+ const add=():number=>{let x=mul();while(peek().value==="+"||peek().value==="-"){const op=take().value,y=mul();x=check(op==="+"?x+y:x-y);}return x;};
+ const mul=():number=>{let x=unary();while(["*","/","%"].includes(peek().value)){const op=take().value,y=unary();if((op==="/"||op==="%")&&y===0)throw Error("Division by zero");x=check(op==="*"?x*y:op==="/"?x/y:x%y);}return x;};
+ const unary=():number=>{if(peek().value==="+"){take();return unary();}if(peek().value==="-"){take();return -unary();}return power();};
+ const power=():number=>{let x=primary();if(peek().value==="**"){take();x=check(x**unary());}return x;};
+ const primary=():number=>{const t=take();if(t.value==="("){const x=add();if(take().value!==")")throw Error("Missing )");return x;}if(t.type==="number")return Number(t.value);
+ if(t.type==="identifier"&&FUNCTIONS[t.value]&&take().value==="("){const x=add();if(take().value!==")")throw Error("Missing function )");const y=FUNCTIONS[t.value](x);if(!Number.isFinite(y))throw Error("Invalid function domain");return check(y);}
+ throw Error("Expected number or supported function");};
+ const value=add();if(peek().type!=="eof")throw Error("Trailing tokens");return check(value);
 }
-
-export function verifyArithmeticPair(expression: string, expected: string): boolean {
-  try {
-    const actual = evaluateSafeArithmetic(expression);
-    const target = evaluateSafeArithmetic(expected);
-    return Number.isFinite(actual) && Number.isFinite(target) &&
-      Math.abs(actual - target) <= 1e-9 * Math.max(1, Math.abs(target));
-  } catch {
-    return false;
-  }
-}
+export function verifyArithmeticPair(expression:string,expected:string):boolean{try{const a=evaluateSafeArithmetic(expression),b=evaluateSafeArithmetic(expected);return Math.abs(a-b)<=1e-9*Math.max(1,Math.abs(b));}catch{return false;}}
