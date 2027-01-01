@@ -28,6 +28,7 @@ type Question = {
     expression: string;
     expected: string;
   };
+  cat_relevance?: "High" | "Medium" | "Low";
 };
 
 type GeneratedSet = {
@@ -661,6 +662,7 @@ async function generateExactTopicQuestions(
       verified.push({
         ...candidate,
         topic: cleanTopic,
+        cat_relevance: deterministic.cat_relevance,
       });
     }
   }
