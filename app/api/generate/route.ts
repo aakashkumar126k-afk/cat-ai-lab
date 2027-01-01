@@ -647,6 +647,16 @@ async function generateWithGemini(
   return response.text;
 }
 
+async function generateWithGroq(prompt:string,modelName:string,apiKey:string):Promise<{content:string;usedModel:string}>{
+ const response=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+apiKey},body:JSON.stringify({model:modelName,messages:[{role:"system",content:"You are a senior CAT Quant paper setter. Return only one valid JSON object with a questions array. Do not emit chain-of-thought or reasoning outside JSON."},{role:"user",content:prompt}],response_format:{type:"json_object"},temperature:0.25,max_tokens:4500}),signal:AbortSignal.timeout(28000)});
+ if(!response.ok)throw new Error("Groq ("+modelName+") failed with status "+response.status+": "+(await response.text()).slice(0,300));
+ const data=await response.json(),message=data?.choices?.[0]?.message,raw=message?.content;
+ const content=typeof raw==="string"?raw:Array.isArray(raw)?raw.map((part:any)=>part?.text||"").join(""):"";
+ const cleaned=content.replace(/<think>[\\s\\S]*?<\\/think>/gi,"").trim();
+ if(!cleaned||!cleaned.includes("{"))throw new Error("Groq ("+modelName+") returned empty or reasoning-only content.");
+ return {content:cleaned,usedModel:data.model||modelName};
+}
+
 async function generateWithOpenRouter(
   prompt: string,
   modelName: string,
@@ -678,7 +688,7 @@ async function generateWithOpenRouter(
         temperature: 0.35,
         max_tokens: 3500,
       }),
-      signal: AbortSignal.timeout(180000),
+      signal: AbortSignal.timeout(28000),
     }
   );
 
@@ -707,7 +717,7 @@ async function generateRawBatch(
   fallbackTopic: string
 ): Promise<GeneratedSet> {
   const geminiKeys = getApiKeys("GEMINI_API_KEY");
-  const openRouterKeys = getApiKeys("OPENROUTER_API_KEY");
+  const openRouterKeys = getApiKeys("OPENROUTER_API_KEY");\n  const groqKeys = getApiKeys("GROQ_API_KEY");
 
   const providers: Array<{
     name: string;
@@ -727,6 +737,8 @@ async function generateRawBatch(
     }
   }
 
+  for(let k=0;k<groqKeys.length;k++)for(const model of GROQ_MODELS){providers.push({name:`Groq (${model} #${k+1})`,generate:async(p:string)=>{const res=await generateWithGroq(p,model,groqKeys[k]);return {content:res.content,actualName:`Groq (${res.usedModel} #${k+1})`};},attempts:1});}
+
   for (let k = 0; k < openRouterKeys.length; k++) {
     for (const model of OPENROUTER_MODELS) {
       providers.push({
@@ -738,7 +750,7 @@ async function generateRawBatch(
             actualName: `OpenRouter (${res.usedModel} #${k + 1})`,
           };
         },
-        attempts: 3,
+        attempts: 1,
       });
     }
   }
@@ -1063,7 +1075,7 @@ export async function POST(request: Request) {
     const geminiKeys = getApiKeys("GEMINI_API_KEY");
     const openRouterKeys = getApiKeys("OPENROUTER_API_KEY");
 
-    if (geminiKeys.length === 0 && openRouterKeys.length === 0) {
+    const groqKeys = getApiKeys("GROQ_API_KEY");\n\n    if (geminiKeys.length === 0 && groqKeys.length === 0 && openRouterKeys.length === 0) {
       return NextResponse.json(
         {
           error:
