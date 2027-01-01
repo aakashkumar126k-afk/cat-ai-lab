@@ -530,12 +530,48 @@ Return ONLY valid JSON with these exact keys:
               throw new Error("Provider did not return exactly four complete questions for passage " + (passageIndex + 1) + ".");
             }
             const questions = (parsedOne as { questions: unknown[] }).questions.map((question) => makeExplanationShuffleSafe(question));
-            questions.forEach((question) => {
-              if (!question || typeof question !== "object" || !("evidence" in question) || typeof (question as { evidence?: unknown }).evidence !== "string") return;
-              const q = question as { evidence: string };
-              const exactQuote = recoverExactEvidenceQuote(source.text, q.evidence);
-              if (exactQuote) q.evidence = exactQuote;
+            const auditIssues: string[] = [];
+            questions.forEach((question, questionIndex) => {
+              if (!question || typeof question !== "object") {
+                auditIssues.push("Question " + (questionIndex + 1) + " is not an object.");
+                return;
+              }
+              const q = question as Record<string, unknown>;
+              if (typeof q.evidence === "string") {
+                const exactQuote = recoverExactEvidenceQuote(source.text, q.evidence);
+                if (exactQuote) q.evidence = exactQuote;
+              }
+              const audit = q.qualityAudit && typeof q.qualityAudit === "object"
+                ? q.qualityAudit as Record<string, unknown>
+                : null;
+              const options = q.options && typeof q.options === "object"
+                ? q.options as Record<string, unknown>
+                : null;
+              if (!audit || !options) {
+                auditIssues.push("Question " + (questionIndex + 1) + " is missing options or qualityAudit.");
+                return;
+              }
+              const words = (value: unknown) => typeof value === "string" ? value.trim().split(/\\s+/).filter(Boolean).length : 0;
+              if (words(audit.reasoningPath) < 12) auditIssues.push("Question " + (questionIndex + 1) + " reasoningPath needs at least 12 words and linked reasoning steps.");
+              if (words(audit.whyClosestDistractorFails) < 8) auditIssues.push("Question " + (questionIndex + 1) + " whyClosestDistractorFails needs at least 8 specific words.");
+              if (words(audit.whyCorrectAnswerWins) < 10) auditIssues.push("Question " + (questionIndex + 1) + " whyCorrectAnswerWins needs at least 10 specific words.");
+              const answer = String(q.correctAnswer || "");
+              const wrongOptions = ["A", "B", "C", "D"]
+                .filter((letter) => letter !== answer)
+                .map((letter) => options[letter])
+                .filter((value): value is string => typeof value === "string");
+              const candidate = String(audit.closestDistractorText || "").trim();
+              const normalized = (value: string) => value.toLowerCase().replace(/\\s+/g, " ").replace(/[“”‘’]/g, "'").trim();
+              const exactWrongOption = wrongOptions.find((option) => normalized(option) === normalized(candidate));
+              if (!exactWrongOption) {
+                auditIssues.push("Question " + (questionIndex + 1) + " closestDistractorText must copy one complete incorrect option exactly.");
+              } else {
+                // Canonicalize harmless casing/whitespace differences only; never
+                // substitute a different distractor or weaken the content check.
+                audit.closestDistractorText = exactWrongOption;
+              }
             });
+            if (auditIssues.length) throw new Error(auditIssues.join(" "));
             passageQuestions = questions;
             break;
           } catch (err) {
