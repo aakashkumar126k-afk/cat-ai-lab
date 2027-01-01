@@ -631,7 +631,9 @@ export async function POST(request: Request) {
         const prefix = text.toLowerCase().replace(/\s+/g, " ").slice(0, 75);
         if (!prefix || seen.has(prefix)) continue;
 
-        const rawType = String(rawQ?.questionType || "MCQ").toUpperCase();
+        const rawType = String(rawQ?.questionType ?? "").trim().toUpperCase();
+        // Imports must declare their question format explicitly; do not silently
+        // reinterpret missing metadata as an MCQ.
         if (rawType !== "MCQ" && rawType !== "TITA") {
           invalid += 1;
           continue;
