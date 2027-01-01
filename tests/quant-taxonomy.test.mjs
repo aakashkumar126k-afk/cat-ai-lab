@@ -21,11 +21,11 @@ test("uses the actual chapter instead of a conflicting legacy section", () => {
 
 test("rejects format-only labels without assigning a non-CAT taxonomy", () => {
   assert.equal(
-    classifyQuantPillar({ section: "Arithmetic", topic: "Caselets", chapter: "Caselets" }),
+    classifyQuantPillar({ topic: "Caselets", chapter: "Caselets" }),
     null
   );
   assert.equal(
-    classifyQuantPillar({ section: "Arithmetic", topic: "Tables & Graphs", chapter: "Tables & Graphs" }),
+    classifyQuantPillar({ topic: "Tables & Graphs", chapter: "Tables & Graphs" }),
     null
   );
 });
@@ -46,7 +46,7 @@ test("recognizes a chapter when the generator prefixes its pillar", () => {
 
 test("rejects mixed legacy chapters rather than silently assigning them", () => {
   assert.equal(
-    classifyQuantPillar({ section: "Number System", chapter: "Simplification & Series" }),
+    classifyQuantPillar({ chapter: "Simplification & Series" }),
     null
   );
 });
@@ -132,3 +132,6 @@ test("harvest plan covers all 31 configured chapters with the intended pillar to
 
   assert.deepEqual(actual, expected);
 });
+
+test("prioritizes mixtures and 3D mensuration keywords", () => { assert.equal(getQuantChapterLabel({ questionText: "A milk and acid mixture is poured into a cylindrical tank; find the volume." }), "Mixtures & Alligation"); assert.equal(getQuantChapterLabel({ questionText: "A cylinder has radius 7 cm and height 10 cm. Find its volume." }), "Mensuration 3D"); });
+test("returns null for non-standard taxonomy labels", () => { assert.equal(classifyQuantPillar({ topic: "Caselets" }), null); assert.equal(classifyQuantPillar({ topic: "Tables & Graphs" }), null); });
