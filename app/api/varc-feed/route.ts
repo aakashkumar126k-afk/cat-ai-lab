@@ -243,8 +243,6 @@ async function fetchFullArticleText(url: string): Promise<string> {
       .sort((left, right) => countWords(right) - countWords(left));
     const namedArticleText = namedArticleCandidates[0] || "";
     const namedArticleParagraphs = namedArticleText ? namedArticleText.split(/\n\n+/) : [];
-    const pageParagraphs = extractParagraphs(html);
-
     // Stanford Encyclopedia entries put the opening overview in #preamble
     // and the numbered argument in #main-text. The largest container alone
     // starts at section 1 and loses the entry's introduction.
@@ -257,8 +255,6 @@ async function fetchFullArticleText(url: string): Promise<string> {
       : "";
 
     const articleText = articleParagraphs.join("\n\n").trim();
-    const pageText = pageParagraphs.join("\n\n").trim();
-
     // Prefer bounded publisher article containers. Do not promote every
     // paragraph on the page to article text: that fallback can pull in
     // recommendation cards, navigation, references, and unrelated stories.
