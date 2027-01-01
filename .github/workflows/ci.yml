@@ -1,4 +1,5 @@
 name: CAT AI LAB CI
+# Keep the VARC RC provider fallback fix covered by the same full verification workflow.
 
 on:
   pull_request:
