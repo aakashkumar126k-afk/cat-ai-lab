@@ -37,7 +37,8 @@ function equalNumeric(a: string, b: string): boolean {
   } catch { return false; }
 }
 
-export { rejectFakeExpression } from "./quantExpressionGrounding.ts";
+import { rejectFakeExpression } from "./quantExpressionGrounding";
+export { rejectFakeExpression };
 
 
 async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
