@@ -122,6 +122,110 @@ async function readBank(): Promise<StoredQuestion[]> {
   }
 }
 
+const CONSUMED_REDIS_KEY = "cat_ai_lab:consumed_questions_v1";
+
+const MERGE_BANK_SCRIPT = `
+local raw = redis.call("GET", KEYS[1])
+local bank = {}
+if raw then bank = cjson.decode(raw) end
+local incoming = cjson.decode(ARGV[1])
+local seen = {}
+for _, q in ipairs(bank) do
+  if q.id then seen[tostring(q.id)] = true end
+end
+local added = 0
+for _, q in ipairs(incoming) do
+  local id = tostring(q.id or "")
+  if id ~= "" and not seen[id] then
+    table.insert(bank, q)
+    seen[id] = true
+    added = added + 1
+  end
+end
+redis.call("SET", KEYS[1], cjson.encode(bank))
+return cjson.encode({ ok = true, total = #bank, added = added })
+`;
+
+const CONSUME_BANK_SCRIPT = `
+local raw = redis.call("GET", KEYS[1])
+if not raw then return cjson.encode({ ok = false, reason = "bank_missing" }) end
+local bank = cjson.decode(raw)
+local requested = cjson.decode(ARGV[1])
+local wanted = {}
+for _, id in ipairs(requested) do wanted[tostring(id)] = true end
+local selected = {}
+local remaining = {}
+for _, q in ipairs(bank) do
+  local id = tostring(q.id or "")
+  if wanted[id] then
+    table.insert(selected, q)
+    wanted[id] = nil
+  else
+    table.insert(remaining, q)
+  end
+end
+for _, stillWanted in pairs(wanted) do
+  if stillWanted then return cjson.encode({ ok = false, reason = "stale_selection" }) end
+end
+if #selected ~= #requested then
+  return cjson.encode({ ok = false, reason = "duplicate_or_missing_id" })
+end
+redis.call("SET", KEYS[1], cjson.encode(remaining))
+for _, q in ipairs(selected) do
+  redis.call("RPUSH", KEYS[2], cjson.encode({
+    id = q.id,
+    testId = ARGV[3],
+    consumedAt = ARGV[2],
+    question = q.question,
+    chapter = q.chapter,
+    topic = q.topic,
+    section = q.section,
+    record = q
+  }))
+end
+return cjson.encode({ ok = true, questions = selected, total = #remaining })
+`;
+
+async function runRedisEval(
+  script: string,
+  keys: string[],
+  args: string[]
+): Promise<any> {
+  const redis = getRedisConfig();
+  if (!redis) throw new Error("Atomic Vault operations require Redis.");
+  const command = ["EVAL", script, String(keys.length), ...keys, ...args];
+  const res = await fetch(redis.url, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${redis.token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(command),
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`Redis command failed with HTTP ${res.status}.`);
+  const data = await res.json();
+  if (typeof data?.result !== "string") {
+    throw new Error("Redis returned an unexpected atomic-operation response.");
+  }
+  return JSON.parse(data.result);
+}
+
+async function consumeBankAtomically(
+  ids: string[],
+  testId: string
+): Promise<{ ok: boolean; reason?: string; questions?: StoredQuestion[]; total?: number }> {
+  const uniqueIds = Array.from(new Set(ids.map(String).filter(Boolean)));
+  if (uniqueIds.length !== ids.length || uniqueIds.length === 0) {
+    return { ok: false, reason: "invalid_selection" };
+  }
+  return runRedisEval(
+    CONSUME_BANK_SCRIPT,
+    [REDIS_KEY, CONSUMED_REDIS_KEY],
+    [JSON.stringify(uniqueIds), new Date().toISOString(), testId]
+  );
+}
+
 async function writeBank(questions: StoredQuestion[]): Promise<boolean> {
   if (!Array.isArray(questions)) return false;
 
@@ -131,31 +235,23 @@ async function writeBank(questions: StoredQuestion[]): Promise<boolean> {
 
   if (redis) {
     try {
-      const res = await fetch(redis.url, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${redis.token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(["SET", REDIS_KEY, JSON.stringify(cleaned)]),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        redisSaved = data?.result === "OK";
-      }
+      const result = await runRedisEval(
+        MERGE_BANK_SCRIPT,
+        [REDIS_KEY],
+        [JSON.stringify(cleaned)]
+      );
+      redisSaved = Boolean(result?.ok);
     } catch (err) {
-      console.error("Redis write failed:", err);
+      console.error("Redis atomic merge failed:", err);
     }
   }
 
   try {
     const dir = path.dirname(BANK_PATH);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(BANK_PATH, JSON.stringify(cleaned, null, 2), "utf-8");
   } catch {
-    // Read-only filesystem fallback
+    // Read-only filesystem fallback.
   }
 
   return redisSaved;
