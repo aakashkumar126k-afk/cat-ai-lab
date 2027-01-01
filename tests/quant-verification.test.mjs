@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { evaluateSafeArithmetic, verifyArithmeticPair } from "../lib/quantIndependentVerifier.ts";
+import { getGeminiQuotaCooldownMs } from "../lib/quantAiRateLimiter.ts";
 
 test("safe evaluator supports arithmetic and modulo", () => {
   assert.equal(evaluateSafeArithmetic("17 % 5"), 2);
@@ -22,4 +23,11 @@ test("safe evaluator rejects unsafe syntax and invalid domains", () => {
 test("pair verifier compares evaluated values", () => {
   assert.equal(verifyArithmeticPair("sqrt(144) + 2", "14"), true);
   assert.equal(verifyArithmeticPair("sqrt(144)", "13"), false);
+});
+
+test("opens long cooldown for Gemini daily quota and retry delays over 60 seconds",()=>{
+ assert.equal(getGeminiQuotaCooldownMs(new Error("GenerateRequestsPerDay limit exceeded")),24*60*60*1000);
+ assert.equal(getGeminiQuotaCooldownMs(new Error('retryDelay: "55002s"')),24*60*60*1000);
+ assert.equal(getGeminiQuotaCooldownMs(new Error("retry in 90s")),90000);
+ assert.equal(getGeminiQuotaCooldownMs(new Error("retry in 20s")),0);
 });
