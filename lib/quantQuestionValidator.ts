@@ -1,13 +1,64 @@
 export type QuantValidationQuestion={question:string;questionType:"MCQ"|"TITA";options?:Record<string,string>;correctAnswer?:string;titaAnswer?:string;topic?:string;chapter?:string};
 export type ValidationResult={valid:boolean;reasons:string[];cat_relevance:"High"|"Medium"|"Low"};
 const DRAFT_PATTERNS=[/\bwait\b/i,/\blet us simplify\b/i,/\blet us modify\b/i,/\bactually\b/i,/\bhold on\b/i,/\bwe need to\b/i,/\bfirstly,?\s+let us\b/i,/\bnow let us\b/i,/\bsolution:\s*$/i,/\banswer is\b/i];
-function getBase(text:string):number|null{const m=text.match(/\bbase\s*([2-9]|1[0-6])\b/i)||text.match(/\bin base\s*([2-9]|1[0-6])\b/i);return m?Number(m[1]):null;}
-export function validateBaseDigits(question:string):boolean{
- const base=getBase(question);if(!base)return true;
- const literals=[...question.matchAll(/\b([0-9A-F]+)\s*\(\s*base\s*([2-9]|1[0-6])\s*\)/gi)];
- if(literals.length){return literals.every(m=>[...m[1].toUpperCase()].every(ch=>parseInt(ch,16)<Number(m[2])));}
- const digitMention=question.match(/\b(?:digits?|number)\s+([0-9,\s]+)\s+(?:in|of)\s+base\s*([2-9]|1[0-6])/i);
- if(digitMention)return digitMention[1].split(/[,\s]+/).filter(Boolean).every(d=>Number(d)<Number(digitMention[2]));
+function parseBaseValue(digits: string, base: number): number | null {
+ if (!Number.isInteger(base) || base < 2 || base > 36) return null;
+ let value = 0;
+ for (const char of digits.toUpperCase()) {
+  const digit = parseInt(char, 36);
+  if (!Number.isInteger(digit) || digit < 0 || digit >= base) return null;
+  value = value * base + digit;
+ }
+ return value;
+}
+type BaseTerm = { digits: string; expression: string };
+function extractBaseTerms(question: string): BaseTerm[] {
+ const terms: BaseTerm[] = [];
+ const patterns = [
+  /\b([0-9A-F]+)\s*\(\s*base\s*([a-z][a-z0-9]*(?:\s*[+-]\s*\d+)?|\d+)\s*\)/gi,
+  /\b([0-9A-F]+)\s+in\s+base\s+([a-z][a-z0-9]*(?:\s*[+-]\s*\d+)?|\d+)\b/gi,
+  /\b([0-9A-F]+)\s+base\s+([a-z][a-z0-9]*(?:\s*[+-]\s*\d+)?|\d+)\b/gi,
+ ];
+ for (const pattern of patterns) for (const match of question.matchAll(pattern)) {
+  if (!terms.some(term => term.digits === match[1] && term.expression.replace(/\s+/g,"") === match[2].replace(/\s+/g,""))) terms.push({digits:match[1],expression:match[2].replace(/\s+/g,"")});
+ }
+ return terms;
+}
+function evaluateBaseExpression(expression: string, variables: Record<string, number>): number | null {
+ const match = expression.match(/^([a-z][a-z0-9]*|\d+)(?:([+-])(\d+))?$/i);
+ if (!match) return null;
+ const base = /^\d+$/.test(match[1]) ? Number(match[1]) : variables[match[1].toLowerCase()];
+ if (!Number.isFinite(base)) return null;
+ return base + (match[2] === "+" ? Number(match[3]) : match[2] === "-" ? -Number(match[3]) : 0);
+}
+export function validateBaseDigits(question: string, answer?: string): boolean {
+ const terms = extractBaseTerms(question);
+ if (!terms.length) return true;
+ const vars = [...new Set(terms.flatMap(term => [...term.expression.matchAll(/[a-z][a-z0-9]*/gi)].map(m => m[0].toLowerCase())))];
+ if (!vars.length) return terms.every(term => parseBaseValue(term.digits, Number(term.expression)) !== null);
+ const assignments: Record<string, number>[] = [];
+ const search = (index: number, current: Record<string, number>) => {
+  if (index === vars.length) { assignments.push({...current}); return; }
+  for (let value=2; value<=36; value++) { current[vars[index]]=value; search(index+1,current); }
+ };
+ search(0,{});
+ const valid = assignments.filter(values => {
+  const converted = terms.map(term => {
+   const base = evaluateBaseExpression(term.expression,values);
+   return base === null ? null : parseBaseValue(term.digits,base);
+  });
+  return !converted.some(value => value === null) && (converted.length < 2 || converted.every(value => value === converted[0]));
+ });
+ if (!valid.length) return false;
+ const lower=question.toLowerCase();
+ const baseVariable=vars.find(variable => new RegExp("\\b(?:value of|find|determine)\\s+(?:the\\s+)?(?:base\\s+)?" + variable + "\\b").test(lower));
+ if (baseVariable && answer !== undefined) return valid.some(values => String(values[baseVariable]) === String(Number(answer)));
+ const sumMatch=question.match(/minimum\s+(?:possible\s+)?value\s+of\s+([a-z])\s*\+\s*([a-z])/i);
+ if (sumMatch && answer !== undefined) {
+  const a=sumMatch[1].toLowerCase(), b=sumMatch[2].toLowerCase();
+  return valid.some(values => values[a] !== undefined && values[b] !== undefined && values[a]+values[b]===Number(answer)) &&
+    Number(answer)===Math.min(...valid.map(values => values[a]+values[b]).filter(Number.isFinite));
+ }
  return true;
 }
 export function validateTitaConstraints(q:QuantValidationQuestion):string[]{
@@ -32,7 +83,8 @@ export function validateQuantQuestion(q:QuantValidationQuestion):ValidationResul
  const reasons:string[]=[];const text=String(q.question??"").trim();
  if(!text)reasons.push("Question text is empty");
  if(DRAFT_PATTERNS.some(rx=>rx.test(text)))reasons.push("Draft or conversational leakage detected");
- if(!validateBaseDigits(text))reasons.push("A digit is not valid for the stated base");
+ const suppliedAnswer = q.questionType === "TITA" ? q.titaAnswer : q.options?.[String(q.correctAnswer ?? "")];
+ if(!validateBaseDigits(text, suppliedAnswer))reasons.push("A digit is not valid for the stated base");
  if(q.questionType==="TITA")reasons.push(...validateTitaConstraints(q));
  if(q.questionType==="MCQ"){
   const opts=["A","B","C","D"].map(k=>String(q.options?.[k]??"").trim());
