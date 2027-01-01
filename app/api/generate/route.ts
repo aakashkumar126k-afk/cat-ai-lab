@@ -777,6 +777,7 @@ async function generateRawBatch(
 
         if (isTransientProviderError(error)) {
           console.warn("Transient provider failure; switching to next configured model/provider.");
+          await wait(300 + Math.floor(Math.random() * 900));
           break;
         }
         if (attempt < provider.attempts - 1) await wait(1000 + Math.floor(Math.random() * 750));
