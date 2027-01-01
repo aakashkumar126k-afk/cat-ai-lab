@@ -410,18 +410,19 @@ function defaultVault(): VarcVaultState {
 
 async function readVarcVault(): Promise<VarcVaultState> {
   const redis = getRedisConfig();
-  if (!redis) return defaultVault();
+  if (!redis) throw new Error("VARC vault persistence is unavailable: Redis credentials are not configured.");
   try {
-    const res = await fetch(redis.url, {
+    const response = await fetch(redis.url, {
       method: "POST",
       headers: { Authorization: `Bearer ${redis.token}`, "Content-Type": "application/json" },
       body: JSON.stringify(["GET", REDIS_VARC_KEY]),
       cache: "no-store",
     });
-    if (!res.ok) return defaultVault();
-    const data = await res.json();
-    if (!data?.result) return defaultVault();
-    let parsed: unknown = data.result;
+    if (!response.ok) throw new Error("Redis HTTP " + response.status);
+    const payload = await response.json();
+    if (payload?.error) throw new Error(String(payload.error));
+    if (!payload?.result) return defaultVault();
+    let parsed: unknown = payload.result;
     if (typeof parsed === "string") parsed = JSON.parse(parsed);
     if (typeof parsed === "string") parsed = JSON.parse(parsed);
     const obj = parsed as Partial<VarcVaultState>;
@@ -435,22 +436,28 @@ async function readVarcVault(): Promise<VarcVaultState> {
       rcConsumedIds: Array.isArray(obj.rcConsumedIds) ? obj.rcConsumedIds : [],
       batchIndex: Number(obj.batchIndex || 0),
     };
-  } catch {
-    return defaultVault();
+  } catch (error) {
+    console.error("VARC Redis read error:", error);
+    throw new Error("Could not safely read the saved VARC vault. No data was changed.");
   }
 }
 
 async function writeVarcVault(vault: VarcVaultState): Promise<void> {
   const redis = getRedisConfig();
-  if (!redis) return;
+  if (!redis) throw new Error("VARC vault persistence is unavailable: Redis credentials are not configured.");
   try {
-    await fetch(redis.url, {
+    const response = await fetch(redis.url, {
       method: "POST",
       headers: { Authorization: `Bearer ${redis.token}`, "Content-Type": "application/json" },
       body: JSON.stringify(["SET", REDIS_VARC_KEY, JSON.stringify(vault)]),
+      cache: "no-store",
     });
-  } catch (err) {
-    console.error("VARC Redis save error:", err);
+    if (!response.ok) throw new Error("Redis HTTP " + response.status);
+    const payload = await response.json();
+    if (payload?.error) throw new Error(String(payload.error));
+  } catch (error) {
+    console.error("VARC Redis save error:", error);
+    throw new Error("Could not persist the VARC vault. The operation was not confirmed.");
   }
 }
 
