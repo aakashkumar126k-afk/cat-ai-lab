@@ -170,7 +170,7 @@ export default function CustomMockManager({
         if (!answerLetter) return;
         const ansIdx = letterMap[answerLetter[1]];
         parsed.push({
-          id: `txt_\${Date.now()}_\${idx}`,
+          id: `txt_${Date.now()}_${idx}`,
           section: draftSection,
           topic: draftTopic.trim() || draftSection,
           questionType: "MCQ",
@@ -185,7 +185,7 @@ export default function CustomMockManager({
         // TITA must carry a non-empty typed answer.
         if (answerLetter || !ansRaw.trim()) return;
         parsed.push({
-          id: `txt_\${Date.now()}_\${idx}`,
+          id: `txt_${Date.now()}_${idx}`,
           section: draftSection,
           topic: draftTopic.trim() || draftSection,
           questionType: "TITA",
