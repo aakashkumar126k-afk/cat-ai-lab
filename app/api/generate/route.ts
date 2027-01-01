@@ -716,7 +716,8 @@ async function generateRawBatch(
   deadlineAt = Date.now() + 105000
 ): Promise<GeneratedSet> {
   const geminiKeys = getApiKeys("GEMINI_API_KEY");
-  const openRouterKeys = getApiKeys("OPENROUTER_API_KEY");\n  const groqKeys = getApiKeys("GROQ_API_KEY");
+  const openRouterKeys = getApiKeys("OPENROUTER_API_KEY");
+  const groqKeys = getApiKeys("GROQ_API_KEY");
 
   const providers: Array<{
     name: string;
@@ -763,7 +764,8 @@ async function generateRawBatch(
       try {
         console.log(`Trying ${provider.name}, attempt ${attempt + 1}.`);
 
-        const remaining = Math.max(1000, deadlineAt - Date.now() - 8000);\n        const result = await Promise.race([provider.generate(prompt), new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Provider attempt exceeded the remaining request budget.")), Math.min(16000, remaining)))]);
+        const remaining = Math.max(1000, deadlineAt - Date.now() - 8000);
+        const result = await Promise.race([provider.generate(prompt), new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Provider attempt exceeded the remaining request budget.")), Math.min(16000, remaining)))]);
         const questions = parseQuestions(result.content, fallbackTopic);
 
         if (questions.length < 1) {
@@ -1078,7 +1080,9 @@ export async function POST(request: Request) {
     const geminiKeys = getApiKeys("GEMINI_API_KEY");
     const openRouterKeys = getApiKeys("OPENROUTER_API_KEY");
 
-    const groqKeys = getApiKeys("GROQ_API_KEY");\n\n    if (geminiKeys.length === 0 && groqKeys.length === 0 && openRouterKeys.length === 0) {
+    const groqKeys = getApiKeys("GROQ_API_KEY");
+
+    if (geminiKeys.length === 0 && groqKeys.length === 0 && openRouterKeys.length === 0) {
       return NextResponse.json(
         {
           error:
