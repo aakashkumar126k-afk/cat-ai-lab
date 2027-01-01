@@ -89,6 +89,11 @@ test("recovers only contiguous verbatim evidence from the source passage", () =>
   assert.ok(clipped);
   assert.ok(clipped.split(/\s+/).length <= 24);
   assert.ok(source.includes(clipped));
+
+  const punctuationHeavy = "An argument begins here — the author carefully qualifies the claim, and the evidence supports a narrower conclusion."; 
+  const recoveredAcrossDash = recoverExactEvidenceQuote(punctuationHeavy, "the author carefully qualifies the claim and the evidence supports a narrower conclusion");
+  assert.ok(recoveredAcrossDash);
+  assert.ok(punctuationHeavy.includes(recoveredAcrossDash));
 });
 
 test("selects a complete source passage from the actual article opening without artificial truncation", () => {
