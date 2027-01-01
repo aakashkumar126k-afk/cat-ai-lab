@@ -137,8 +137,11 @@ local bank = {}
 if raw then bank = cjson.decode(raw) end
 local incoming = cjson.decode(ARGV[1])
 local seen = {}
+local seenFingerprints = {}
 for _, q in ipairs(bank) do
   if q.id then seen[tostring(q.id)] = true end
+  local fingerprint = string.lower((q.question or ""):gsub("%s+", " "))
+  if fingerprint ~= "" then seenFingerprints[fingerprint] = true end
 end
 local added = 0
 for _, q in ipairs(incoming) do
@@ -146,9 +149,10 @@ for _, q in ipairs(incoming) do
   local fingerprint = string.lower((q.question or ""):gsub("%s+", " "))
   local wasConsumed = redis.call("SISMEMBER", KEYS[2], fingerprint) == 1
     or redis.call("SISMEMBER", KEYS[3], id) == 1
-  if id ~= "" and not seen[id] and not wasConsumed then
+  if id ~= "" and fingerprint ~= "" and not seen[id] and not seenFingerprints[fingerprint] and not wasConsumed then
     table.insert(bank, q)
     seen[id] = true
+    seenFingerprints[fingerprint] = true
     added = added + 1
   end
 end
@@ -328,7 +332,7 @@ function sampleBalancedMock(bank: StoredQuestion[], count = 22): StoredQuestion[
   }
 
   for (const q of shuffled) {
-    const sec = detectSection(q.topic || q.section || "", q.chapter);
+    const sec = detectSection(q.topic || q.section || "", q.chapter, q.question);
     if (bySection[sec]) bySection[sec].push(q);
   }
 
