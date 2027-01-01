@@ -50,6 +50,8 @@ type TestAttempt = {
 type BankStats = {
   total: number;
   counts: Record<string, number>;
+  chapterCounts?: Record<string, number>;
+  needsReviewCount?: number;
   readyForMock?: boolean;
 };
 
@@ -987,7 +989,7 @@ export default function Home() {
       const res = await fetch("/api/harvest?mode=stats", { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
-        setBankStats({ total: data.total || 0, counts: data.counts || {}, readyForMock: Boolean(data.readyForMock) });
+        setBankStats({ total: data.total || 0, counts: data.counts || {}, chapterCounts: data.chapterCounts || {}, needsReviewCount: data.needsReviewCount || 0, readyForMock: Boolean(data.readyForMock) });
       }
     } catch {
       // Ignore network errors
@@ -1002,7 +1004,7 @@ export default function Home() {
       const res = await fetch("/api/harvest", { method: "POST" });
       const data = await res.json();
       if (data.status === "harvested") {
-        setBankStats({ total: data.total, counts: data.counts });
+        setBankStats({ total: data.total, counts: data.counts, readyForMock: Boolean(data.readyForMock), chapterCounts: data.chapterCounts || {}, needsReviewCount: data.needsReviewCount || 0 });
         setHarvestLog("+" + data.harvested + " " + data.section + " / " + (data.chapter || "chapter") + " saved (" + data.total + " total)");
       } else if (data.status === "capped") {
         setBankStats({ total: data.total, counts: data.counts });
@@ -2115,7 +2117,7 @@ export default function Home() {
                     Train smarter. Think faster. Crack 99+ Percentile.
                   </h2>
                   <p className="mt-3 max-w-xl text-sm leading-6 text-blue-100">
-                    {bankStats.total >= 22
+                    {bankStats.readyForMock
                       ? "Your Verified Vault has 22+ questions ready — start a full 22-question, 40-minute CAT mock instantly with zero wait!"
                       : "Background harvester is filling your Verified Vault across all 5 sections. Start a mock anytime!"}
                   </p>
