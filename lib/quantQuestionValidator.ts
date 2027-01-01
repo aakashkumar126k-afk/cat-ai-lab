@@ -90,17 +90,19 @@ function validateExplanationGrounding(question:string,explanation:string):string
  if(!seeds.length)return [];
  const allowed=new Set(seeds.map(v=>Number(v.toPrecision(12)).toPrecision(12)));
  let frontier=[...seeds];
- // Shallow derivation closure admits legitimate intermediates such as 30 * 52 = 1560.
- for(let depth=0;depth<2;depth++){
+ // Three bounded derivation rounds admit weighted totals and their subsequent differences/averages.
+ for(let depth=0;depth<3;depth++){
+  const pool=[...frontier,...seeds];
   const next:number[]=[];
-  for(const a of frontier)for(const b of seeds){
-   const candidates=[a+b,a-b,b-a,a*b,b!==0?a/b:NaN,a!==0?b/a:NaN];
-   for(const v of candidates)if(Number.isFinite(v)&&Math.abs(v)<=1e7){
-    const key=Number(v.toPrecision(12)).toPrecision(12);
-    if(!allowed.has(key)){allowed.add(key);next.push(v);}
+  for(let i=0;i<pool.length;i++)for(let j=i;j<pool.length;j++){
+   const x=pool[i],y=pool[j];
+   const candidates=[x+y,x-y,y-x,x*y,y!==0?x/y:NaN,x!==0?y/x:NaN];
+   for(const value of candidates)if(Number.isFinite(value)&&Math.abs(value)<=1e7){
+    const key=Number(value.toPrecision(12)).toPrecision(12);
+    if(!allowed.has(key)){allowed.add(key);next.push(value);}
    }
   }
-  frontier=next.slice(0,250);
+  frontier=next.slice(0,500);
  }
  const values=(explanation.match(/\d+(?:\.\d+)?/g)??[]).map(Number);
  const unrelated=values.filter(v=>!allowed.has(Number(v.toPrecision(12)).toPrecision(12)));
