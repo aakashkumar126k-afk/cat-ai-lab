@@ -745,6 +745,8 @@ async function generateRawBatch(
     attempts: number;
   }> = [];
 
+  for(let k=0;k<groqKeys.length;k++)for(const model of GROQ_MODELS){providers.push({name:`Groq (${model} #${k+1})`,generate:async(p:string)=>{const res=await generateWithGroq(p,model,groqKeys[k]);return {content:res.content,actualName:`Groq (${res.usedModel} #${k+1})`};},attempts:1});}
+
   for (let k = 0; k < geminiKeys.length; k++) {
     for (const model of GEMINI_MODELS) {
       providers.push({
@@ -756,8 +758,6 @@ async function generateRawBatch(
       });
     }
   }
-
-  for(let k=0;k<groqKeys.length;k++)for(const model of GROQ_MODELS){providers.push({name:`Groq (${model} #${k+1})`,generate:async(p:string)=>{const res=await generateWithGroq(p,model,groqKeys[k]);return {content:res.content,actualName:`Groq (${res.usedModel} #${k+1})`};},attempts:1});}
 
   for (let k = 0; k < openRouterKeys.length; k++) {
     for (const model of OPENROUTER_MODELS) {
@@ -870,6 +870,12 @@ function buildPrompt(
   const { sectionLabel, scopeRule, forbiddenRule, examples } =
     getTopicBlueprints(topic);
   const titaTarget = count === 1 ? 0 : Math.max(1, Math.round(count * 0.3));
+
+  const chapterSpecificRules = topic.toLowerCase().includes("average")
+    ? `\nAVERAGES HARD CONSTRUCTION GATE:\n- Choose integer group sizes and the exact integer answer FIRST. Construct all totals and averages backwards from these fixed values.\n- Use at least two linked conditions (for example replacement plus combined average, or successive group changes); avoid one-step direct substitution.\n- Independently recompute every total and average from the final question wording. Reject the draft if any condition is inconsistent.\n- The verification expression must visibly calculate the requested answer from at least two distinct raw values stated in the question. Never use a constant or an answer-only shortcut.`
+    : topic.toLowerCase().includes("base system")
+    ? `\nBASE SYSTEMS HARD CONSTRUCTION GATE:\n- Every question must require at least 3 linked reasoning steps, such as equality across two or more bases plus a constraint/unknown base/remainder or a uniqueness/minimum condition. No one-line direct conversions.\n- Write every numeral with unambiguous notation such as (234)_6 or 234 in base 6. Never leave the base implicit.\n- In base b, every digit must be an integer from 0 through b-1. Check every numeral digit-by-digit before output. Decimal counts, years, option labels and ordinary base-10 values are NOT base-b numerals unless explicitly marked as such.\n- Convert each numeral position-by-position and independently verify all equalities, constraints and uniqueness. Verification expressions must use actual question digits and positional powers.`
+    : "";
 
   return `You are an IIM CAT Quantitative Aptitude paper setter designing questions for 99+ percentile aspirants. Generate ${count} original, genuine CAT-level questions strictly from ${sectionLabel} (${topic}).
 
@@ -1028,7 +1034,7 @@ async function generateExactTopicQuestions(
       }
 
       try {
-        const verification = await verifyGeneratedQuestion(candidate, getApiKeys("GEMINI_API_KEY")[0] || "", deadlineAt - 5000);
+        const verification = await verifyGeneratedQuestion(candidate, getApiKeys("GEMINI_API_KEY")[0] || "", deadlineAt - 5000, batch.provider);
         if (verification.provider) verifierProvidersUsed.add(verification.provider);
         if (verification.model) verifierModelsUsed.add(verification.model);
         if (!verification.verified) {
