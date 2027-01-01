@@ -454,7 +454,30 @@ async function writeVarcVault(vault: VarcVaultState): Promise<void> {
   }
 }
 
-function buildCuratedBatch(batchIndex: number, now: number): VarcEssay[] {
+async function consumeRcEssaysAtomically(essayIds: string[]): Promise<{ queue: VarcEssay[]; bookmarks: VarcEssay[]; consumedCount: number }> {
+  const redis = getRedisConfig();
+  if (!redis) throw new Error("VARC vault persistence is unavailable: Redis credentials are not configured.");
+  const script = `
+    local raw = redis.call('GET', KEYS[1])
+    local vault = raw and cjson.decode(raw) or {
+      queue = {}, bookmarks = {}, readHistory = {}, consumedIds = {}, rcLibrary = {}, rcConsumedIds = {}, batchIndex = 0
+    }
+    local ids = cjson.decode(ARGV[1])
+    local function findEssay(id)
+      for _, field in ipairs({'rcLibrary','queue','bookmarks','readHistory'}) do
+        for _, essay in ipairs(vault[field] or {}) do
+          if essay.id == id then return essay end
+        end
+      end
+      return nil
+    end
+    local keys = {}
+    for _, id in ipairs(ids) do
+      local essay = findEssay(id)
+      if not essay or essay.provenance ~= 'publisher_article' or not essay.url or not essay.excerpt then
+        return cjson.encode({error='One or more essays are not eligible publisher articles in the RC library.'})
+      end
+      local canonical = string.lower(string.gsub(string.gsub(essay.url, '[?#].*
   const total = CURATED_ESSAY_LIBRARY.length;
   const start = (batchIndex * BATCH_SIZE) % total;
   const picked: VarcEssay[] = [];
@@ -610,22 +633,375 @@ export async function POST(request: Request) {
       );
     }
 
-    if (action === "consume_for_test") {
-      const essayIds = (body.essayIds as string[]) || [];
-      const essayKeys = (Array.isArray(body.essayKeys) ? body.essayKeys : []) as string[];
-      for (const id of essayIds) {
-        if (!vault.consumedIds.includes(id)) vault.consumedIds.push(id);
-      }
-      vault.rcConsumedIds = Array.from(new Set([...(vault.rcConsumedIds || []), ...essayKeys]));
-      const idSet = new Set(essayIds);
-      vault.queue = vault.queue.filter((q) => !idSet.has(q.id));
-      vault.bookmarks = vault.bookmarks.filter((b) => !idSet.has(b.id));
+    return NextResponse.json({ error: "Unknown action" }, { status: 400 });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "VARC vault update failed" },
+      { status: 500 }
+    );
+  }
+}
+, ''), '/
+  const total = CURATED_ESSAY_LIBRARY.length;
+  const start = (batchIndex * BATCH_SIZE) % total;
+  const picked: VarcEssay[] = [];
+  for (let i = 0; i < BATCH_SIZE; i++) {
+    const item = CURATED_ESSAY_LIBRARY[(start + i) % total];
+    const excerpt = String(item.excerpt || "").trim();
+    picked.push({
+      ...item,
+      id: `${item.id}_b${batchIndex}_${i}`,
+      excerpt,
+      wordCount: excerpt.split(/\s+/).filter(Boolean).length,
+      provenance: "synthetic_practice",
+      addedAt: now,
+    });
+  }
+  return picked;
+}
+
+
+function canonicalEssayKey(essay: Pick<VarcEssay, "id" | "url">): string {
+  const url = String(essay.url || "").trim().toLowerCase().replace(/[?#].*$/, "").replace(/\/$/, "");
+  return url || String(essay.id || "").trim();
+}
+
+function buildRcPool(vault: VarcVaultState): VarcEssay[] {
+  const consumed = new Set(vault.rcConsumedIds || []);
+  const unique = new Map<string, VarcEssay>();
+  for (const essay of [...(vault.rcLibrary || []), ...vault.queue, ...vault.bookmarks, ...vault.readHistory]) {
+    if (!essay || essay.provenance !== "publisher_article" || !essay.excerpt || !essay.url) continue;
+    const key = canonicalEssayKey(essay);
+    if (!key || consumed.has(key)) continue;
+    if (!unique.has(key)) unique.set(key, essay);
+  }
+  return Array.from(unique.values()).sort((a, b) => Number(b.addedAt || 0) - Number(a.addedAt || 0));
+}
+
+async function buildNextQueue(vault: VarcVaultState, forceRefresh: boolean, now: number): Promise<VarcVaultState> {
+  const nextBatchIndex = forceRefresh ? (vault.batchIndex + 1) % 1000 : vault.batchIndex;
+  const curated = buildCuratedBatch(nextBatchIndex, now);
+  return {
+    ...vault,
+    queue: curated.slice(0, BATCH_SIZE),
+    batchIndex: nextBatchIndex,
+    lastRefreshedAt: now,
+  };
+}
+
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const forceRefresh = searchParams.get("refresh") === "1";
+  const now = Date.now();
+
+  let vault = await readVarcVault();
+  const needsRefresh =
+    forceRefresh ||
+    vault.queue.length < 4 ||
+    vault.queue.some((essay) => essay.provenance === "legacy_unverified") ||
+    now - vault.lastRefreshedAt >= FORTY_EIGHT_HOURS_MS;
+
+  if (needsRefresh) {
+    vault = await buildNextQueue(vault, forceRefresh, now);
+    await writeVarcVault(vault);
+  }
+
+  const msRemaining = Math.max(0, FORTY_EIGHT_HOURS_MS - (now - (vault.lastRefreshedAt || now)));
+  return NextResponse.json(
+    {
+      queue: vault.queue,
+      bookmarks: vault.bookmarks,
+      readHistory: vault.readHistory,
+      rcPool: buildRcPool(vault),
+      rcConsumedIds: vault.rcConsumedIds,
+      consumedCount: vault.consumedIds.length,
+      batchIndex: vault.batchIndex,
+      msRemaining,
+    },
+    { headers: { "Cache-Control": "no-store, max-age=0" } }
+  );
+}
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json();
+    const action = body.action as string;
+    const now = Date.now();
+    let vault = await readVarcVault();
+
+    if (action === "refresh") {
+      vault = await buildNextQueue(vault, true, now);
       await writeVarcVault(vault);
-      return NextResponse.json({
-        queue: vault.queue,
-        bookmarks: vault.bookmarks,
-        consumedCount: vault.consumedIds.length,
-      });
+      return NextResponse.json(
+        {
+          queue: vault.queue,
+          bookmarks: vault.bookmarks,
+          readHistory: vault.readHistory,
+          rcPool: buildRcPool(vault),
+          rcConsumedIds: vault.rcConsumedIds,
+          consumedCount: vault.consumedIds.length,
+          batchIndex: vault.batchIndex,
+          msRemaining: FORTY_EIGHT_HOURS_MS,
+        },
+        { headers: { "Cache-Control": "no-store, max-age=0" } }
+      );
+    }
+
+    if (action === "get_rc_pool") {
+      return NextResponse.json({ essays: buildRcPool(vault), rcConsumedIds: vault.rcConsumedIds || [] }, { headers: { "Cache-Control": "no-store, max-age=0" } });
+    }
+
+    if (action === "archive_for_rc") {
+      const essays = Array.isArray(body.essays) ? body.essays as VarcEssay[] : [];
+      const byKey = new Map((vault.rcLibrary || []).map((essay) => [canonicalEssayKey(essay), essay]));
+      for (const essay of essays) {
+        if (!essay?.id || essay.provenance !== "publisher_article" || !essay.url || !essay.excerpt) continue;
+        const key = canonicalEssayKey(essay);
+        if (key && !(vault.rcConsumedIds || []).includes(key)) byKey.set(key, essay);
+      }
+      // Keep the independent RC library complete; consumed keys are retained
+      // separately, so older displayed essays must not disappear at an arbitrary cap.
+      vault.rcLibrary = Array.from(byKey.values());
+      await writeVarcVault(vault);
+      return NextResponse.json({ saved: essays.length, rcPoolCount: buildRcPool(vault).length, rcConsumedIds: vault.rcConsumedIds });
+    }
+
+    if (action === "consume_for_test") {
+      const essay = body.essay as VarcEssay;
+      if (!essay?.id) return NextResponse.json({ error: "Missing essay" }, { status: 400 });
+      const exists = vault.bookmarks.some((b) => b.id === essay.id);
+      vault.bookmarks = exists
+        ? vault.bookmarks.filter((b) => b.id !== essay.id)
+        : [essay, ...vault.bookmarks];
+      await writeVarcVault(vault);
+      return NextResponse.json({ bookmarks: vault.bookmarks, queue: vault.queue });
+    }
+
+    if (action === "mark_read") {
+      const record = body.record as ReadEssayRecord;
+      if (!record?.id) return NextResponse.json({ error: "Missing record" }, { status: 400 });
+      if (!vault.consumedIds.includes(record.id)) vault.consumedIds.push(record.id);
+      vault.queue = vault.queue.filter((q) => q.id !== record.id);
+      vault.bookmarks = vault.bookmarks.filter((b) => b.id !== record.id);
+      const existingHistory = Array.isArray(vault.readHistory) ? vault.readHistory : [];
+      vault.readHistory = [record, ...existingHistory.filter((r) => r.id !== record.id)];
+      await writeVarcVault(vault);
+      return NextResponse.json(
+        {
+          queue: vault.queue,
+          bookmarks: vault.bookmarks,
+          readHistory: vault.readHistory,
+          consumedCount: vault.consumedIds.length,
+        },
+        { headers: { "Cache-Control": "no-store, max-age=0" } }
+      );
+    }
+
+    return NextResponse.json({ error: "Unknown action" }, { status: 400 });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "VARC vault update failed" },
+      { status: 500 }
+    );
+  }
+}
+, ''))
+      if canonical == '' then canonical = id end
+      for _, used in ipairs(vault.rcConsumedIds or {}) do
+        if used == canonical then return cjson.encode({error='One or more essays have already been used in an RC test.'}) end
+      end
+      keys[#keys + 1] = canonical
+    end
+    local consumed = {}
+    for _, id in ipairs(vault.consumedIds or {}) do consumed[id] = true end
+    for _, id in ipairs(ids) do
+      if not consumed[id] then table.insert(vault.consumedIds, id); consumed[id] = true end
+    end
+    local usedKeys = {}
+    for _, key in ipairs(vault.rcConsumedIds or {}) do usedKeys[key] = true end
+    for _, key in ipairs(keys) do
+      if not usedKeys[key] then table.insert(vault.rcConsumedIds, key); usedKeys[key] = true end
+    end
+    local selected = {}
+    for _, id in ipairs(ids) do selected[id] = true end
+    for _, field in ipairs({'queue','bookmarks'}) do
+      local filtered = {}
+      for _, essay in ipairs(vault[field] or {}) do
+        if not selected[essay.id] then table.insert(filtered, essay) end
+      end
+      vault[field] = filtered
+    end
+    redis.call('SET', KEYS[1], cjson.encode(vault))
+    return cjson.encode({queue=vault.queue, bookmarks=vault.bookmarks, consumedCount=#vault.consumedIds})
+  `;
+  const response = await fetch(redis.url, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${redis.token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(["EVAL", script, "1", REDIS_VARC_KEY, JSON.stringify(essayIds)]),
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error("Atomic RC consumption failed: Redis HTTP " + response.status);
+  const payload = await response.json();
+  if (payload?.error) throw new Error(String(payload.error));
+  const result = typeof payload?.result === "string" ? JSON.parse(payload.result) : payload?.result;
+  if (!result || result.error) throw new Error(result?.error || "Atomic RC consumption returned no confirmation.");
+  return result as { queue: VarcEssay[]; bookmarks: VarcEssay[]; consumedCount: number };
+}
+
+function buildCuratedBatch(batchIndex: number, now: number): VarcEssay[] {
+  const total = CURATED_ESSAY_LIBRARY.length;
+  const start = (batchIndex * BATCH_SIZE) % total;
+  const picked: VarcEssay[] = [];
+  for (let i = 0; i < BATCH_SIZE; i++) {
+    const item = CURATED_ESSAY_LIBRARY[(start + i) % total];
+    const excerpt = String(item.excerpt || "").trim();
+    picked.push({
+      ...item,
+      id: `${item.id}_b${batchIndex}_${i}`,
+      excerpt,
+      wordCount: excerpt.split(/\s+/).filter(Boolean).length,
+      provenance: "synthetic_practice",
+      addedAt: now,
+    });
+  }
+  return picked;
+}
+
+
+function canonicalEssayKey(essay: Pick<VarcEssay, "id" | "url">): string {
+  const url = String(essay.url || "").trim().toLowerCase().replace(/[?#].*$/, "").replace(/\/$/, "");
+  return url || String(essay.id || "").trim();
+}
+
+function buildRcPool(vault: VarcVaultState): VarcEssay[] {
+  const consumed = new Set(vault.rcConsumedIds || []);
+  const unique = new Map<string, VarcEssay>();
+  for (const essay of [...(vault.rcLibrary || []), ...vault.queue, ...vault.bookmarks, ...vault.readHistory]) {
+    if (!essay || essay.provenance !== "publisher_article" || !essay.excerpt || !essay.url) continue;
+    const key = canonicalEssayKey(essay);
+    if (!key || consumed.has(key)) continue;
+    if (!unique.has(key)) unique.set(key, essay);
+  }
+  return Array.from(unique.values()).sort((a, b) => Number(b.addedAt || 0) - Number(a.addedAt || 0));
+}
+
+async function buildNextQueue(vault: VarcVaultState, forceRefresh: boolean, now: number): Promise<VarcVaultState> {
+  const nextBatchIndex = forceRefresh ? (vault.batchIndex + 1) % 1000 : vault.batchIndex;
+  const curated = buildCuratedBatch(nextBatchIndex, now);
+  return {
+    ...vault,
+    queue: curated.slice(0, BATCH_SIZE),
+    batchIndex: nextBatchIndex,
+    lastRefreshedAt: now,
+  };
+}
+
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const forceRefresh = searchParams.get("refresh") === "1";
+  const now = Date.now();
+
+  let vault = await readVarcVault();
+  const needsRefresh =
+    forceRefresh ||
+    vault.queue.length < 4 ||
+    vault.queue.some((essay) => essay.provenance === "legacy_unverified") ||
+    now - vault.lastRefreshedAt >= FORTY_EIGHT_HOURS_MS;
+
+  if (needsRefresh) {
+    vault = await buildNextQueue(vault, forceRefresh, now);
+    await writeVarcVault(vault);
+  }
+
+  const msRemaining = Math.max(0, FORTY_EIGHT_HOURS_MS - (now - (vault.lastRefreshedAt || now)));
+  return NextResponse.json(
+    {
+      queue: vault.queue,
+      bookmarks: vault.bookmarks,
+      readHistory: vault.readHistory,
+      rcPool: buildRcPool(vault),
+      rcConsumedIds: vault.rcConsumedIds,
+      consumedCount: vault.consumedIds.length,
+      batchIndex: vault.batchIndex,
+      msRemaining,
+    },
+    { headers: { "Cache-Control": "no-store, max-age=0" } }
+  );
+}
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json();
+    const action = body.action as string;
+    const now = Date.now();
+    let vault = await readVarcVault();
+
+    if (action === "refresh") {
+      vault = await buildNextQueue(vault, true, now);
+      await writeVarcVault(vault);
+      return NextResponse.json(
+        {
+          queue: vault.queue,
+          bookmarks: vault.bookmarks,
+          readHistory: vault.readHistory,
+          rcPool: buildRcPool(vault),
+          rcConsumedIds: vault.rcConsumedIds,
+          consumedCount: vault.consumedIds.length,
+          batchIndex: vault.batchIndex,
+          msRemaining: FORTY_EIGHT_HOURS_MS,
+        },
+        { headers: { "Cache-Control": "no-store, max-age=0" } }
+      );
+    }
+
+    if (action === "get_rc_pool") {
+      return NextResponse.json({ essays: buildRcPool(vault), rcConsumedIds: vault.rcConsumedIds || [] }, { headers: { "Cache-Control": "no-store, max-age=0" } });
+    }
+
+    if (action === "archive_for_rc") {
+      const essays = Array.isArray(body.essays) ? body.essays as VarcEssay[] : [];
+      const byKey = new Map((vault.rcLibrary || []).map((essay) => [canonicalEssayKey(essay), essay]));
+      for (const essay of essays) {
+        if (!essay?.id || essay.provenance !== "publisher_article" || !essay.url || !essay.excerpt) continue;
+        const key = canonicalEssayKey(essay);
+        if (key && !(vault.rcConsumedIds || []).includes(key)) byKey.set(key, essay);
+      }
+      // Keep the independent RC library complete; consumed keys are retained
+      // separately, so older displayed essays must not disappear at an arbitrary cap.
+      vault.rcLibrary = Array.from(byKey.values());
+      await writeVarcVault(vault);
+      return NextResponse.json({ saved: essays.length, rcPoolCount: buildRcPool(vault).length, rcConsumedIds: vault.rcConsumedIds });
+    }
+
+    if (action === "consume_for_test") {
+      const essay = body.essay as VarcEssay;
+      if (!essay?.id) return NextResponse.json({ error: "Missing essay" }, { status: 400 });
+      const exists = vault.bookmarks.some((b) => b.id === essay.id);
+      vault.bookmarks = exists
+        ? vault.bookmarks.filter((b) => b.id !== essay.id)
+        : [essay, ...vault.bookmarks];
+      await writeVarcVault(vault);
+      return NextResponse.json({ bookmarks: vault.bookmarks, queue: vault.queue });
+    }
+
+    if (action === "mark_read") {
+      const record = body.record as ReadEssayRecord;
+      if (!record?.id) return NextResponse.json({ error: "Missing record" }, { status: 400 });
+      if (!vault.consumedIds.includes(record.id)) vault.consumedIds.push(record.id);
+      vault.queue = vault.queue.filter((q) => q.id !== record.id);
+      vault.bookmarks = vault.bookmarks.filter((b) => b.id !== record.id);
+      const existingHistory = Array.isArray(vault.readHistory) ? vault.readHistory : [];
+      vault.readHistory = [record, ...existingHistory.filter((r) => r.id !== record.id)];
+      await writeVarcVault(vault);
+      return NextResponse.json(
+        {
+          queue: vault.queue,
+          bookmarks: vault.bookmarks,
+          readHistory: vault.readHistory,
+          consumedCount: vault.consumedIds.length,
+        },
+        { headers: { "Cache-Control": "no-store, max-age=0" } }
+      );
     }
 
     return NextResponse.json({ error: "Unknown action" }, { status: 400 });
