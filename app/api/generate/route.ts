@@ -8,8 +8,8 @@ import { verifyGeneratedQuestion } from "../../../lib/quantVerificationPipeline"
 import { validateQuantQuestion } from "../../../lib/quantQuestionValidator";
 import { appendQuantRejectedEntries, createQuantRejectedEntry } from "../../../lib/quantQualityLogger";
 import { runPacedGeminiRequest, isTransientProviderError } from "../../../lib/quantAiRateLimiter";const GEMINI_MODELS = [
-  "gemini-3.5-flash-lite",
   "gemini-3.8-flash",
+  "gemini-3.5-flash-lite",
 ];
 
 const OPENROUTER_MODELS = [
