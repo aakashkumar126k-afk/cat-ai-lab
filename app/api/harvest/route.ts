@@ -282,7 +282,7 @@ return cjson.encode({added = added, total = #pool})
   return runRedisEval(script, [HARVESTING_REDIS_KEY, REDIS_KEY], [JSON.stringify(incoming)]);
 }
 
-async function saveHarvestingPool(): Promise<{ added: number; total: number }> {
+async function saveHarvestingPool(): Promise<{ ok: boolean; added: number; total: number; harvestingTotal?: number }> {
   const script = `
 local poolRaw = redis.call("GET", KEYS[1])
 local bankRaw = redis.call("GET", KEYS[2])
