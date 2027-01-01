@@ -818,13 +818,39 @@ async function fetchArticleMedia(articleUrl: string): Promise<{ hero?: string; i
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json().catch(() => ({}));
+    const declaredLength = Number(req.headers.get("content-length") || 0);
+    if (declaredLength > 100_000) {
+      return NextResponse.json({ error: "VARC feed request is too large." }, { status: 413 });
+    }
+    const rawBody = await req.text();
+    if (rawBody.length > 100_000) {
+      return NextResponse.json({ error: "VARC feed request is too large." }, { status: 413 });
+    }
+    let body: Record<string, unknown>;
+    try {
+      const parsed: unknown = rawBody.trim() ? JSON.parse(rawBody) : {};
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Expected an object.");
+      body = parsed as Record<string, unknown>;
+    } catch {
+      return NextResponse.json({ error: "Invalid VARC feed JSON request body." }, { status: 400 });
+    }
     // Client exclusions represent this user's completed/read/currently queued
-    // essays. Keep them separate from the shared Redis rotation ledger so a
-    // small global candidate pool cannot starve an individual user's feed.
-    const clientSeenIds = new Set<string>(Array.isArray(body?.seenIds) ? body.seenIds.map(String) : []);
+    // essays. Bound their size and reject malformed values before discovery.
+    if (body.seenIds !== undefined && (
+      !Array.isArray(body.seenIds) ||
+      body.seenIds.length > 2000 ||
+      body.seenIds.some((id) => typeof id !== "string" || !id.trim() || id.length > 200)
+    )) {
+      return NextResponse.json({ error: "seenIds must contain at most 2,000 valid essay IDs." }, { status: 400 });
+    }
+    if (body.count !== undefined && (
+      typeof body.count !== "number" || !Number.isFinite(body.count) || body.count < 6 || body.count > 8
+    )) {
+      return NextResponse.json({ error: "Feed count must be between 6 and 8." }, { status: 400 });
+    }
+    const clientSeenIds = new Set<string>((body.seenIds as string[] | undefined) || []);
     const seenIds = new Set<string>(clientSeenIds);
-    const count = Math.min(8, Math.max(6, Number(body?.count) || 6));
+    const count = body.count === undefined ? 6 : body.count as number;
 
     const activeSources = VARC_SOURCES_20.filter((s) => !s.paywalled);
     const feedResults = await Promise.all(
