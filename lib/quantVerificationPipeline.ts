@@ -101,7 +101,8 @@ async function independentSolve(question: string, apiKey: string, deadlineAt = D
     "Question: " + question,
   ].join("\n");
   let response: any = null;
-  const failures: string[] = [];\n  let responseMeta = { provider: "", model: "" };
+  const failures: string[] = [];
+  let responseMeta = { provider: "", model: "" };
   for (const model of ["gemini-3.5-flash-lite"]) {
     try {
       const generated = await withTimeout(runPacedGeminiRequest(model, apiKey, () => ai.models.generateContent({
@@ -109,6 +110,7 @@ async function independentSolve(question: string, apiKey: string, deadlineAt = D
       })), Math.max(1000, Math.min(7000, deadlineAt - Date.now())));
       if(!generated.text)throw new Error("Gemini verifier returned empty content.");
       response = { text: JSON.stringify(parseVerifierJson(generated.text)) };
+      responseMeta = { provider: "Gemini", model };
       break;
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -126,6 +128,7 @@ async function independentSolve(question: string, apiKey: string, deadlineAt = D
         const payload=await fallback.json(),content=payload?.choices?.[0]?.message?.content;
         if(typeof content!=="string"||!content.trim()||!content.includes("{"))throw new Error("Groq verifier returned empty or reasoning-only content.");
         response={text:content.replace(/<think>[\s\S]*?<\/think>/gi,"").trim()};
+        responseMeta = { provider: "Groq", model: payload?.model || "openai/gpt-oss-120b" };
       }catch(error){failures.push("Groq verifier: "+(error instanceof Error?error.message:String(error)));}
     }
   }
@@ -144,7 +147,8 @@ async function independentSolve(question: string, apiKey: string, deadlineAt = D
         const text = payload?.choices?.[0]?.message?.content;
         if (typeof text !== "string" || !text.trim()) throw new Error("OpenRouter verifier returned empty content.");
         const cleaned = text.replace(/^```(?:json)?/i, "").replace(/```$/i, "").trim();
-        response = { text: JSON.stringify(parseVerifierJson(cleaned)) };\n        responseMeta = { provider: "OpenRouter", model: payload?.model || "openai/gpt-oss-120b" };
+        response = { text: JSON.stringify(parseVerifierJson(cleaned)) };
+        responseMeta = { provider: "OpenRouter", model: payload?.model || "openai/gpt-oss-120b" };
       } catch (error) {
         failures.push("OpenRouter fallback: " + (error instanceof Error ? error.message : String(error)));
       }
