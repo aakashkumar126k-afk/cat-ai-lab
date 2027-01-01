@@ -37,3 +37,18 @@ test("accepts legitimate derived averages intermediates",()=>{const q={question:
 test("rejects unrelated explanation template numbers",()=>{const q={question:"A batsman plays 10 innings with an average of 50. In the 11th innings he scores 70. Find the new average.",questionType:"TITA",titaAnswer:"51",explanation:"The total is 10 * 50 = 500. Adding 70 gives 500 + 70 = 570, so the average is 570 / 11. The unrelated template used 61, 105 and 41."};assert.equal(validateQuantQuestion(q).valid,false);});
 test("accepts consistent averages and rejects contradictory premises",()=>{const valid={question:"The average of 20 students is 50. Five new students join and the combined average becomes 52. Find the average of the new students.",questionType:"TITA",titaAnswer:"60",explanation:"The original total is 20 * 50 = 1000. The new group size is 20 + 5 = 25. The new total is 25 * 52 = 1300. The five new students contribute 1300 - 1000 = 300, so their average is 300 / 5 = 60."};assert.equal(validateQuantQuestion(valid).valid,true);const invalid={question:"The average weight of a group of 30 students is 52 kg. When 5 new students join, the new average increases by 1 kg. The average weight of the 5 new students is 10 kg more than the original average.",questionType:"TITA",titaAnswer:"59",explanation:"The implied newcomer average is 59, but the stated newcomer average is 62."};assert.equal(validateQuantQuestion(invalid).valid,false);});
 test("accepts equal base representations and rejects unequal values",()=>{assert.equal(validateBaseDigits("A number is represented in base 5 as 132 and in base 6 as 102.", "42"),false);assert.equal(validateBaseDigits("A number is represented in base 5 as 132 and in base 6 as 110.", "42"),true);});
+
+test("accepts legitimate averages derived decimals and intermediate totals",()=>{
+ const q={question:"The average score of 18 students is 24. Three new students join and the combined average becomes 27. Find the average score of the three newcomers.",questionType:"TITA",titaAnswer:"45",explanation:"The original total is 18 * 24 = 432. The new group has 18 + 3 = 21 students and total 21 * 27 = 567. The newcomers contribute 567 - 432 = 135, so their average is 135 / 3 = 45. The intermediate product 18 * 3 = 54 and ratio 18 / 24 = 0.75 are derived from the stated inputs."};
+ assert.equal(validateQuantQuestion(q).valid,true,JSON.stringify(validateQuantQuestion(q)));
+});
+test("accepts base positional powers and a grounded small remainder",()=>{
+ const q={question:"The same integer is represented as 132 in base 6, 110 in base 7, and 062 in base 9. Find the remainder when this integer is divided by 53.",questionType:"TITA",titaAnswer:"3",explanation:"For base 6, 6^2 = 36 and 1 * 36 + 3 * 6 + 2 = 56. For base 7, 7^2 = 49 and 1 * 49 + 1 * 7 + 0 = 56. In base 9, 9^2 = 81 is the hundreds place and its coefficient is zero; 0 * 81 + 6 * 9 + 2 = 56. Finally 56 % 53 = 3."};
+ assert.equal(validateQuantQuestion(q).valid,true,JSON.stringify(validateQuantQuestion(q)));
+});
+test("continues rejecting invalid base digits despite explanation grounding tolerance",()=>{
+ assert.equal(validateBaseDigits("Convert 36 in base 6 to decimal."),false);
+ assert.equal(validateBaseDigits("Convert 49 in base 7 to decimal."),false);
+ assert.equal(validateBaseDigits("Convert 81 in base 9 to decimal."),false);
+ assert.equal(validateBaseDigits("Convert 35 in base 6 to decimal."),true);
+});
