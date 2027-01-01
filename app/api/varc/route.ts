@@ -569,20 +569,6 @@ function buildRcPool(vault: VarcVaultState): VarcEssay[] {
   return Array.from(unique.values()).sort((a, b) => Number(b.addedAt || 0) - Number(a.addedAt || 0));
 }
 
-/**
- * Resolve generation requests against the server-owned archive. Client-provided
- * essay text is never trusted as the source of an RC test.
- */
-export async function getRcEssaysForGeneration(essayIds: string[]): Promise<VarcEssay[] | null> {
-  if (essayIds.length !== 4 || new Set(essayIds).size !== 4 || essayIds.some((id) => !id)) return null;
-  const vault = await readVarcVault();
-  const pool = buildRcPool(vault);
-  const byId = new Map(pool.map((essay) => [essay.id, essay]));
-  const selected = essayIds.map((id) => byId.get(id));
-  if (selected.some((essay) => !essay)) return null;
-  return selected as VarcEssay[];
-}
-
 async function buildNextQueue(vault: VarcVaultState, forceRefresh: boolean, now: number): Promise<VarcVaultState> {
   const nextBatchIndex = forceRefresh ? (vault.batchIndex + 1) % 1000 : vault.batchIndex;
   const curated = buildCuratedBatch(nextBatchIndex, now);

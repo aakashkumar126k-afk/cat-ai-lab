@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { makeExplanationShuffleSafe, recoverExactEvidenceQuote, validateRcTestResponse } from "@/lib/rcTestVerifier";
 import { rebalanceRcAnswerOptions } from "@/lib/rcAnswerBalancer";
 import { selectRcSourcePassage } from "@/lib/rcSourcePassage";
-import { getRcEssaysForGeneration } from "../route";
+import { getVarcRedisNamespace } from "../../../../lib/varcRedisNamespace";
 
 const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
 const GROQ_MODELS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b"];
@@ -186,6 +186,54 @@ async function generateJsonWithFallback(
       : "No AI provider key is configured in this server environment. Configure GEMINI_API_KEY or GROQ_API_KEY."
   );
 }
+
+const RC_VAULT_KEY = `cat_ai_lab:varc_vault_v3${getVarcRedisNamespace(process.env.VERCEL_ENV)}`;
+
+async function loadRcEssaysForGeneration(essayIds: string[]): Promise<Array<{
+  id: string; title?: string; category?: string; excerpt?: string; url?: string; provenance?: string;
+}> | null> {
+  if (essayIds.length !== 4 || new Set(essayIds).size !== 4 || essayIds.some((id) => !id)) return null;
+  const redisUrl = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || "";
+  const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || "";
+  if (!redisUrl || !redisToken) throw new Error("The saved RC archive is unavailable because Redis is not configured.");
+  const response = await fetch(redisUrl.replace(/\/$/, ""), {
+    method: "POST",
+    headers: { Authorization: "Bearer " + redisToken, "Content-Type": "application/json" },
+    body: JSON.stringify(["GET", RC_VAULT_KEY]),
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error("The saved RC archive could not be checked (Redis HTTP " + response.status + ").");
+  const payload = await response.json();
+  if (payload?.error) throw new Error("The saved RC archive could not be checked.");
+  if (!payload?.result) return null;
+  let vault: Record<string, unknown> = typeof payload.result === "string" ? JSON.parse(payload.result) : payload.result;
+  if (typeof vault === "string") vault = JSON.parse(vault) as Record<string, unknown>;
+  const consumed = new Set(Array.isArray(vault.rcConsumedIds) ? vault.rcConsumedIds.map(String) : []);
+  const candidates = [
+    ...(Array.isArray(vault.rcLibrary) ? vault.rcLibrary : []),
+    ...(Array.isArray(vault.queue) ? vault.queue : []),
+    ...(Array.isArray(vault.bookmarks) ? vault.bookmarks : []),
+    ...(Array.isArray(vault.readHistory) ? vault.readHistory : []),
+  ] as Array<{ id?: unknown; title?: unknown; category?: unknown; excerpt?: unknown; url?: unknown; provenance?: unknown }>;
+  const byId = new Map<string, typeof candidates[number]>();
+  for (const essay of candidates) {
+    if (essay?.provenance !== "publisher_article" || !essay.id || !essay.url || !essay.excerpt) continue;
+    const canonical = String(essay.url).trim().toLowerCase().replace(/[?#].*$/, "").replace(/\/$/, "") || String(essay.id);
+    if (consumed.has(canonical)) continue;
+    if (!byId.has(String(essay.id))) byId.set(String(essay.id), essay);
+  }
+  const selected = essayIds.map((id) => byId.get(id));
+  if (selected.some((essay) => !essay)) return null;
+  return selected.map((essay) => ({
+    id: String(essay!.id),
+    title: String(essay!.title || "Reading Comprehension"),
+    category: String(essay!.category || "General"),
+    excerpt: String(essay!.excerpt || ""),
+    url: String(essay!.url || ""),
+    provenance: String(essay!.provenance || ""),
+  }));
+}
+
 
 function attachRcSourcePassages(
   value: unknown,
@@ -380,7 +428,7 @@ Return ONLY valid JSON with these exact keys:
 
       // Resolve every ID against the persisted, unconsumed publisher archive.
       // This blocks client-side edits, synthetic essays and already-used sources.
-      const essays = await getRcEssaysForGeneration(expectedEssayIds);
+      const essays = await loadRcEssaysForGeneration(expectedEssayIds);
       if (!essays) {
         return NextResponse.json(
           { error: "One or more selected essays are no longer available in the unread publisher archive. Refresh the RC pool and try again." },
