@@ -1038,20 +1038,31 @@ async function generateExactTopicQuestions(
 
 export async function POST(request: Request) {
   try {
-    let body: any;
-
+    const declaredLength = Number(request.headers.get("content-length") || 0);
+    if (declaredLength > 100_000) {
+      return NextResponse.json({ error: "Question generation request is too large." }, { status: 413 });
+    }
+    const rawBody = await request.text();
+    if (rawBody.length > 100_000) {
+      return NextResponse.json({ error: "Question generation request is too large." }, { status: 413 });
+    }
+    let body: Record<string, unknown>;
     try {
-      body = await request.json();
+      const parsed: unknown = JSON.parse(rawBody);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Expected an object.");
+      body = parsed as Record<string, unknown>;
     } catch {
-      return NextResponse.json(
-        { error: "Invalid request body." },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+    }
+    if (body.topic !== undefined && typeof body.topic !== "string") {
+      return NextResponse.json({ error: "Topic must be text." }, { status: 400 });
+    }
+    if (body.difficulty !== undefined && typeof body.difficulty !== "string") {
+      return NextResponse.json({ error: "Difficulty must be text." }, { status: 400 });
     }
 
-    const topic = String(body.topic || "Arithmetic")
-      .trim()
-      .slice(0, 150);
+    const topic = (body.topic || "Arithmetic").trim().slice(0, 150);
+    if (!topic) return NextResponse.json({ error: "Topic is required." }, { status: 400 });
 
     const requestedCount = Number(body.count ?? 5);
 
@@ -1066,7 +1077,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const difficulty = String(body.difficulty || "CAT Level").slice(0, 80);
+    const difficulty = (body.difficulty || "CAT Level").trim().slice(0, 80);
+    if (!difficulty) return NextResponse.json({ error: "Difficulty is required." }, { status: 400 });
 
     const geminiKeys = getApiKeys("GEMINI_API_KEY");
     const openRouterKeys = getApiKeys("OPENROUTER_API_KEY");
