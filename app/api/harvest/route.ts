@@ -421,6 +421,8 @@ export async function GET(request: Request) {
   return NextResponse.json({
     total: stats.total,
     counts: stats.counts,
+    chapterCounts: stats.chapterCounts,
+    needsReviewCount: stats.needsReviewCount,
     readyForMock: stats.readyForMock,
     stats,
     cloudConnected: Boolean(getRedisConfig()),
@@ -790,6 +792,9 @@ const body = await request.json().catch(() => ({} as Record<string, unknown>));
       chapter: targetChapter,
       total: updatedStats.total,
       counts: updatedStats.counts,
+      chapterCounts: updatedStats.chapterCounts,
+      needsReviewCount: updatedStats.needsReviewCount,
+      readyForMock: updatedStats.readyForMock,
       stats: updatedStats,
     });
 
