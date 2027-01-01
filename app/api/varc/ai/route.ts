@@ -38,22 +38,33 @@ async function generateOpenAiCompatible(
           : { max_tokens: maxOutputTokens }),
       };
 
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          Authorization: "Bearer " + apiKey,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(body),
-        signal: AbortSignal.timeout(60000),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
+      let res: Response | null = null;
+      let data: any = {};
+      // Retry transient throttling and provider outages once before falling
+      // through to the next model/provider.
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        res = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            Authorization: "Bearer " + apiKey,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(body),
+          signal: AbortSignal.timeout(60000),
+        });
+        data = await res.json().catch(() => ({}));
+        if (res.ok || ![429, 502, 503, 504].includes(res.status) || attempt === 1) break;
+        const retryAfter = Number(res.headers.get("retry-after") || 0);
+        const delayMs = retryAfter > 0 ? Math.min(retryAfter * 1000, 8000) : 2500;
+        diagnostics.push(provider + "/" + model + " HTTP " + res.status + ": transient failure; retrying once");
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+      }
+      if (!res?.ok) {
         const reason = String(data?.error?.message || data?.message || "Provider request failed")
           .replace(/\s+/g, " ")
           .slice(0, 240);
-        diagnostics.push(provider + "/" + model + " HTTP " + res.status + ": " + reason);
-        console.error("VARC AI (" + provider + "/" + model + ") failed:", res.status, reason);
+        diagnostics.push(provider + "/" + model + " HTTP " + res?.status + ": " + reason);
+        console.error("VARC AI (" + provider + "/" + model + ") failed:", res?.status, reason);
         continue;
       }
       const choice = data?.choices?.[0];
