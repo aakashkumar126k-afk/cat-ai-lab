@@ -499,7 +499,6 @@ export async function GET(request: Request) {
     total: stats.total,
     counts: stats.counts,
     chapterCounts: stats.chapterCounts,
-    needsReviewCount: stats.needsReviewCount,
     readyForMock: stats.readyForMock,
     stats,
     cloudConnected: Boolean(getRedisConfig()),
@@ -951,7 +950,6 @@ export async function POST(request: Request) {
       saveReady: harvesting.length >= 500,
       counts: updatedStats.counts,
       chapterCounts: updatedStats.chapterCounts,
-      needsReviewCount: updatedStats.needsReviewCount,
       readyForMock: updatedStats.readyForMock,
       stats: updatedStats,
     });
