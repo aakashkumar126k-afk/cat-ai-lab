@@ -35,7 +35,10 @@ export function validateBaseDigits(question: string, answer?: string): boolean {
  const terms = extractBaseTerms(question);
  if (!terms.length) return true;
  const vars = [...new Set(terms.flatMap(term => [...term.expression.matchAll(/[a-z][a-z0-9]*/gi)].map(m => m[0].toLowerCase())))];
- if (!vars.length) return terms.every(term => parseBaseValue(term.digits, Number(term.expression)) !== null);
+ if (!vars.length) {
+  const converted = terms.map(term => parseBaseValue(term.digits, Number(term.expression)));
+  return !converted.some(value => value === null) && (converted.length < 2 || converted.every(value => value === converted[0]));
+ }
  const assignments: Record<string, number>[] = [];
  const search = (index: number, current: Record<string, number>) => {
   if (index === vars.length) { assignments.push({...current}); return; }
