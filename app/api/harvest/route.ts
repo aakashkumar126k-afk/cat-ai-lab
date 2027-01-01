@@ -448,6 +448,106 @@ function getHarvestPlanTargetChapter(section?: string): string {
 
 export async function POST(request: Request) {
 const body = await request.json().catch(() => ({} as Record<string, unknown>));
+    if (body?.mode === "claim") {
+      if (!getRedisConfig()) {
+        return NextResponse.json(
+          { error: "One-time Vault claims require the connected Redis store." },
+          { status: 503 }
+        );
+      }
+
+      const practice = String(body.practice || "Full Quant").toLowerCase().trim();
+      const count = Number(body.count ?? 5);
+      if (!Number.isInteger(count) || count < 1 || count > 50) {
+        return NextResponse.json({ error: "Question count must be between 1 and 50." }, { status: 400 });
+      }
+
+      const bank = await readBank();
+      const stats = getBankStats(bank);
+      const excludedIds = new Set(Array.isArray(body.excludeIds) ? body.excludeIds.map(String) : []);
+      const excludedPrefixes = new Set(
+        Array.isArray(body.excludePrefixes)
+          ? body.excludePrefixes.map((value) => String(value).toLowerCase().replace(/\s+/g, " ").slice(0, 75))
+          : []
+      );
+
+      const seenQuestions = new Set<string>();
+      const available = bank.filter((q) => {
+        if (excludedIds.has(String(q.id))) return false;
+        const prefix = q.question.toLowerCase().replace(/\s+/g, " ").slice(0, 75);
+        if (prefix && excludedPrefixes.has(prefix)) return false;
+        if (prefix && seenQuestions.has(prefix)) return false;
+        if (prefix) seenQuestions.add(prefix);
+
+        const section = detectSection(q.topic || q.section || "", q.chapter).toLowerCase();
+        const isFullQuant =
+          practice.includes("full quant") ||
+          practice.includes("full cat") ||
+          practice.includes("mixed");
+        if (isFullQuant) return CAT_SECTIONS.some((item) => item.toLowerCase() === section);
+
+        const normalizedPractice = practice.replace(/^full\s+/i, "").trim();
+        const chapter = String(q.chapter || "").toLowerCase();
+        const topic = String(q.topic || "").toLowerCase();
+        return (
+          normalizedPractice === section ||
+          normalizedPractice === chapter ||
+          topic.includes(normalizedPractice) ||
+          chapter.includes(normalizedPractice)
+        );
+      });
+
+      const isFullQuant =
+        practice.includes("full quant") ||
+        practice.includes("full cat") ||
+        practice.includes("mixed");
+      let selected: StoredQuestion[];
+      if (isFullQuant) {
+        selected = sampleBalancedMock(available, count);
+      } else {
+        const shuffled = [...available];
+        for (let i = shuffled.length - 1; i > 0; i -= 1) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+        selected = shuffled.slice(0, count);
+      }
+
+      if (selected.length !== count) {
+        return NextResponse.json(
+          {
+            error: "Not enough unused, correctly classified questions are available for this practice configuration.",
+            requested: count,
+            available: available.length,
+            counts: stats.counts,
+            chapterCounts: stats.chapterCounts,
+          },
+          { status: 409 }
+        );
+      }
+
+      const testId = String(body.testId || `test_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
+      const consumed = await consumeBankAtomically(selected.map((q) => q.id), testId);
+      if (!consumed.ok || !Array.isArray(consumed.questions) || consumed.questions.length !== count) {
+        return NextResponse.json(
+          { error: "Vault changed during test assembly. No questions were reserved; please retry." },
+          { status: 409 }
+        );
+      }
+
+      const remainingBank = await readBank();
+      const updatedStats = getBankStats(remainingBank);
+      return NextResponse.json({
+        questions: consumed.questions,
+        testId,
+        provider: "Verified Question Vault (Atomic One-Time Claim)",
+        total: updatedStats.total,
+        counts: updatedStats.counts,
+        chapterCounts: updatedStats.chapterCounts,
+        stats: updatedStats,
+      });
+    }
+
     if (body?.action === "import" && Array.isArray(body?.questions)) {
       const bank = await readBank();
       const seen = new Set(
