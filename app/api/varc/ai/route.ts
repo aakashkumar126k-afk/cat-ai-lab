@@ -217,6 +217,7 @@ async function loadRcEssaysForGeneration(essayIds: string[]): Promise<Array<{
     headers: { Authorization: "Bearer " + redisToken, "Content-Type": "application/json" },
     body: JSON.stringify(["GET", RC_VAULT_KEY]),
     cache: "no-store",
+    signal: AbortSignal.timeout(10_000),
   });
   if (!response.ok) throw new Error("The saved RC archive could not be checked (Redis HTTP " + response.status + ").");
   const payload = await response.json();
