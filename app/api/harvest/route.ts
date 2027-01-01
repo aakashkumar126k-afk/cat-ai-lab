@@ -293,6 +293,7 @@ if bankRaw then bank = cjson.decode(bankRaw) end
 local seenIds = {}
 local seenFp = {}
 for _, q in ipairs(bank) do seenIds[tostring(q.id or "")] = true; seenFp[string.lower((q.question or ""):gsub("%s+", " "))] = true end
+if #pool < 500 then return cjson.encode({ok = false, reason = "batch_not_ready", harvestingTotal = #pool}) end
 local added = 0
 for _, q in ipairs(pool) do
  local id = tostring(q.id or "")
@@ -301,7 +302,7 @@ for _, q in ipairs(pool) do
 end
 redis.call("SET", KEYS[2], cjson.encode(bank))
 redis.call("SET", KEYS[1], "[]")
-return cjson.encode({added = added, total = #bank})
+return cjson.encode({ok = true, added = added, total = #bank})
 `;
   return runRedisEval(script, [HARVESTING_REDIS_KEY, REDIS_KEY], []);
 }
@@ -420,7 +421,8 @@ export async function GET(request: Request) {
   if (mode === "harvest-stats") return NextResponse.json({ savedTotal: bank.length, harvestingTotal: harvesting.length, saveReady: harvesting.length >= 500, harvestingCounts: getBankStats(harvesting).counts, harvestingChapterCounts: getBankStats(harvesting).chapterCounts });
 
   if (mode === "mock") {
-    if (!stats.readyForMock) {
+    const combinedStats = getBankStats(combined);
+    if (!combinedStats.readyForMock) {
       return NextResponse.json(
         {
           error: `Vault currently has ${bank.length}/22 verified questions. Keep harvesting or generate live.`,
@@ -581,6 +583,7 @@ export async function POST(request: Request) {
   }
     if (body?.mode === "save-harvest") {
       const result = await saveHarvestingPool();
+      if (!result.ok) return NextResponse.json({ error: "The harvesting batch must reach 500 verified questions before it can be saved.", harvestingTotal: result.harvestingTotal || 0 }, { status: 409 });
       const saved = await readBank();
       return NextResponse.json({ status: "saved", added: result.added, total: saved.length, harvestingTotal: 0, stats: getBankStats(saved) });
     }
