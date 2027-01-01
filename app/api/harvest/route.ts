@@ -20,6 +20,7 @@ import { validateQuantQuestion } from "../../../lib/quantQuestionValidator";typ
   explanation: string;
   createdAt: string;
   chapter?: string;
+  cat_relevance?: "High" | "Medium" | "Low";
 };
 
 const BANK_PATH = path.join(process.cwd(), "data", "verified_bank.json");
@@ -341,7 +342,7 @@ async function writeBank(questions: StoredQuestion[]): Promise<boolean> {
 }
 
 function detectSection(sectionOrTopic: string, chapter?: string, questionText?: string): string {
-  return classifyQuantPillar({ chapter, topic: sectionOrTopic, section: sectionOrTopic, questionText });
+  return classifyQuantPillar({ chapter, topic: sectionOrTopic, section: sectionOrTopic, questionText }) ?? "";
 }
 
 function getStoredChapterName(q: StoredQuestion): string {
@@ -355,8 +356,6 @@ function getBankStats(bank: StoredQuestion[]) {
     "Number System": 0,
     Geometry: 0,
     "Modern Mathematics": 0,
-    "Data Interpretation & Data Sufficiency": 0,
-    "Needs Review": 0,
   };
 
   const chapterCounts: Record<string, number> = {};
@@ -376,7 +375,7 @@ function getBankStats(bank: StoredQuestion[]) {
     total: bank.length,
     counts,
     chapterCounts,
-    needsReviewCount: counts["Needs Review"] || 0,
+
     readyForMock,
   };
 }
@@ -922,6 +921,7 @@ export async function POST(request: Request) {
       if (!isCleanQuestion(candidate)) continue;
       const quality = validateQuantQuestion(candidate);
       if (!quality.valid || quality.cat_relevance === "Low") continue;
+      candidate.cat_relevance = quality.cat_relevance;
       const duplicate = checkQuestionDuplicate(candidate, [combined, readLocalSeedBank(), harvesting.slice(-added)]);
       if (duplicate.duplicate) continue;
 
