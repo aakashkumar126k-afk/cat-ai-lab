@@ -10,6 +10,7 @@ import {
   validateRcTestResponse,
 } from "../lib/rcTestVerifier.ts";
 import { rebalanceRcAnswerOptions } from "../lib/rcAnswerBalancer.ts";
+import { pickMixedUnseenEssays } from "../lib/varcSources.ts";
 import { formatRcMockForClipboard } from "../lib/rcMockClipboard.ts";
 
 const evidence = "The radio transformed how writers imagined the future of literature";
@@ -278,4 +279,17 @@ test("Marginalian RSS article extraction removes the donation and newsletter foo
     "The author develops the argument carefully.",
     "The essay concludes with a complete final thought.",
   ].join("\n\n"));
+});
+
+test("prioritizes six distinct publications before considering any repeat source", () => {
+  const candidates = [
+    ...Array.from({ length: 3 }, (_, index) => ({ id: "aeon-" + index, source: "Aeon", title: "Aeon essay " + index })),
+    ...Array.from({ length: 3 }, (_, index) => ({ id: "psyche-" + index, source: "Psyche", title: "Psyche essay " + index })),
+    ...["The Conversation", "Quanta Magazine", "JSTOR Daily", "BBC Future"].map((source, index) => ({
+      id: "source-" + index, source, title: source + " essay",
+    })),
+  ];
+  const picked = pickMixedUnseenEssays(candidates, new Set(), 6);
+  assert.equal(picked.length, 6);
+  assert.equal(new Set(picked.map((item) => item.source.trim().toLowerCase())).size, 6);
 });
