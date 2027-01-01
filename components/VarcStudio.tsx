@@ -776,6 +776,13 @@ export default function VarcStudio() {
     // until a successful RC generation consumes them permanently.
     let pool: VarcEssay[] = [];
     try {
+      // Backfill essays already present in the current queue, bookmarks and
+      // read archive so the independent pool includes the user's existing history.
+      await fetch("/api/varc", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "archive_for_rc", essays: [...queue, ...bookmarks, ...readHistory] }),
+      });
       const poolRes = await fetch("/api/varc", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
