@@ -181,10 +181,14 @@ function getBankStats(bank: StoredQuestion[]) {
     counts[sec] = (counts[sec] || 0) + 1;
   }
 
+  const readyForMock = Object.entries(SECTION_WEIGHTS).every(
+    ([section, required]) => (counts[section] || 0) >= required
+  );
+
   return {
     total: bank.length,
     counts,
-    readyForMock: bank.length >= 22,
+    readyForMock,
   };
 }
 
@@ -225,7 +229,7 @@ export async function GET(request: Request) {
   const stats = getBankStats(bank);
 
   if (mode === "mock") {
-    if (bank.length < 22) {
+    if (!stats.readyForMock) {
       return NextResponse.json(
         {
           error: `Vault currently has ${bank.length}/22 verified questions. Keep harvesting or generate live.`,
