@@ -188,12 +188,18 @@ export async function POST(request: Request) {
     if (!Array.isArray(body?.questions) || body.questions.length === 0) {
       return NextResponse.json({ error: "Please add at least one question before saving the mock." }, { status: 400 });
     }
+    if (body.questions.length > 300) {
+      return NextResponse.json({ error: "A custom mock can contain at most 300 questions per upload." }, { status: 413 });
+    }
+    if (rawName.length > 100) {
+      return NextResponse.json({ error: "Mock name must be 100 characters or fewer." }, { status: 400 });
+    }
 
     let invalidQuestionCount = 0;
     const mappedQuestions = body.questions.map((q: any, idx: number): CustomMockQuestion | null => {
       const text = String(q?.question || "").trim();
       const rawType = String(q?.questionType || "MCQ").toUpperCase();
-      if (!text || (rawType !== "MCQ" && rawType !== "TITA")) {
+      if (!text || text.length > 12000 || (rawType !== "MCQ" && rawType !== "TITA")) {
         invalidQuestionCount += 1;
         return null;
       }
@@ -214,11 +220,11 @@ export async function POST(request: Request) {
             : undefined;
       const titaAnswer = String(q?.titaAnswer ?? "").trim();
 
-      if (qType === "MCQ" && (opts.some((option) => !option) || answer === undefined || answer < 0 || answer > 3)) {
+      if (qType === "MCQ" && (opts.some((option) => !option || option.length > 2000) || answer === undefined || answer < 0 || answer > 3)) {
         invalidQuestionCount += 1;
         return null;
       }
-      if (qType === "TITA" && !titaAnswer) {
+      if (qType === "TITA" && (!titaAnswer || titaAnswer.length > 500)) {
         invalidQuestionCount += 1;
         return null;
       }
@@ -232,7 +238,7 @@ export async function POST(request: Request) {
         options: qType === "MCQ" ? opts as [string, string, string, string] : ["A", "B", "C", "D"],
         answer: qType === "MCQ" ? answer! : 0,
         titaAnswer: qType === "TITA" ? titaAnswer : "",
-        explanation: String(q?.explanation || "Custom uploaded mock question.").trim(),
+        explanation: String(q?.explanation || "Custom uploaded mock question.").trim().slice(0, 5000),
       };
     });
 
