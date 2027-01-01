@@ -259,11 +259,12 @@ async function fetchFullArticleText(url: string): Promise<string> {
     const articleText = articleParagraphs.join("\n\n").trim();
     const pageText = pageParagraphs.join("\n\n").trim();
 
-    // Some publishers expose a short semantic <article> shell while the
-    // complete article paragraphs sit elsewhere in the page. Compare all
-    // cleaned candidates and keep the richest text; downstream contamination,
-    // provenance, opening and completeness checks remain strict.
-    const semanticTexts = [articleText, namedArticleText, pageText]
+    // Prefer bounded publisher article containers. Do not promote every
+    // paragraph on the page to article text: that fallback can pull in
+    // recommendation cards, navigation, references, and unrelated stories.
+    // If a publisher has no recognizable article container, let the structured
+    // Article/NewsArticle body below provide the fallback rather than guessing.
+    const semanticTexts = [articleText, namedArticleText]
       .filter((candidate) => countWords(candidate) > 0)
       .sort((left, right) => countWords(right) - countWords(left));
     let bestText = stanfordEntryText || semanticTexts[0] || "";
