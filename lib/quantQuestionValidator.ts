@@ -1,4 +1,4 @@
-export type QuantValidationQuestion={question:string;questionType:"MCQ"|"TITA";options?:Record<string,string>;correctAnswer?:string;titaAnswer?:string;topic?:string;chapter?:string};
+export type QuantValidationQuestion={question:string;questionType:"MCQ"|"TITA";options?:Record<string,string>;correctAnswer?:string;titaAnswer?:string;topic?:string;chapter?:string;explanation?:string};
 export type ValidationResult={valid:boolean;reasons:string[];cat_relevance:"High"|"Medium"|"Low"};
 const DRAFT_PATTERNS=[/\bwait\b/i,/\blet us simplify\b/i,/\blet us modify\b/i,/\bactually\b/i,/\bhold on\b/i,/\bwe need to\b/i,/\bfirstly,?\s+let us\b/i,/\bnow let us\b/i,/\bsolution:\s*$/i,/\banswer is\b/i];
 function parseBaseValue(digits: string, base: number): number | null {
@@ -79,6 +79,18 @@ export function classifyCatRelevance(q:QuantValidationQuestion):"High"|"Medium"|
  const medium=/\b(number|equation|area|volume|integer|sequence|series|data|graph|table|algebra|arithmetic)\b/.test(text);
  return medium?"Medium":"Low";
 }
+function validateExplanationGrounding(question: string, explanation: string): string[] {
+ const qNumbers = new Set((question.match(/\d+(?:\.\d+)?/g) ?? []).map(value => String(Number(value))));
+ const eNumbers = (explanation.match(/\d+(?:\.\d+)?/g) ?? []).map(value => String(Number(value)));
+ if (eNumbers.length < 2) return [];
+ const matched = eNumbers.filter(value => qNumbers.has(value)).length;
+ return matched / eNumbers.length < 0.5
+  ? ["Explanation contains numerical inputs that do not match the question; possible template drift."]
+  : [];
+}
+function isIntegerCountQuestion(question: string): boolean {
+ return /\b(?:number|count)\s+of\s+(?:students|men|women|people|candidates|voters|innings|employees|workers|children|persons)\b|\bhow many\s+(?:students|men|women|people|candidates|voters|innings|employees|workers|children|persons)\b|\b(?:number of|total number of)\s+(?:innings|students|men|women|candidates|voters)\b/i.test(question);
+}
 export function validateQuantQuestion(q:QuantValidationQuestion):ValidationResult{
  const reasons:string[]=[];const text=String(q.question??"").trim();
  if(!text)reasons.push("Question text is empty");
@@ -86,6 +98,11 @@ export function validateQuantQuestion(q:QuantValidationQuestion):ValidationResul
  const suppliedAnswer = q.questionType === "TITA" ? q.titaAnswer : q.options?.[String(q.correctAnswer ?? "")];
  if(!validateBaseDigits(text, suppliedAnswer))reasons.push("A digit is not valid for the stated base");
  if(q.questionType==="TITA")reasons.push(...validateTitaConstraints(q));
+ if(q.explanation)reasons.push(...validateExplanationGrounding(text,q.explanation));
+ if(isIntegerCountQuestion(text)){
+  const supplied=q.questionType==="TITA"?Number(q.titaAnswer):Number(q.options?.[String(q.correctAnswer??"")]);
+  if(!Number.isSafeInteger(supplied))reasons.push("A people/innings/student count must be an exact safe integer.");
+ }
  if(q.questionType==="MCQ"){
   const opts=["A","B","C","D"].map(k=>String(q.options?.[k]??"").trim());
   if(opts.some(v=>!v))reasons.push("MCQ options must all be present");
