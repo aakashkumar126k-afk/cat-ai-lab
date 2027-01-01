@@ -811,50 +811,11 @@ const body = await request.json().catch(() => ({} as Record<string, unknown>));
 }
 
 export async function DELETE() {
-  try {
-    const fsSync = require("fs");
-    const pathMod = require("path");
-    const dataDir = pathMod.join(process.cwd(), "data");
-    const bankFile = pathMod.join(dataDir, "verified_bank.json");
-
-    if (fsSync.existsSync(bankFile)) {
-      const ts = new Date().toISOString().replace(/[:.]/g, "-");
-      fsSync.copyFileSync(bankFile, pathMod.join(dataDir, `verified_bank.backup_${ts}.json`));
-    }
-
-    fsSync.writeFileSync(bankFile, "[]", "utf8");
-
-    // Reset harvest_plan.json back to full deficit if syllabus exists
-    const syllabusFile = pathMod.join(dataDir, "syllabus_chapters.json");
-    if (fsSync.existsSync(syllabusFile)) {
-      const syllabus = JSON.parse(fsSync.readFileSync(syllabusFile, "utf8"));
-      const PILLAR_TARGETS: Record<string, number> = {
-        "Arithmetic": 180,
-        "Algebra": 120,
-        "Geometry & Mensuration": 72,
-        "Number System & Speed Math": 60,
-        "Modern Maths & Trigonometry": 40,
-        "Data Interpretation & Data Sufficiency": 28,
-      };
-      const queue: any[] = [];
-      for (const p of syllabus) {
-        const perChapter = Math.ceil((PILLAR_TARGETS[p.pillar] || 24) / p.chapters.length);
-        for (const ch of p.chapters) {
-          queue.push({ pillar: p.pillar, chapter: ch, current: 0, target: perChapter, deficit: perChapter });
-        }
-      }
-      queue.sort((a, b) => b.deficit - a.deficit);
-      fsSync.writeFileSync(pathMod.join(dataDir, "harvest_plan.json"), JSON.stringify(queue, null, 2), "utf8");
-    }
-
-    return new Response(JSON.stringify({ ok: true, total: 0, message: "Vault reset to 0" }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    });
-  } catch (err: any) {
-    return new Response(JSON.stringify({ ok: false, error: err?.message || "Reset failed" }), {
-      status: 500,
-      headers: { "Content-Type": "application/json" },
-    });
-  }
+  return NextResponse.json(
+    {
+      ok: false,
+      error: "Vault reset is disabled to protect saved questions. Use an explicitly approved archive/maintenance workflow instead.",
+    },
+    { status: 405 }
+  );
 }
