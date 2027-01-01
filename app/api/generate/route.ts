@@ -940,7 +940,8 @@ async function generateExactTopicQuestions(
 ): Promise<{ questions: Question[]; providers: string[]; diagnostics: { rejectedByStage: Record<string, number>; topReasons: Array<{ reason: string; count: number }>; rejectedSamples: Array<{ rejectionStage: string; reason: string; verificationExpression: string }>; generatorProviders: string[]; verifierProviders: string[]; verifierModels: string[]; passedCount: number } }> {
   const verified: Question[] = [];
   const providersUsed = new Set<string>();
-  const verifierProvidersUsed = new Set<string>();\n  const verifierModelsUsed = new Set<string>();
+  const verifierProvidersUsed = new Set<string>();
+  const verifierModelsUsed = new Set<string>();
   const seenQuestions = new Set<string>();
   const existingQuestions = await readExistingQuantQuestions();
   const rejectionCounts: Record<string, number> = {};
@@ -962,7 +963,9 @@ async function generateExactTopicQuestions(
     const needed = targetCount - verified.length;
     const requestSize = Math.min(needed + (safetyRounds === 1 ? 1 : 0), 8);
     const basePrompt = buildPrompt(topic, difficulty, requestSize);
-    const retryContext = safetyRounds > 1 && rejectedSamples.length\n      ? "\\nTARGETED RETRY: Generate only the missing " + needed + " question(s). Correct these exact prior failure modes: " + rejectedSamples.map(item => item.rejectionStage + ": " + item.reason + " | rejected expression: " + (item.verificationExpression || "(empty)")).join(" || ") + ". Do not repeat those mistakes; keep every mathematical and digit-validity rule strict."\n      : "";\n    const prompt = basePrompt + retryContext;
+    const retryContext = safetyRounds > 1 && rejectedSamples.length
+      ? "\nTARGETED RETRY: Generate only the missing " + needed + " question(s). Correct these exact prior failure modes: " + rejectedSamples.map(item => item.rejectionStage + ": " + item.reason + " | rejected expression: " + (item.verificationExpression || "(empty)")).join(" || ") + ". Do not repeat those mistakes; keep every mathematical and digit-validity rule strict."
+      : "";\n    const prompt = basePrompt + retryContext;
 
     const batch = await generateRawBatch(prompt, requestSize, sectionLabel, deadlineAt);
     providersUsed.add(batch.provider);
@@ -1025,7 +1028,9 @@ async function generateExactTopicQuestions(
 
       try {
         const verification = await verifyGeneratedQuestion(candidate, getApiKeys("GEMINI_API_KEY")[0] || "", deadlineAt - 5000);
-        if (verification.provider) verifierProvidersUsed.add(verification.provider);\n        if (verification.model) verifierModelsUsed.add(verification.model);\n        if (!verification.verified) {
+        if (verification.provider) verifierProvidersUsed.add(verification.provider);
+        if (verification.model) verifierModelsUsed.add(verification.model);
+        if (!verification.verified) {
           console.warn("Quant verification rejected (" + sectionLabel + "):", verification.reason);
           await logRejected(candidate, "verification", verification.reason || "Independent mathematical verification failed.", batch.provider);
           continue;
@@ -1226,7 +1231,9 @@ export async function POST(request: Request) {
           error instanceof Error
             ? error.message
             : "Question generation failed.",
-        diagnostics: error && typeof error === "object" && "diagnostics" in error ? (error as { diagnostics?: unknown }).diagnostics : undefined,\n        generator: { provider: error && typeof error === "object" && "generatorProviders" in error && Array.isArray((error as any).generatorProviders) ? (error as any).generatorProviders.map((value: string) => value.split(" (")[0]) : null, model: error && typeof error === "object" && "generatorProviders" in error && Array.isArray((error as any).generatorProviders) ? (error as any).generatorProviders.map((value: string) => value.match(/\((.*?) #\d+\)/)?.[1] || value) : null },\n        passedCount: error && typeof error === "object" && "passedCount" in error ? (error as { passedCount?: unknown }).passedCount : 0,
+        diagnostics: error && typeof error === "object" && "diagnostics" in error ? (error as { diagnostics?: unknown }).diagnostics : undefined,
+        generator: { provider: error && typeof error === "object" && "generatorProviders" in error && Array.isArray((error as any).generatorProviders) ? (error as any).generatorProviders.map((value: string) => value.split(" (")[0]) : null, model: error && typeof error === "object" && "generatorProviders" in error && Array.isArray((error as any).generatorProviders) ? (error as any).generatorProviders.map((value: string) => value.match(/\((.*?) #\d+\)/)?.[1] || value) : null },
+        passedCount: error && typeof error === "object" && "passedCount" in error ? (error as { passedCount?: unknown }).passedCount : 0,
       },
       { status: 500 }
     );
