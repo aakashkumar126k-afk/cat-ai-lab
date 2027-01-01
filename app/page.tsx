@@ -1020,8 +1020,10 @@ export default function Home() {
         setBankStats({ total: data.total, counts: data.counts });
         setHarvestLog("All configured Quant chapter targets are met.");
         setAutoHarvest(false);
+      } else if (data.status === "busy") {
+        setHarvestLog(data.message || "Provider returned no usable verified question. Retrying on the next cycle.");
       } else {
-        setHarvestLog("Providers busy — retrying quietly...");
+        setHarvestLog(data.message || "Harvest did not add a question. Please review the returned status and retry.");
       }
     } catch {
       setHarvestLog("Waiting for next cycle...");
