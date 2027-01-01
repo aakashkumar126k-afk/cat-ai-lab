@@ -18,33 +18,67 @@ export async function POST(request: Request) {
     } catch {
       return NextResponse.json({ ok: false, error: "Invalid mock log JSON body." }, { status: 400 });
     }
-    const webhookUrl = (process.env.GOOGLE_SHEET_WEBHOOK_URL || "").trim();
+    const allowedFields = [
+      "attemptedDate", "mockTitle", "sections", "score", "accuracy",
+      "percentile", "strongAreas", "needsImprovement", "pdfNote",
+    ] as const;
+    const payload: Record<string, string> = {};
+    for (const field of allowedFields) {
+      const value = body[field];
+      if (value === undefined || value === null) continue;
+      if (typeof value !== "string" && typeof value !== "number") {
+        return NextResponse.json({ ok: false, error: "Invalid mock log field: " + field }, { status: 400 });
+      }
+      const normalized = String(value).trim();
+      const maxLength = field === "strongAreas" || field === "needsImprovement" ? 2000 : 500;
+      if (normalized.length > maxLength) {
+        return NextResponse.json({ ok: false, error: "Mock log field is too long: " + field }, { status: 400 });
+      }
+      payload[field] = normalized;
+    }
+    if (!payload.mockTitle || !payload.sections || !payload.score) {
+      return NextResponse.json({ ok: false, error: "Mock title, sections and score are required." }, { status: 400 });
+    }
+    payload.attemptedDate ||= new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
 
+    const webhookUrl = (process.env.GOOGLE_SHEET_WEBHOOK_URL || "").trim();
     if (!webhookUrl) {
       return NextResponse.json(
-        { ok: false, error: "GOOGLE_SHEET_WEBHOOK_URL is not set in .env.local" },
+        { ok: false, savedToSheet: false, error: "GOOGLE_SHEET_WEBHOOK_URL is not set in the server environment." },
         { status: 400 }
       );
     }
+    let parsedWebhook: URL;
+    try {
+      parsedWebhook = new URL(webhookUrl);
+    } catch {
+      return NextResponse.json({ ok: false, savedToSheet: false, error: "Google Sheet webhook URL is invalid." }, { status: 500 });
+    }
+    if (parsedWebhook.protocol !== "https:") {
+      return NextResponse.json({ ok: false, savedToSheet: false, error: "Google Sheet webhook must use HTTPS." }, { status: 500 });
+    }
 
-    const payload = {
-      ...body,
-      attemptedDate: body?.attemptedDate || new Date().toISOString(),
-    };
-
-    const res = await fetch(webhookUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-      redirect: "follow",
-    });
-
-    const text = await res.text();
-    return NextResponse.json({
-      ok: res.ok,
-      status: res.status,
-      sheetResponse: text.slice(0, 300),
-    });
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10_000);
+    try {
+      const res = await fetch(parsedWebhook.toString(), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+        redirect: "follow",
+        cache: "no-store",
+      });
+      const responseText = await res.text();
+      return NextResponse.json({
+        ok: res.ok,
+        savedToSheet: res.ok,
+        status: res.status,
+        sheetResponse: responseText.slice(0, 300),
+      }, { status: res.ok ? 200 : 502 });
+    } finally {
+      clearTimeout(timeout);
+    }
   } catch (error) {
     return NextResponse.json(
       {
