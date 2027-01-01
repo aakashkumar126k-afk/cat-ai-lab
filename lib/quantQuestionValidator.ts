@@ -109,7 +109,8 @@ export function validateQuantQuestion(q:QuantValidationQuestion):ValidationResul
  const suppliedAnswer = q.questionType === "TITA" ? q.titaAnswer : q.options?.[String(q.correctAnswer ?? "")];
  if(!validateBaseDigits(text, suppliedAnswer))reasons.push("A digit is not valid for the stated base");
  if(q.questionType==="TITA")reasons.push(...validateTitaConstraints(q));
- if(typeof q.explanation === "string" && DRAFT_PATTERNS.some(rx=>rx.test(q.explanation)))reasons.push("Draft or conversational leakage detected in explanation");
+ const explanation = q.explanation;
+ if(typeof explanation === "string" && DRAFT_PATTERNS.some(rx=>rx.test(explanation)))reasons.push("Draft or conversational leakage detected in explanation");
  reasons.push(...validateAverageConsistency(text));
  if(isIntegerCountQuestion(text)){
   const supplied=q.questionType==="TITA"?Number(q.titaAnswer):Number(q.options?.[String(q.correctAnswer??"")]);
