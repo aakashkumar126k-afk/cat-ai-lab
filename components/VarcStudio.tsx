@@ -857,17 +857,23 @@ export default function VarcStudio() {
 
       // Immediately retire these 4 essays so they never repeat in suggestions
       const consumedIds = chosen.map((c) => c.id);
-      const essayKeys = chosen.map((essay) => String(essay.url || "").trim().toLowerCase().replace(/[?#].*$/, "").replace(/\/$/, ""));
       const consumeRes = await fetch("/api/varc", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "consume_for_test", essayIds: consumedIds, essayKeys }),
+        body: JSON.stringify({ action: "consume_for_test", essayIds: consumedIds }),
       });
-      if (consumeRes.ok) {
-        const updated = await consumeRes.json();
-        setQueue(updated.queue || []);
-        setBookmarks(updated.bookmarks || []);
+      if (!consumeRes.ok) {
+        const failure = await consumeRes.json().catch(() => ({}));
+        alert(
+          (typeof failure?.error === "string" && failure.error.trim())
+            ? "The RC questions were generated, but the essays could not be permanently retired. The test has not been opened. Please retry after the vault is available."
+            : "The RC questions were generated, but permanent essay-consumption could not be confirmed. The test has not been opened."
+        );
+        return;
       }
+      const updated = await consumeRes.json();
+      setQueue(updated.queue || []);
+      setBookmarks(updated.bookmarks || []);
 
       setRcTestPassages(passages);
       setRcCopyStatus("idle");
