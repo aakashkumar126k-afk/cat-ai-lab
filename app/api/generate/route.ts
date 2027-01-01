@@ -978,7 +978,7 @@ async function generateExactTopicQuestions(
 
       if (!isValidQuestion(candidate)) continue;
 
-      const candidatePillar = classifyQuantPillar({ topic: candidate.topic });
+      const candidatePillar = classifyQuantPillar({ topic: candidate.topic, questionText: candidate.question });
       const normalizedRequest = topic.toLowerCase().trim();
       const isPillarRequest = normalizedRequest === sectionLabel.toLowerCase();
       const requestedChapter = normalizedRequest.includes(" - ")
