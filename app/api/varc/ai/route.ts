@@ -464,7 +464,7 @@ Return ONLY valid JSON with these exact keys:
           id: String(essay.id),
           title: String(essay.title || "Reading Comprehension"),
           category: String(essay.category || "General"),
-          text: selectRcSourcePassage(String(essay.excerpt || ""), 250, 900),
+          text: selectRcSourcePassage(String(essay.excerpt || ""), 250),
         })
       );
       const unusablePassage = rcSourcePassages.find((passage: { text: string | null }) => !passage.text);
