@@ -440,23 +440,49 @@ function getNextPlannedChapter(): { pillar: string; chapter: string; deficit: nu
   return null;
 }
 
-function getHarvestPlanTargetChapter(section?: string): string {
+function getHarvestPlanTargetChapter(
+  section: string,
+  bank: StoredQuestion[]
+): string | null {
   try {
-    const fsSync = require("fs");
-    const pathMod = require("path");
-    const planFile = pathMod.join(process.cwd(), "data", "harvest_plan.json");
-    if (!fsSync.existsSync(planFile)) return "Percentages";
-    const list = JSON.parse(fsSync.readFileSync(planFile, "utf8"));
-    if (!Array.isArray(list) || list.length === 0) return "Percentages";
-    if (section) {
-      const secMatch = list.find((item: any) =>
-        String(item?.pillar || "").toLowerCase().includes(section.toLowerCase())
-      );
-      if (secMatch?.chapter) return String(secMatch.chapter);
-    }
-    return String(list[0]?.chapter || "Percentages");
+    const planFile = path.join(process.cwd(), "data", "harvest_plan.json");
+    if (!fs.existsSync(planFile)) return null;
+    const list = JSON.parse(fs.readFileSync(planFile, "utf8"));
+    if (!Array.isArray(list)) return null;
+
+    const normalizeChapter = (value: unknown) =>
+      String(value || "")
+        .toLowerCase()
+        .replace(/[–—]/g, "-")
+        .replace(/\s+/g, " ")
+        .replace(/^(arithmetic|algebra|geometry|number system|modern mathematics)\s*[-·|:]\s*/, "")
+        .trim();
+
+    const candidates = list
+      .filter((item: any) => classifyQuantPillar({ section: item?.pillar }) === section)
+      .map((item: any, index: number) => {
+        const chapter = String(item?.chapter || "").trim();
+        const key = normalizeChapter(chapter);
+        const current = bank.filter((q) => {
+          const stored = normalizeChapter(q.chapter || q.topic);
+          return stored === key;
+        }).length;
+        const target = Math.max(1, Number(item?.target || 1));
+        return {
+          chapter,
+          current,
+          target,
+          deficit: Math.max(0, target - current),
+          fillRatio: current / target,
+          index,
+        };
+      })
+      .filter((item: any) => item.chapter && item.deficit > 0)
+      .sort((a: any, b: any) => a.fillRatio - b.fillRatio || a.current - b.current || a.index - b.index);
+
+    return candidates[0]?.chapter || null;
   } catch {
-    return "Percentages";
+    return null;
   }
 }
 
@@ -686,7 +712,10 @@ const body = await request.json().catch(() => ({} as Record<string, unknown>));
     }
 
     const origin = new URL(request.url).origin;
-    const targetChapter = getHarvestPlanTargetChapter(prioritySection);
+    const targetChapter = getHarvestPlanTargetChapter(prioritySection, bank);
+    if (!targetChapter) {
+      return NextResponse.json({ status: "chapter_targets_met", harvested: 0, section: prioritySection, total: stats.total, counts: stats.counts, stats });
+    }
     const genRes = await fetch(`${origin}/api/generate`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -758,6 +787,7 @@ const body = await request.json().catch(() => ({} as Record<string, unknown>));
       harvested: added,
       persisted,
       section: prioritySection,
+      chapter: targetChapter,
       total: updatedStats.total,
       counts: updatedStats.counts,
       stats: updatedStats,
