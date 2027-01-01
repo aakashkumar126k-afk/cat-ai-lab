@@ -95,7 +95,7 @@ async function independentSolve(question: string, apiKey: string, deadlineAt = D
         if(!fallback.ok)throw new Error("Groq verifier HTTP "+fallback.status);
         const payload=await fallback.json(),content=payload?.choices?.[0]?.message?.content;
         if(typeof content!=="string"||!content.trim()||!content.includes("{"))throw new Error("Groq verifier returned empty or reasoning-only content.");
-        response={text:content.replace(/<think>[\\s\\S]*?<\\/think>/gi,"").trim()};
+        response={text:content.replace(/<think>[\s\S]*?<\/think>/gi,"").trim()};
       }catch(error){failures.push("Groq verifier: "+(error instanceof Error?error.message:String(error)));}
     }
   }
