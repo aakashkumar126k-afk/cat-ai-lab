@@ -89,7 +89,14 @@ export function classifyQuantPillar(input: {
   chapter?: unknown;
   topic?: unknown;
   section?: unknown;
+  questionText?: unknown;
 }): QuantClassification {
+  const inferredChapter = inferQuantChapterFromQuestionText(input.questionText);
+  if (inferredChapter) {
+    const inferredPillar = classifyChapter(inferredChapter);
+    if (inferredPillar && inferredPillar !== "Needs Review") return inferredPillar;
+  }
+
   const chapterResult = classifyChapter(input.chapter);
   if (chapterResult && chapterResult !== "Needs Review") return chapterResult;
 
@@ -115,7 +122,7 @@ function inferQuantChapterFromQuestionText(value: unknown): string | null {
 
   if (/\bprobability\b|\bchance of\b|\bprobability that\b/.test(text)) return "Probability";
   if (
-    /\bvenn\b|inclusion[- ]exclusion|subscribe to (?:three|\w+) platforms|like (?:mathematics|physics|chemistry)|exactly two subjects|exactly one platform/.test(text)
+    /\bvenn\b|inclusion[- ]exclusion|subscribe to (?:three|\w+) platforms|like (?:mathematics|physics|chemistry)|exactly two (?:subjects|modules|sections|tests)|exactly one platform|none of the (?:subjects|modules|sections)/.test(text)
   ) return "Set Theory (Venn Diagrams)";
   if (
     /\barithmetic progression\b|\bgeometric progression\b|\bharmonic progression\b|\bcommon difference\b|\binfinite geometric\b/.test(text)
