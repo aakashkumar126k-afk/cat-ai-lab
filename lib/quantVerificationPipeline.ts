@@ -67,7 +67,7 @@ async function independentSolve(question: string, apiKey: string, deadlineAt = D
   let response: any = null;
   const failures: string[] = [];
   let responseMeta = { provider: "", model: "" };
-  const generatorIsGroq = /^Groq\\b/i.test(generatorProvider);
+  const generatorIsGroq = /^Groq\b/i.test(generatorProvider);
   const preferGroqVerifier = !generatorIsGroq;
   const tryGemini = async () => {
     for (const model of ["gemini-3.5-flash-lite"]) {
@@ -99,7 +99,7 @@ async function independentSolve(question: string, apiKey: string, deadlineAt = D
         const payload = await fallback.json();
         const content = payload?.choices?.[0]?.message?.content;
         if (typeof content !== "string" || !content.trim() || !content.includes("{")) throw new Error("Groq verifier returned empty or reasoning-only content.");
-        response = { text: content.replace(/<think>[\\s\\S]*?<\\/think>/gi, "").trim() };
+        response = { text: content.replace(/<think>[\s\S]*?<\/think>/gi, "").trim() };
         responseMeta = { provider: "Groq", model: payload?.model || "openai/gpt-oss-120b" };
       } catch (error) {
         failures.push("Groq verifier: " + (error instanceof Error ? error.message : String(error)));
