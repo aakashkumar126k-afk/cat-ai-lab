@@ -31,8 +31,8 @@ jobs:
       - name: Type-check
         run: npx tsc --noEmit
 
-      - name: Lint changed taxonomy and root layout
-        run: npx eslint app/layout.tsx lib/quantTaxonomy.ts
+      - name: Lint reviewed application and security files
+        run: npx eslint app/layout.tsx lib/quantTaxonomy.ts next.config.ts app/api/log-mock/route.ts
 
       - name: Test RC passage and answer pipeline
         run: npm run test:rc
