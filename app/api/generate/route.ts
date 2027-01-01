@@ -965,7 +965,8 @@ async function generateExactTopicQuestions(
     const basePrompt = buildPrompt(topic, difficulty, requestSize);
     const retryContext = safetyRounds > 1 && rejectedSamples.length
       ? "\nTARGETED RETRY: Generate only the missing " + needed + " question(s). Correct these exact prior failure modes: " + rejectedSamples.map(item => item.rejectionStage + ": " + item.reason + " | rejected expression: " + (item.verificationExpression || "(empty)")).join(" || ") + ". Do not repeat those mistakes; keep every mathematical and digit-validity rule strict."
-      : "";\n    const prompt = basePrompt + retryContext;
+      : "";
+    const prompt = basePrompt + retryContext;
 
     const batch = await generateRawBatch(prompt, requestSize, sectionLabel, deadlineAt);
     providersUsed.add(batch.provider);
