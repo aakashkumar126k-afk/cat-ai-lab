@@ -17,10 +17,10 @@ test("uses the actual chapter instead of a conflicting legacy section", () => {
   );
 });
 
-test("keeps question formats outside the five CAT Quant topic buckets", () => {
+test("flags caselet and table formats for primary-chapter review", () => {
   assert.equal(
     classifyQuantPillar({ section: "Arithmetic", topic: "Caselets", chapter: "Caselets" }),
-    "Data Interpretation & Data Sufficiency"
+    "Needs Review"
   );
   assert.equal(
     classifyQuantPillar({ section: "Arithmetic", topic: "Tables & Graphs", chapter: "Tables & Graphs" }),
