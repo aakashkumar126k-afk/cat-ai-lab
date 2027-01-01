@@ -21,6 +21,7 @@ import { validateQuantQuestion } from "../../../lib/quantQuestionValidator";typ
   createdAt: string;
   chapter?: string;
   cat_relevance?: "High" | "Medium" | "Low";
+  qualityStatus?: string;
 };
 
 const BANK_PATH = path.join(process.cwd(), "data", "verified_bank.json");
