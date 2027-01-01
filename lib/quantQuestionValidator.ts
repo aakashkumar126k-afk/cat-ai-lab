@@ -112,7 +112,8 @@ export function validateQuantQuestion(q:QuantValidationQuestion):ValidationResul
  const suppliedAnswer = q.questionType === "TITA" ? q.titaAnswer : q.options?.[String(q.correctAnswer ?? "")];
  if(!validateBaseDigits(text, suppliedAnswer))reasons.push("A digit is not valid for the stated base");
  if(q.questionType==="TITA")reasons.push(...validateTitaConstraints(q));
- if(q.explanation)reasons.push(...validateExplanationGrounding(text,q.explanation));\n reasons.push(...validateAverageConsistency(text));
+ if(q.explanation)reasons.push(...validateExplanationGrounding(text,q.explanation));
+ reasons.push(...validateAverageConsistency(text));
  if(isIntegerCountQuestion(text)){
   const supplied=q.questionType==="TITA"?Number(q.titaAnswer):Number(q.options?.[String(q.correctAnswer??"")]);
   if(!Number.isSafeInteger(supplied))reasons.push("A people/innings/student count must be an exact safe integer.");
