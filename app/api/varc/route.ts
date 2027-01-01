@@ -560,6 +560,10 @@ export async function POST(request: Request) {
       );
     }
 
+    if (action === "get_rc_pool") {
+      return NextResponse.json({ essays: buildRcPool(vault), rcConsumedIds: vault.rcConsumedIds || [] }, { headers: { "Cache-Control": "no-store, max-age=0" } });
+    }
+
     if (action === "archive_for_rc") {
       const essays = Array.isArray(body.essays) ? body.essays as VarcEssay[] : [];
       const byKey = new Map((vault.rcLibrary || []).map((essay) => [canonicalEssayKey(essay), essay]));
