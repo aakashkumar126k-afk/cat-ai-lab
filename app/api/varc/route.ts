@@ -677,7 +677,7 @@ async function mutateVarcVaultAtomically(
     "else return redis.error_reply('Unsupported VARC mutation') end",
     "redis.call('SET', KEYS[1], cjson.encode(vault))",
     "return cjson.encode(vault)"
-  ].join("\\n");
+  ].join("\n");
   const response = await fetch(redis.url, {
     method: "POST",
     headers: { Authorization: `Bearer ${redis.token}`, "Content-Type": "application/json" },
