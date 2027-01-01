@@ -608,43 +608,93 @@ const body: any = await request.json().catch(() => ({}));
     }
 
     if (body?.action === "import" && Array.isArray(body?.questions)) {
+      if (body.questions.length > 500) {
+        return NextResponse.json({ error: "Import is limited to 500 questions per request." }, { status: 400 });
+      }
+
       const bank = await readBank();
       const seen = new Set(
-        bank.map((q) => String(q.question || "").toLowerCase().replace(/\s+/g, " ").slice(0, 75))
+        bank.map((q) => q.question.toLowerCase().replace(/\s+/g, " ").slice(0, 75))
       );
       let added = 0;
       const newItems: StoredQuestion[] = [];
-      for (let i = 0; i < body.questions.length; i++) {
+      let invalid = 0;
+
+      for (let i = 0; i < body.questions.length; i += 1) {
         const rawQ = body.questions[i];
         const text = String(rawQ?.question || "").trim();
-        const key = text.toLowerCase().replace(/\s+/g, " ").slice(0, 75);
-        if (!key || seen.has(key)) continue;
-        seen.add(key);
-        const optsObj = rawQ?.options && typeof rawQ.options === "object"
-          ? {
-              A: String(rawQ.options.A || "Option A"),
-              B: String(rawQ.options.B || "Option B"),
-              C: String(rawQ.options.C || "Option C"),
-              D: String(rawQ.options.D || "Option D"),
-            }
-          : { A: "Option A", B: "Option B", C: "Option C", D: "Option D" };
-        newItems.push({
+        const prefix = text.toLowerCase().replace(/\s+/g, " ").slice(0, 75);
+        if (!prefix || seen.has(prefix)) continue;
+
+        const rawType = String(rawQ?.questionType || "MCQ").toUpperCase();
+        if (rawType !== "MCQ" && rawType !== "TITA") {
+          invalid += 1;
+          continue;
+        }
+
+        const questionType = rawType as "MCQ" | "TITA";
+        const rawOptions = rawQ?.options;
+        const options = {
+          A: String(Array.isArray(rawOptions) ? rawOptions[0] : rawOptions?.A ?? "").trim(),
+          B: String(Array.isArray(rawOptions) ? rawOptions[1] : rawOptions?.B ?? "").trim(),
+          C: String(Array.isArray(rawOptions) ? rawOptions[2] : rawOptions?.C ?? "").trim(),
+          D: String(Array.isArray(rawOptions) ? rawOptions[3] : rawOptions?.D ?? "").trim(),
+        };
+        const correctAnswer = String(rawQ?.correctAnswer || "").trim().toUpperCase();
+        const titaAnswer = String(rawQ?.titaAnswer || "").trim();
+
+        if (
+          (questionType === "MCQ" &&
+            (!["A", "B", "C", "D"].includes(correctAnswer) ||
+              Object.values(options).some((value) => !value) ||
+              new Set(Object.values(options).map((value) => value.toLowerCase())).size !== 4)) ||
+          (questionType === "TITA" && !titaAnswer)
+        ) {
+          invalid += 1;
+          continue;
+        }
+
+        const topic = String(rawQ?.topic || rawQ?.chapter || rawQ?.section || "").trim();
+        const chapter = String(rawQ?.chapter || "").trim() || undefined;
+        const candidate: StoredQuestion = {
           id: String(rawQ?.id || `book_${Date.now()}_${i}`),
-          section: detectSection(String(rawQ?.topic || rawQ?.chapter || rawQ?.section || "")),
-          topic: String(rawQ?.topic || rawQ?.chapter || rawQ?.section || "Unclassified").trim(),
-          chapter: String(rawQ?.chapter || rawQ?.topic || "").trim() || undefined,
-          questionType: String(rawQ?.questionType || "MCQ").toUpperCase() === "TITA" ? "TITA" : "MCQ",
+          section: classifyQuantPillar({ topic, chapter, questionText: text }),
+          topic: topic || "Needs Review",
+          chapter,
+          questionType,
           question: text,
-          options: optsObj,
-          correctAnswer: (["A", "B", "C", "D"].includes(String(rawQ?.correctAnswer || "A").trim().toUpperCase()) ? String(rawQ?.correctAnswer || "A").trim().toUpperCase() : "A") as "A" | "B" | "C" | "D",
-          titaAnswer: String(rawQ?.titaAnswer || ""),
-          explanation: String(rawQ?.explanation || "Book practice question.").trim(),
+          options,
+          correctAnswer: (questionType === "TITA" ? "A" : correctAnswer) as "A" | "B" | "C" | "D",
+          titaAnswer,
+          explanation: String(rawQ?.explanation || "").trim(),
           createdAt: new Date().toISOString(),
-        });
+        };
+
+        if (!isCleanQuestion(candidate)) {
+          invalid += 1;
+          continue;
+        }
+
+        seen.add(prefix);
+        newItems.push(candidate);
         added += 1;
       }
+
+      if (invalid > 0) {
+        return NextResponse.json(
+          { error: `Import rejected: ${invalid} question(s) have missing or invalid options/answers. No questions were saved.`, invalid },
+          { status: 400 }
+        );
+      }
+
       const merged = [...newItems, ...bank];
-      await writeBank(merged);
+      const persisted = await writeBank(merged);
+      if (!persisted) {
+        return NextResponse.json(
+          { error: "Import was not persisted to the connected Vault. No success was reported; please check Redis and retry." },
+          { status: 503 }
+        );
+      }
       return NextResponse.json({ ok: true, added, total: merged.length });
     }
 
