@@ -136,7 +136,7 @@ function inferQuantChapterFromQuestionText(value: unknown): string | null {
   if (/\blogarithm|\blog_[0-9]|\blog\s*\(/.test(text)) return "Logarithms";
   if (/\bquadratic\b|\bdiscriminant\b|roots? of the quadratic/.test(text)) return "Linear & Quadratic Equations";
   if (/\binequalit|less than or equal|greater than or equal|maximum integer.*satisf/.test(text)) return "Inequalities";
-  if (/\bmodulus\b|\babsolute value\b|\babs\s*\(/|\|[^|]+\|\s*(?:<=|>=|<|>)/.test(text)) return "Modulus";
+  if (/\bmodulus\b|\babsolute value\b|\babs\s*\(|\|[^|]+\|\s*(?:<=|>=|<|>)/.test(text)) return "Modulus";
   if (/\bf\s*\(\s*x\s*\)|\bfunction defined\b|\bfunction\b/.test(text)) return "Functions & Graphs";
   if (/\bsurd|\bsquare root\b|\broot\s*\d/.test(text)) return "Surds & Indices";
   if (/\bpolynomial|\bidentit(?:y|ies)\b/.test(text)) return "Polynomials & Identities";
