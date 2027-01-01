@@ -18,7 +18,7 @@ export type VaultQuestion = {
 };
 
 export function classifyChapter(q: VaultQuestion): string {
-  return getQuantChapterLabel({ chapter: q.chapter, topic: q.topic });
+  return getQuantChapterLabel({ chapter: q.chapter, topic: q.topic, questionText: q.question });
 }
 
 function getOptionsList(q: VaultQuestion): string[] {
