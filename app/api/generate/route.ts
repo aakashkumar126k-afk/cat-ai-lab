@@ -91,6 +91,7 @@ const questionSchema = {
               "Exact clean integer for TITA questions, or exact numerical value of the correct option for MCQ questions.",
           },
           explanation: { type: "STRING" },
+          cat_relevance: { type: "STRING", enum: ["High", "Medium", "Low"] },
         },
         required: [
           "topic",
@@ -102,6 +103,7 @@ const questionSchema = {
           "correctAnswer",
           "titaAnswer",
           "explanation",
+          "cat_relevance",
         ],
       },
     },
@@ -280,6 +282,7 @@ function normalizeQuestion(q: any, fallbackTopic: string): Question {
     titaAnswer,
     explanation: String(q?.explanation ?? "").trim(),
     topic: String(q?.topic ?? fallbackTopic).trim() || fallbackTopic,
+    cat_relevance: (["High", "Medium", "Low"].includes(q?.cat_relevance) ? q.cat_relevance : undefined),
     verification: {
       expression: String(q?.verification?.expression ?? "").trim(),
       expected: expectedStr,
@@ -813,7 +816,11 @@ CRITICAL ACCURACY RULES:
   - For TITA: Put that exact integer in "titaAnswer", and fill A, B, C, D with 4 distinct dummy numbers.
 4. Never use double quotes (") inside string values.
 5. Write a clear 3-sentence plain-text "explanation" (no LaTeX backslashes).
-6. Return ONLY valid JSON matching this structure:
+6. Set "cat_relevance" to exactly "High", "Medium", or "Low" based on genuine CAT suitability; never omit it.
+7. Output strict JSON only. Do not include markdown fences, preambles, conclusions, drafting notes, chain-of-thought, internal monologue, or phrases such as "let us simplify", "wait", or "actually". If unable to solve, discard the question rather than narrating an attempt.
+8. Use only fixed standard CAT Quant topic/chapter names from the platform taxonomy. Never output "Needs Review", "Other", "Miscellaneous", or invented topic labels. Base Systems is a valid Number System chapter.
+9. In Base Systems questions, every digit in a numeral must be valid for its stated base (base b permits digits 0 through b-1); use A-F only for bases above 10 and never use a digit equal to or greater than the base.
+10. Return ONLY valid JSON matching this structure:
 
 {
   "questions": [
@@ -834,7 +841,8 @@ CRITICAL ACCURACY RULES:
       },
       "correctAnswer": "B",
       "titaAnswer": "110",
-      "explanation": "Detailed step-by-step solution"
+      "explanation": "Detailed step-by-step solution",
+      "cat_relevance": "High"
     }
   ]
 }`;
