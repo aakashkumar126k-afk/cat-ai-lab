@@ -751,7 +751,7 @@ BENCHMARK EXAMPLES FOR ${sectionLabel.toUpperCase()} (MATCH THIS SUBJECT & DEPTH
 ${examples}
 
 CRITICAL ACCURACY RULES:
-1. Every single question MUST test ${sectionLabel} (${topic}). Set "topic" to "${sectionLabel} - <Chapter Name>".
+1. Every single question MUST test ${sectionLabel} (${topic}). If ${topic} names a specific chapter, use that exact chapter for every question; do not substitute a neighbouring chapter. Set "topic" to "${sectionLabel} - <Exact Chapter Name>".
 2. SINGLE NUMERICAL ANSWER ONLY: Ask for ONE exact value, NEVER a pair of values. For TITA questions, the final answer MUST be a clean integer!
 3. STEP-BY-STEP CONSISTENCY:
   - First solve the problem concisely in "scratchpad_math".
@@ -979,15 +979,24 @@ async function generateExactTopicQuestions(
       if (!isValidQuestion(candidate)) continue;
 
       const candidatePillar = classifyQuantPillar({ topic: candidate.topic });
-      if (candidatePillar !== expectedPillar) {
-        console.warn(`Rejected (${sectionLabel}): generated topic classification mismatch`, {
+      const normalizedRequest = topic.toLowerCase().trim();
+      const isPillarRequest = normalizedRequest === sectionLabel.toLowerCase();
+      const requestedChapter = normalizedRequest.includes(" - ")
+        ? normalizedRequest.split(" - ").slice(1).join(" - ").trim()
+        : normalizedRequest;
+      const generatedTopic = candidate.topic.toLowerCase();
+      const chapterMatches = isPillarRequest || generatedTopic.includes(requestedChapter);
+
+      if (candidatePillar !== expectedPillar || !chapterMatches) {
+        console.warn("Rejected (" + sectionLabel + "): generated topic/chapter classification mismatch", {
           generatedTopic: candidate.topic,
+          requestedTopic: topic,
           expectedPillar,
           candidatePillar,
+          chapterMatches,
         });
         continue;
       }
-
       const quality = passesDifficultyGate(candidate, difficulty, topic);
       if (!quality.passed) {
         console.warn(`Rejected (${sectionLabel}):`, quality.reason);
