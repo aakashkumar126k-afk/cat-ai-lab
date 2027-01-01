@@ -493,7 +493,7 @@ function getHarvestPlanTargetChapter(
 }
 
 export async function POST(request: Request) {
-const body = await request.json().catch(() => ({} as Record<string, unknown>));
+const body: any = await request.json().catch(() => ({}));
     if (body?.mode === "claim") {
       if (!getRedisConfig()) {
         return NextResponse.json(
@@ -636,18 +636,6 @@ const body = await request.json().catch(() => ({} as Record<string, unknown>));
     }
 
   try {
-    let body: {
-      mode?: string;
-      testId?: string;
-      ids?: string[];
-      questions?: Array<{ id?: string; question?: string }>;
-    } = {};
-    try {
-      body = await request.json();
-    } catch {
-      body = {};
-    }
-
     if (body?.mode === "consume") {
       const currentBank = await readBank();
       const usedIds = new Set(Array.isArray(body.ids) ? body.ids.filter(Boolean).map(String) : []);
