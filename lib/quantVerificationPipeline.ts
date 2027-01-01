@@ -37,6 +37,7 @@ function rejectFakeExpression(question: string, expression: string): string | nu
   if (numericTokens.length < 3) return "Verification expression is trivial and does not independently demonstrate the calculation.";
   const questionNumbers = new Set((question.match(/\d+(?:\.\d+)?/g) ?? []).map(v => String(Number(v))));
   for (const match of question.matchAll(/(\d+(?:\.\d+)?)\s*%/g)) questionNumbers.add(String(Number(match[1]) / 100));
+  const grounded = numericTokens.some(v => questionNumbers.has(String(Number(v))));
   if (!grounded) return "Verification expression is not grounded in the question's numerical data.";
   try {
     const value = evaluateSafeArithmetic(raw);
