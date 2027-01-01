@@ -74,7 +74,7 @@ async function independentSolve(question: string, apiKey: string): Promise<{ ans
   ].join("\n");
   let response: any = null;
   const failures: string[] = [];
-  for (const model of ["gemini-3.8-flash", "gemini-3.5-flash-lite"]) {
+  for (const model of ["gemini-3.5-flash-lite", "gemini-3.8-flash"]) {
     try {
       response = await withTimeout(runPacedGeminiRequest(model, apiKey, () => ai.models.generateContent({
         model, contents: prompt, config: { responseMimeType: "application/json", temperature: 0 },
@@ -85,6 +85,18 @@ async function independentSolve(question: string, apiKey: string): Promise<{ ans
       failures.push(model + ": " + message);
       console.warn("Independent verifier model failed; trying fallback:", model, message);
       await new Promise(resolve => setTimeout(resolve, 300 + Math.floor(Math.random() * 900)));
+    }
+  }
+  if (!response) {
+    const groqKey=(process.env.GROQ_API_KEY||"").split(",").map(value=>value.trim()).find(Boolean);
+    if(groqKey){
+      try{
+        const fallback=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+groqKey},body:JSON.stringify({model:"openai/gpt-oss-120b",messages:[{role:"system",content:"Independently verify CAT Quant. Use only the question text. Return JSON with valid, answer, expression, reason. Do not emit reasoning outside JSON."},{role:"user",content:prompt}],response_format:{type:"json_object"},temperature:0,max_tokens:900}),signal:AbortSignal.timeout(18000)});
+        if(!fallback.ok)throw new Error("Groq verifier HTTP "+fallback.status);
+        const payload=await fallback.json(),content=payload?.choices?.[0]?.message?.content;
+        if(typeof content!=="string"||!content.trim()||!content.includes("{"))throw new Error("Groq verifier returned empty or reasoning-only content.");
+        response={text:content.replace(/<think>[\\s\\S]*?<\\/think>/gi,"").trim()};
+      }catch(error){failures.push("Groq verifier: "+(error instanceof Error?error.message:String(error)));}
     }
   }
   if (!response) {
