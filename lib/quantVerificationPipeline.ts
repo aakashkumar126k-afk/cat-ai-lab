@@ -12,12 +12,12 @@ export type QuantVerificationQuestion = {
 };
 type Parsed = { primary: string; alternate?: string };
 function numeric(value: string): Parsed | null {
-  let s=String(value??"").trim().replace(/^(rs\\.?|inr|usd)\\s*/i,"").replace(/[₹$]/g,"").replace(/,/g,"").trim();
-  const pct=s.match(/^(-?\\d+(?:\\.\\d+)?)\\s*%$/);
+  const s=String(value??"").trim().replace(/^(rs\.?|inr|usd)\s*/i,"").replace(/[₹$]/g,"").replace(/,/g,"").trim();
+  const pct=s.match(/^(-?\d+(?:\.\d+)?)\s*%$/);
   if(pct)return {primary:String(Number(pct[1])/100),alternate:pct[1]};
-  const fraction=s.match(/^(-?\\d+)\\s*\\/\\s*(\\d+)$/);
+  const fraction=s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
   if(fraction&&Number(fraction[2])!==0)return {primary:String(Number(fraction[1])/Number(fraction[2]))};
-  if(!/^-?\\d+(?:\\.\\d+)?$/.test(s))return null;
+  if(!/^-?\d+(?:\.\d+)?$/.test(s))return null;
   return {primary:String(Number(s))};
 }
 function pythonCheck(expression:string,expected:string):boolean {
@@ -30,7 +30,7 @@ function pythonCheck(expression:string,expected:string):boolean {
  return verifyArithmeticPair(expression,expected);
 }
 function equalNumeric(a:string,b:string):boolean {
- try{return Math.abs(evaluateSafeArithmetic(a)-evaluateSafeArithmetic(b))<=1e-9*Math.max(1,Math.abs(evaluateSafeArithmetic(b)));}catch{return false;}
+ try{const av=evaluateSafeArithmetic(a),bv=evaluateSafeArithmetic(b);return Math.abs(av-bv)<=1e-9*Math.max(1,Math.abs(bv));}catch{return false;}
 }
 async function withTimeout<T>(promise:Promise<T>,ms:number):Promise<T>{
  let timer:ReturnType<typeof setTimeout>|undefined;
@@ -38,6 +38,7 @@ async function withTimeout<T>(promise:Promise<T>,ms:number):Promise<T>{
  finally{if(timer)clearTimeout(timer);}
 }
 async function independentSolve(q:QuantVerificationQuestion,apiKey:string):Promise<string|null>{
+ if(!apiKey)return null;
  const ai=new GoogleGenAI({apiKey});
  const prompt=[
   "Solve this CAT Quant question independently from scratch. Do not use the proposed answer as a hint.",
@@ -47,7 +48,7 @@ async function independentSolve(q:QuantVerificationQuestion,apiKey:string):Promi
   "Question type: "+q.questionType,
   "Options: "+JSON.stringify(q.options),
   "After solving, verify the proposed answer: "+(q.questionType==="TITA"?q.titaAnswer:q.options[q.correctAnswer])
- ].join("\\n");
+ ].join("\n");
  const response=await withTimeout(ai.models.generateContent({model:"gemini-3.5-flash-lite",contents:prompt,config:{responseMimeType:"application/json",temperature:0.1}}),12000);
  if(!response.text)return null;
  try{const parsed=JSON.parse(response.text);return parsed?.valid===true&&typeof parsed.answer==="string"?parsed.answer:null;}catch{return null;}
@@ -59,9 +60,8 @@ export async function verifyGeneratedQuestion(q:QuantVerificationQuestion,apiKey
  const solved=solvedText?numeric(solvedText):null;
  if(!solved)return {verified:false,reason:"Independent verifier failed or returned invalid answer"};
  if(q.questionType==="TITA"){
-  if(!/^-?\\d+$/.test(q.titaAnswer.trim()))return {verified:false,reason:"TITA answer must be a clean integer"};
-  const value=Number(q.titaAnswer);
-  if(!Number.isSafeInteger(value))return {verified:false,reason:"TITA answer is outside safe integer range"};
+  if(!/^-?\d+$/.test(q.titaAnswer.trim()))return {verified:false,reason:"TITA answer must be a clean integer"};
+  if(!Number.isSafeInteger(Number(q.titaAnswer)))return {verified:false,reason:"TITA answer is outside safe integer range"};
   if(!equalNumeric(solved.primary,q.titaAnswer))return {verified:false,reason:"Independent answer does not match TITA"};
   return {verified:true,reason:"Independent + deterministic checks passed"};
  }
