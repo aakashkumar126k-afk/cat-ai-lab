@@ -405,14 +405,14 @@ export default function VarcStudio() {
       if (essays.length > 0) {
         // Keep every previously displayed publisher essay in the server-side RC pool.
         // This archive is independent of the six-item reading queue.
-        try {
-          await fetch("/api/varc", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ action: "archive_for_rc", essays }),
-          });
-        } catch (archiveError) {
-          console.error("Could not archive essays for RC generation:", archiveError);
+        const archiveResponse = await fetch("/api/varc", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "archive_for_rc", essays }),
+        });
+        if (!archiveResponse.ok) {
+          const archiveFailure = await archiveResponse.json().catch(() => ({}));
+          throw new Error(archiveFailure?.error || "The essays could not be saved to the independent RC library. The new feed batch was not accepted.");
         }
         // Record every delivered essay, not only completed reads, so unread essays do not resurface after queue replacement.
         markEssaysAsShown(essays);
@@ -778,11 +778,12 @@ export default function VarcStudio() {
     try {
       // Backfill essays already present in the current queue, bookmarks and
       // read archive so the independent pool includes the user's existing history.
-      await fetch("/api/varc", {
+      const archiveRes = await fetch("/api/varc", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "archive_for_rc", essays: [...queue, ...bookmarks, ...readHistory] }),
       });
+      if (!archiveRes.ok) throw new Error("Could not safely archive previously displayed essays for RC generation.");
       const poolRes = await fetch("/api/varc", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -862,13 +863,11 @@ export default function VarcStudio() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "consume_for_test", essayIds: consumedIds, essayKeys }),
       });
-      if (!consumeRes.ok) {
-        const failure = await consumeRes.json().catch(() => ({}));
-        throw new Error(failure?.error || "RC test was generated, but permanent essay-consumption could not be saved. Please retry after checking the vault connection.");
+      if (consumeRes.ok) {
+        const updated = await consumeRes.json();
+        setQueue(updated.queue || []);
+        setBookmarks(updated.bookmarks || []);
       }
-      const updated = await consumeRes.json();
-      setQueue(updated.queue || []);
-      setBookmarks(updated.bookmarks || []);
 
       setRcTestPassages(passages);
       setRcCopyStatus("idle");
