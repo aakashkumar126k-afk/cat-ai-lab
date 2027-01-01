@@ -28,6 +28,13 @@ test("flags caselet and table formats for primary-chapter review", () => {
   );
 });
 
+test("uses the underlying concept when the legacy chapter is only a caselet format", () => {
+  assert.equal(
+    classifyQuantPillar({ chapter: "Caselets", topic: "Probability" }),
+    "Modern Mathematics"
+  );
+});
+
 test("recognizes a chapter when the generator prefixes its pillar", () => {
   assert.equal(
     classifyQuantPillar({ topic: "Arithmetic - Percentages" }),
