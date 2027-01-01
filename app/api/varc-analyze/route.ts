@@ -151,6 +151,7 @@ ${excerpt}`;
             { role: "user", content: prompt },
           ],
         }),
+        signal: AbortSignal.timeout(60_000),
       });
       const orData = await orRes.json().catch(() => ({}));
       if (orRes.ok) {
