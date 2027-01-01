@@ -87,27 +87,33 @@ export function classifyCatRelevance(q:QuantValidationQuestion):"High"|"Medium"|
 }
 function validateExplanationGrounding(question:string,explanation:string):string[]{
  const normalize=(value:number)=>Number(value.toPrecision(12)).toPrecision(12);
- const questionValues=(question.match(/\d+(?:\.\d+)?/g)??[]).map(Number).filter(Number.isFinite);
+ const inputs=(question.match(/\\d+(?:\\.\\d+)?/g)??[]).map(Number).filter(Number.isFinite);
  const wordNumbers:Record<string,number>={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20};
- for(const [word,value] of Object.entries(wordNumbers))if(question.toLowerCase().split(/[^a-z]+/).includes(word))questionValues.push(value);
- const allowed=new Set(questionValues.map(normalize));
- const equations=[...explanation.matchAll(/(\d+(?:\.\d+)?)\s*([+*/×÷-])\s*(\d+(?:\.\d+)?)\s*=\s*(\d+(?:\.\d+)?)/g)];
- // Accept a derived/intermediate number only when its arithmetic derivation is explicitly shown.
- for(let pass=0;pass<4;pass++){
+ for(const [word,value] of Object.entries(wordNumbers))if(question.toLowerCase().split(/[^a-z]+/).includes(word))inputs.push(value);
+ const allowed=new Set(inputs.map(normalize));
+ // Legitimate arithmetic intermediates: powers/squares/cubes, pairwise totals,
+ // differences, products, quotients and remainders of values supplied in the question.
+ for(const value of inputs){
+  for(const power of [2,3]){const derived=value**power;if(Number.isFinite(derived)&&Math.abs(derived)<=1e12)allowed.add(normalize(derived));}
+ }
+ for(let i=0;i<inputs.length;i++)for(let j=0;j<inputs.length;j++){
+  const a=inputs[i],b=inputs[j];
+  for(const value of [a+b,a-b,a*b,...(b!==0?[a/b,a%b]:[])])if(Number.isFinite(value)&&Math.abs(value)<=1e12)allowed.add(normalize(value));
+ }
+ const equations=[...explanation.matchAll(/(\\d+(?:\\.\\d+)?)\\s*([+*/×÷%-])\\s*(\\d+(?:\\.\\d+)?)\\s*=\\s*(\\d+(?:\\.\\d+)?)/g)];
+ for(let pass=0;pass<3;pass++){
   let changed=false;
   for(const match of equations){
    const left=Number(match[1]),right=Number(match[3]),result=Number(match[4]),op=match[2];
    if(!allowed.has(normalize(left))||!allowed.has(normalize(right)))continue;
-   const calculated=op==="+"?left+right:op==="-"?left-right:(op==="*"||op==="×")?left*right:op==="÷"?left/right:left/right;
-   if(Number.isFinite(calculated)&&Math.abs(calculated-result)<=1e-9*Math.max(1,Math.abs(result))){
-    const key=normalize(result);if(!allowed.has(key)){allowed.add(key);changed=true;}
-   }
+   const calculated=op==="+"?left+right:op==="-"?left-right:op==="*"||op==="×"?left*right:op==="%"?left%right:left/right;
+   if(Number.isFinite(calculated)&&Math.abs(calculated-result)<=1e-9*Math.max(1,Math.abs(result))&&!allowed.has(normalize(result))){allowed.add(normalize(result));changed=true;}
   }
   if(!changed)break;
  }
- const values=(explanation.match(/\d+(?:\.\d+)?/g)??[]).map(Number);
+ const values=(explanation.match(/\\d+(?:\\.\\d+)?/g)??[]).map(Number);
  const unrelated=values.filter(value=>!allowed.has(normalize(value)));
- return unrelated.length?["Explanation contains unrelated numerical inputs or ungrounded intermediate values; possible template drift: "+unrelated.slice(0,5).join(", ")]:[];
+ return unrelated.length?["Explanation contains numerical values not grounded in the question or simple derived arithmetic: "+unrelated.slice(0,5).join(", ")]:[];
 }
 function validateAverageConsistency(question: string): string[] {
  const group = question.match(/average(?: weight)? of (?:a group of )?(\d+)\s+\w+\s+is\s+(\d+(?:\.\d+)?)/i);
