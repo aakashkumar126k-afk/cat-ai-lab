@@ -222,12 +222,13 @@ export function validateRcTestResponse(
         const reasoningWords = wordCount(qualityAudit.reasoningPath);
         const distractorWords = wordCount(qualityAudit.whyClosestDistractorFails);
         if (reasoningWords < 12 || distractorWords < 8) errors.push(questionLabel + " quality audit is too superficial to demonstrate multi-step reasoning and distractor review.");
-        if (isRecord(question.options)) {
+        const qualityOptions = isRecord(question.options) ? question.options : null;
+        if (qualityOptions) {
           const closest = String(qualityAudit.closestDistractorText).trim().toLowerCase();
-          const correct = String(question.options[String(question.correctAnswer)] || "").trim().toLowerCase();
+          const correct = String(qualityOptions[String(question.correctAnswer)] || "").trim().toLowerCase();
           const wrongOptions = ["A", "B", "C", "D"]
             .filter((letter) => letter !== String(question.correctAnswer))
-            .map((letter) => String(question.options[letter] || "").trim().toLowerCase());
+            .map((letter) => String(qualityOptions[letter] || "").trim().toLowerCase());
           if (closest === correct) errors.push(questionLabel + " identifies the correct option text as its closest distractor.");
           else if (!wrongOptions.includes(closest)) errors.push(questionLabel + " closestDistractorText must exactly match one of the three incorrect options.");
         }
