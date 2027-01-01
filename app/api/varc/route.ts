@@ -753,8 +753,12 @@ export async function GET(request: Request) {
     now - vault.lastRefreshedAt >= FORTY_EIGHT_HOURS_MS;
 
   if (needsRefresh) {
-    vault = await buildNextQueue(vault, forceRefresh, now);
-    await writeVarcVault(vault);
+    const nextVault = await buildNextQueue(vault, forceRefresh, now);
+    vault = await mutateVarcVaultAtomically("refresh", {
+      queue: nextVault.queue,
+      batchIndex: nextVault.batchIndex,
+      now,
+    });
   }
 
   const msRemaining = Math.max(0, FORTY_EIGHT_HOURS_MS - (now - (vault.lastRefreshedAt || now)));
@@ -796,8 +800,12 @@ export async function POST(request: Request) {
     let vault = await readVarcVault();
 
     if (action === "refresh") {
-      vault = await buildNextQueue(vault, true, now);
-      await writeVarcVault(vault);
+      const nextVault = await buildNextQueue(vault, true, now);
+      vault = await mutateVarcVaultAtomically("refresh", {
+        queue: nextVault.queue,
+        batchIndex: nextVault.batchIndex,
+        now,
+      });
       return NextResponse.json(
         {
           queue: vault.queue,
