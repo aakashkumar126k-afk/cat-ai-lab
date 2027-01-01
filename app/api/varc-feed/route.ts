@@ -569,11 +569,22 @@ function condenseToCatPassage(rawText: string): string | null {
 }
 
 async function fetchSitemapText(url: string, timeoutMs = 7000): Promise<string> {
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(url);
+  } catch {
+    return "";
+  }
+  const host = parsedUrl.hostname.toLowerCase();
+  const allowed = ALLOWED_ARTICLE_HOSTS.some((domain) => host === domain || host.endsWith("." + domain));
+  if ((parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") || !allowed ||
+      parsedUrl.username || parsedUrl.password) return "";
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const response = await fetch(url, {
+    const response = await fetch(parsedUrl.toString(), {
       signal: controller.signal,
+      redirect: "manual",
       headers: { "User-Agent": "Mozilla/5.0 (compatible; CAT-AI-Lab-Discovery/1.0)", Accept: "application/xml,text/xml,text/plain,*/*" },
       cache: "no-store",
     });
