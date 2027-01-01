@@ -626,6 +626,8 @@ export async function POST(request: Request) {
 
       const seenQuestions = new Set<string>();
       const available = combined.filter((q) => {
+        const quality = validateQuantQuestion(q);
+        if (!quality.valid || quality.cat_relevance === "Low") return false;
         if (excludedIds.has(String(q.id))) return false;
         const prefix = q.question.toLowerCase().replace(/\s+/g, " ").slice(0, 75);
         if (prefix && excludedPrefixes.has(prefix)) return false;
