@@ -1,0 +1,22 @@
+name: Quant CI
+on:
+  push:
+    branches: [quant-vault-quality-rebuild]
+  pull_request:
+    branches: [quant-vault-quality-rebuild]
+jobs:
+  quant-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: TypeScript
+        run: npx tsc --noEmit
+      - name: Quant tests
+        run: npm run test:quant
+      - name: Production build
+        run: npm run build
