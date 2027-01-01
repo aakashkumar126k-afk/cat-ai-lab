@@ -648,7 +648,7 @@ async function generateWithGemini(
 }
 
 async function generateWithGroq(prompt:string,modelName:string,apiKey:string):Promise<{content:string;usedModel:string}>{
- const response=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+apiKey},body:JSON.stringify({model:modelName,messages:[{role:"system",content:"You are a senior CAT Quant paper setter. Return only one valid JSON object with a questions array. Do not emit chain-of-thought or reasoning outside JSON."},{role:"user",content:prompt}],response_format:{type:"json_object"},temperature:0.25,max_tokens:4500}),signal:AbortSignal.timeout(28000)});
+ const response=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+apiKey},body:JSON.stringify({model:modelName,messages:[{role:"system",content:"You are a senior CAT Quant paper setter. Return only one valid JSON object with a questions array. Do not emit chain-of-thought or reasoning outside JSON."},{role:"user",content:prompt}],response_format:{type:"json_object"},temperature:0.25,max_tokens:4500}),signal:AbortSignal.timeout(16000)});
  if(!response.ok)throw new Error("Groq ("+modelName+") failed with status "+response.status+": "+(await response.text()).slice(0,300));
  const data=await response.json(),message=data?.choices?.[0]?.message,raw=message?.content;
  const content=typeof raw==="string"?raw:Array.isArray(raw)?raw.map((part:any)=>part?.text||"").join(""):"";
@@ -688,7 +688,7 @@ async function generateWithOpenRouter(
         temperature: 0.35,
         max_tokens: 3500,
       }),
-      signal: AbortSignal.timeout(28000),
+      signal: AbortSignal.timeout(16000),
     }
   );
 
@@ -762,7 +762,7 @@ async function generateRawBatch(
       try {
         console.log(`Trying ${provider.name}, attempt ${attempt + 1}.`);
 
-        const result = await provider.generate(prompt);
+        const remaining = Math.max(1000, deadlineAt - Date.now() - 8000);\n        const result = await Promise.race([provider.generate(prompt), new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Provider attempt exceeded the remaining request budget.")), Math.min(16000, remaining)))]);
         const questions = parseQuestions(result.content, fallbackTopic);
 
         if (questions.length < 1) {
@@ -930,13 +930,13 @@ async function generateExactTopicQuestions(
     catch (error) { console.error("Could not append Quant rejection log:", error); }
   };
 
-  while (verified.length < targetCount && safetyRounds < 4) {
+  while (verified.length < targetCount && safetyRounds < 2 && Date.now() < deadlineAt - 15000) {
     safetyRounds += 1;
     const needed = targetCount - verified.length;
     const requestSize = Math.min(needed + 1, 8);
     const prompt = buildPrompt(topic, difficulty, requestSize);
 
-    const batch = await generateRawBatch(prompt, requestSize, sectionLabel);
+    const batch = await generateRawBatch(prompt, requestSize, sectionLabel, deadlineAt);
     providersUsed.add(batch.provider);
 
     for (const candidate of batch.questions) {
@@ -996,7 +996,7 @@ async function generateExactTopicQuestions(
       }
 
       try {
-        const verification = await verifyGeneratedQuestion(candidate, getApiKeys("GEMINI_API_KEY")[0] || "");
+        const verification = await verifyGeneratedQuestion(candidate, getApiKeys("GEMINI_API_KEY")[0] || "", deadlineAt - 5000);
         if (!verification.verified) {
           console.warn("Quant verification rejected (" + sectionLabel + "):", verification.reason);
           await logRejected(candidate, "verification", verification.reason || "Independent mathematical verification failed.", batch.provider);
@@ -1136,12 +1136,12 @@ export async function POST(request: Request) {
                   {}
                 )
               ).map((slot) =>
-                generateExactTopicQuestions(slot.section, slot.difficulty, slot.count)
+                generateExactTopicQuestions(slot.section, slot.difficulty, slot.count, deadlineAt)
               )
             )
           : await Promise.all(
               blueprint.map((b) =>
-                generateExactTopicQuestions(b.section, difficulty, b.count)
+                generateExactTopicQuestions(b.section, difficulty, b.count, deadlineAt)
               )
             );
 
