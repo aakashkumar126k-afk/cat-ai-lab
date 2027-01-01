@@ -648,7 +648,7 @@ async function generateWithGroq(prompt:string,modelName:string,apiKey:string):Pr
  if(!response.ok)throw new Error("Groq ("+modelName+") failed with status "+response.status+": "+(await response.text()).slice(0,300));
  const data=await response.json(),message=data?.choices?.[0]?.message,raw=message?.content;
  const content=typeof raw==="string"?raw:Array.isArray(raw)?raw.map((part:any)=>part?.text||"").join(""):"";
- const cleaned=content.replace(/<think>[\\s\\S]*?<\\/think>/gi,"").trim();
+ const cleaned=content.replace(/<think>[\s\S]*?<\/think>/gi,"").trim();
  if(!cleaned||!cleaned.includes("{"))throw new Error("Groq ("+modelName+") returned empty or reasoning-only content.");
  return {content:cleaned,usedModel:data.model||modelName};
 }
