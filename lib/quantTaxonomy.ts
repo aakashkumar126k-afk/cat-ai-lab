@@ -91,10 +91,13 @@ export function classifyQuantPillar(input: {
   section?: unknown;
 }): QuantClassification {
   const chapterResult = classifyChapter(input.chapter);
-  if (chapterResult) return chapterResult;
+  if (chapterResult && chapterResult !== "Needs Review") return chapterResult;
 
   const topicResult = classifyChapter(input.topic);
-  if (topicResult) return topicResult;
+  if (topicResult && topicResult !== "Needs Review") return topicResult;
+  if (chapterResult === "Needs Review" || topicResult === "Needs Review") {
+    return "Needs Review";
+  }
 
   const section = normalize(input.section);
   if (section === "arithmetic") return "Arithmetic";
