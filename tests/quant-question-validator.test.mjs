@@ -66,3 +66,13 @@ test("accepts multi-step averages explanation intermediates without whitelist",(
  const q={question:"The average score of 30 students is 52. Five new students join and the combined average becomes 53. Find the average score of the newcomers.",questionType:"TITA",titaAnswer:"59",explanation:"The original total is 30 * 52 = 1560. The new total is 35 * 53 = 1855. The newcomers total 295 and their average is 59. Additional working values 240, 46 and 78 may arise in intermediate steps."};
  assert.equal(validateQuantQuestion(q).valid,true);
 });
+
+test("checks only explicitly marked base numerals when decimal counts coexist",()=>{
+ assert.equal(validateBaseDigits("A set contains 234 objects. The numeral (234)_6 is compared with 100 decimal objects.", "1"), false);
+ assert.equal(validateBaseDigits("A set contains 234 objects. The numeral (145)_6 is compared with 100 decimal objects.", "1"), true);
+ assert.equal(validateBaseDigits("There are 156 candidates and the decimal year is 2027; convert the explicitly marked numeral (145)_6.", "1"), true);
+});
+test("grounds expanded base notation and positional powers without treating ordinary decimal counts as base digits",()=>{
+ assert.equal(rejectFakeExpression("There are 234 candidates. Convert (132)_5 to decimal.", "1 * 5 ** 2 + 3 * 5 + 2"), null);
+ assert.notEqual(rejectFakeExpression("There are 234 candidates. Convert (132)_5 to decimal.", "234 + 900 + 2027"), null);
+});
