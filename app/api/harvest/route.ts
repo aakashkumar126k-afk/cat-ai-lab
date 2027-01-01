@@ -413,7 +413,7 @@ export async function GET(request: Request) {
         practice.includes("full cat") ||
         practice.includes("mixed");
 
-      const sec = detectSection(q.topic || q.section || "", q.chapter).toLowerCase();
+      const sec = detectSection(q.topic || q.section || "", q.chapter, q.question).toLowerCase();
       if (isFullQuant) return CAT_SECTIONS.some((pillar) => pillar.toLowerCase() === sec);
 
       const normalizedPractice = practice.replace(/^full\s+/i, "").trim();
@@ -538,7 +538,7 @@ const body: any = await request.json().catch(() => ({}));
         if (prefix && seenQuestions.has(prefix)) return false;
         if (prefix) seenQuestions.add(prefix);
 
-        const section = detectSection(q.topic || q.section || "", q.chapter).toLowerCase();
+        const section = detectSection(q.topic || q.section || "", q.chapter, q.question).toLowerCase();
         const isFullQuant =
           practice.includes("full quant") ||
           practice.includes("full cat") ||
