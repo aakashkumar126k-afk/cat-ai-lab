@@ -1,240 +1,219 @@
 [
   {
-    "pillar": "Data Interpretation & Data Sufficiency",
-    "chapter": "Caselets",
+    "pillar": "Arithmetic",
+    "chapter": "Percentages",
     "current": 0,
-    "target": 10,
-    "deficit": 10
+    "target": 23,
+    "deficit": 23
   },
   {
-    "pillar": "Data Interpretation & Data Sufficiency",
-    "chapter": "Data Sufficiency",
+    "pillar": "Arithmetic",
+    "chapter": "Ratio & Proportion",
     "current": 0,
-    "target": 10,
-    "deficit": 10
+    "target": 23,
+    "deficit": 23
   },
   {
-    "pillar": "Modern Maths & Trigonometry",
-    "chapter": "Probability",
+    "pillar": "Arithmetic",
+    "chapter": "Averages",
     "current": 0,
-    "target": 8,
-    "deficit": 8
+    "target": 23,
+    "deficit": 23
   },
   {
-    "pillar": "Modern Maths & Trigonometry",
-    "chapter": "Trigonometry",
+    "pillar": "Arithmetic",
+    "chapter": "Profit, Loss & Discount",
     "current": 0,
-    "target": 8,
-    "deficit": 8
+    "target": 23,
+    "deficit": 23
   },
   {
-    "pillar": "Modern Maths & Trigonometry",
-    "chapter": "Binomial Theorem",
+    "pillar": "Arithmetic",
+    "chapter": "Simple & Compound Interest (SI & CI)",
     "current": 0,
-    "target": 8,
-    "deficit": 8
+    "target": 23,
+    "deficit": 23
   },
   {
-    "pillar": "Data Interpretation & Data Sufficiency",
-    "chapter": "Tables & Graphs",
-    "current": 1,
-    "target": 10,
-    "deficit": 9
+    "pillar": "Arithmetic",
+    "chapter": "Time, Speed & Distance (TSD)",
+    "current": 0,
+    "target": 23,
+    "deficit": 23
   },
   {
-    "pillar": "Modern Maths & Trigonometry",
-    "chapter": "Set Theory (Venn Diagrams)",
-    "current": 2,
-    "target": 8,
-    "deficit": 6
+    "pillar": "Arithmetic",
+    "chapter": "Time & Work",
+    "current": 0,
+    "target": 23,
+    "deficit": 23
+  },
+  {
+    "pillar": "Arithmetic",
+    "chapter": "Mixtures & Alligation",
+    "current": 0,
+    "target": 23,
+    "deficit": 23
   },
   {
     "pillar": "Algebra",
-    "chapter": "Logarithms",
-    "current": 3,
-    "target": 15,
-    "deficit": 12
+    "chapter": "Linear & Quadratic Equations",
+    "current": 0,
+    "target": 17,
+    "deficit": 17
   },
   {
     "pillar": "Algebra",
-    "chapter": "Polynomials & Identities",
-    "current": 3,
-    "target": 15,
-    "deficit": 12
-  },
-  {
-    "pillar": "Number System & Speed Math",
-    "chapter": "Simplification & Series",
-    "current": 3,
-    "target": 10,
-    "deficit": 7
+    "chapter": "Inequalities",
+    "current": 0,
+    "target": 17,
+    "deficit": 17
   },
   {
     "pillar": "Algebra",
     "chapter": "Functions & Graphs",
-    "current": 4,
-    "target": 15,
-    "deficit": 11
+    "current": 0,
+    "target": 17,
+    "deficit": 17
   },
   {
     "pillar": "Algebra",
     "chapter": "Progressions & Series (AP, GP, HP)",
-    "current": 4,
-    "target": 15,
+    "current": 0,
+    "target": 17,
+    "deficit": 17
+  },
+  {
+    "pillar": "Algebra",
+    "chapter": "Surds & Indices",
+    "current": 0,
+    "target": 17,
+    "deficit": 17
+  },
+  {
+    "pillar": "Algebra",
+    "chapter": "Logarithms",
+    "current": 0,
+    "target": 17,
+    "deficit": 17
+  },
+  {
+    "pillar": "Algebra",
+    "chapter": "Modulus",
+    "current": 0,
+    "target": 17,
+    "deficit": 17
+  },
+  {
+    "pillar": "Algebra",
+    "chapter": "Polynomials & Identities",
+    "current": 0,
+    "target": 17,
+    "deficit": 17
+  },
+  {
+    "pillar": "Number System & Speed Math",
+    "chapter": "Number Properties",
+    "current": 0,
+    "target": 11,
+    "deficit": 11
+  },
+  {
+    "pillar": "Number System & Speed Math",
+    "chapter": "Divisibility & Factors",
+    "current": 0,
+    "target": 11,
+    "deficit": 11
+  },
+  {
+    "pillar": "Number System & Speed Math",
+    "chapter": "HCF & LCM",
+    "current": 0,
+    "target": 11,
+    "deficit": 11
+  },
+  {
+    "pillar": "Number System & Speed Math",
+    "chapter": "Remainders & Digits",
+    "current": 0,
+    "target": 11,
     "deficit": 11
   },
   {
     "pillar": "Number System & Speed Math",
     "chapter": "Base Systems",
-    "current": 4,
-    "target": 10,
-    "deficit": 6
-  },
-  {
-    "pillar": "Number System & Speed Math",
-    "chapter": "Number Properties",
-    "current": 5,
-    "target": 10,
-    "deficit": 5
-  },
-  {
-    "pillar": "Number System & Speed Math",
-    "chapter": "HCF & LCM",
-    "current": 5,
-    "target": 10,
-    "deficit": 5
-  },
-  {
-    "pillar": "Modern Maths & Trigonometry",
-    "chapter": "Permutations & Combinations",
-    "current": 5,
-    "target": 8,
-    "deficit": 3
-  },
-  {
-    "pillar": "Geometry & Mensuration",
-    "chapter": "Coordinate Geometry",
-    "current": 7,
-    "target": 18,
+    "current": 0,
+    "target": 11,
     "deficit": 11
   },
   {
-    "pillar": "Algebra",
-    "chapter": "Surds & Indices",
-    "current": 7,
-    "target": 15,
-    "deficit": 8
-  },
-  {
-    "pillar": "Algebra",
-    "chapter": "Modulus",
-    "current": 7,
-    "target": 15,
-    "deficit": 8
-  },
-  {
     "pillar": "Number System & Speed Math",
-    "chapter": "Divisibility & Factors",
-    "current": 7,
-    "target": 10,
-    "deficit": 3
-  },
-  {
-    "pillar": "Number System & Speed Math",
-    "chapter": "Remainders & Digits",
-    "current": 7,
-    "target": 10,
-    "deficit": 3
-  },
-  {
-    "pillar": "Arithmetic",
-    "chapter": "Percentages",
-    "current": 8,
-    "target": 23,
-    "deficit": 15
-  },
-  {
-    "pillar": "Arithmetic",
-    "chapter": "Simple & Compound Interest (SI & CI)",
-    "current": 8,
-    "target": 23,
-    "deficit": 15
-  },
-  {
-    "pillar": "Arithmetic",
-    "chapter": "Time & Work",
-    "current": 9,
-    "target": 23,
-    "deficit": 14
-  },
-  {
-    "pillar": "Geometry & Mensuration",
-    "chapter": "Mensuration 3D",
-    "current": 9,
-    "target": 18,
-    "deficit": 9
-  },
-  {
-    "pillar": "Algebra",
-    "chapter": "Inequalities",
-    "current": 9,
-    "target": 15,
-    "deficit": 6
-  },
-  {
-    "pillar": "Geometry & Mensuration",
-    "chapter": "Mensuration 2D",
-    "current": 10,
-    "target": 18,
-    "deficit": 8
-  },
-  {
-    "pillar": "Arithmetic",
-    "chapter": "Time, Speed & Distance (TSD)",
-    "current": 12,
-    "target": 23,
+    "chapter": "Simplification",
+    "current": 0,
+    "target": 11,
     "deficit": 11
   },
   {
     "pillar": "Geometry & Mensuration",
     "chapter": "Plane Geometry",
-    "current": 12,
-    "target": 18,
-    "deficit": 6
+    "current": 0,
+    "target": 17,
+    "deficit": 17
   },
   {
-    "pillar": "Algebra",
-    "chapter": "Linear & Quadratic Equations",
-    "current": 12,
-    "target": 15,
-    "deficit": 3
+    "pillar": "Geometry & Mensuration",
+    "chapter": "Coordinate Geometry",
+    "current": 0,
+    "target": 17,
+    "deficit": 17
   },
   {
-    "pillar": "Arithmetic",
-    "chapter": "Profit, Loss & Discount",
-    "current": 13,
-    "target": 23,
-    "deficit": 10
+    "pillar": "Geometry & Mensuration",
+    "chapter": "Mensuration 2D",
+    "current": 0,
+    "target": 17,
+    "deficit": 17
   },
   {
-    "pillar": "Arithmetic",
-    "chapter": "Mixtures & Alligation",
-    "current": 13,
-    "target": 23,
-    "deficit": 10
+    "pillar": "Geometry & Mensuration",
+    "chapter": "Mensuration 3D",
+    "current": 0,
+    "target": 17,
+    "deficit": 17
   },
   {
-    "pillar": "Arithmetic",
-    "chapter": "Averages",
-    "current": 15,
-    "target": 23,
-    "deficit": 8
+    "pillar": "Modern Maths & Trigonometry",
+    "chapter": "Permutations & Combinations",
+    "current": 0,
+    "target": 9,
+    "deficit": 9
   },
   {
-    "pillar": "Arithmetic",
-    "chapter": "Ratio & Proportion",
-    "current": 17,
-    "target": 23,
-    "deficit": 6
+    "pillar": "Modern Maths & Trigonometry",
+    "chapter": "Probability",
+    "current": 0,
+    "target": 9,
+    "deficit": 9
+  },
+  {
+    "pillar": "Modern Maths & Trigonometry",
+    "chapter": "Set Theory (Venn Diagrams)",
+    "current": 0,
+    "target": 9,
+    "deficit": 9
+  },
+  {
+    "pillar": "Modern Maths & Trigonometry",
+    "chapter": "Trigonometry",
+    "current": 0,
+    "target": 9,
+    "deficit": 9
+  },
+  {
+    "pillar": "Modern Maths & Trigonometry",
+    "chapter": "Binomial Theorem",
+    "current": 0,
+    "target": 9,
+    "deficit": 9
   }
 ]
