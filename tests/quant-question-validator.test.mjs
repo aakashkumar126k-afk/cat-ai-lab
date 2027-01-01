@@ -14,7 +14,7 @@ test("validates variable-base digits and equivalent representations", () => {
   assert.equal(validateBaseDigits("A number is represented in base 6 as 1324 and in base 8 as 632.", "7"), false);
   assert.equal(validateBaseDigits("A number is represented as 432 in base x and as 288 in base x+2.", "10"), false);
 });
-test("rejects explanations with unrelated numerical templates", () => {
+test("allows explanation intermediates without numeric whitelist", () => {
   const q = {
     question: "A batsman plays 11 innings. In the 12th innings, he scores 100, increasing the average by 2. In the 13th innings, he scores 36.",
     questionType: "TITA",
