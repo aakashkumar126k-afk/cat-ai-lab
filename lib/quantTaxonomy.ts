@@ -7,10 +7,7 @@ export const QUANT_PILLAR_WEIGHTS = {
 } as const;
 
 export type QuantPillar = keyof typeof QUANT_PILLAR_WEIGHTS;
-export type QuantClassification =
-  | QuantPillar
-  | "Data Interpretation & Data Sufficiency"
-  | "Needs Review";
+export type QuantClassification = QuantPillar | null;
 
 const chapterPillars: Record<string, QuantClassification> = {
   "percentages": "Arithmetic",
@@ -40,7 +37,6 @@ const chapterPillars: Record<string, QuantClassification> = {
   "remainders & digits": "Number System",
   "base systems": "Number System",
   "simplification": "Number System",
-  "simplification & series": "Needs Review",
 
   "plane geometry": "Geometry",
   "coordinate geometry": "Geometry",
@@ -54,9 +50,6 @@ const chapterPillars: Record<string, QuantClassification> = {
   "trigonometry": "Modern Mathematics",
   "binomial theorem": "Modern Mathematics",
 
-  "caselets": "Needs Review",
-  "tables & graphs": "Needs Review",
-  "data sufficiency": "Needs Review",
 };
 
 function normalize(value: unknown): string {
@@ -94,17 +87,14 @@ export function classifyQuantPillar(input: {
   const inferredChapter = inferQuantChapterFromQuestionText(input.questionText);
   if (inferredChapter) {
     const inferredPillar = classifyChapter(inferredChapter);
-    if (inferredPillar && inferredPillar !== "Needs Review") return inferredPillar;
+    if (inferredPillar) return inferredPillar;
   }
 
   const chapterResult = classifyChapter(input.chapter);
-  if (chapterResult && chapterResult !== "Needs Review") return chapterResult;
+  if (chapterResult) return chapterResult;
 
   const topicResult = classifyChapter(input.topic);
-  if (topicResult && topicResult !== "Needs Review") return topicResult;
-  if (chapterResult === "Needs Review" || topicResult === "Needs Review") {
-    return "Needs Review";
-  }
+  if (topicResult) return topicResult;
 
   const section = normalize(input.section);
   if (section === "arithmetic") return "Arithmetic";
@@ -112,8 +102,7 @@ export function classifyQuantPillar(input: {
   if (section === "number system" || section === "number system & speed math") return "Number System";
   if (section === "geometry" || section === "geometry & mensuration") return "Geometry";
   if (section === "modern mathematics" || section === "modern maths & trigonometry") return "Modern Mathematics";
-  if (section === "data interpretation & data sufficiency") return "Data Interpretation & Data Sufficiency";
-  return "Needs Review";
+  return null;
 }
 
 function inferQuantChapterFromQuestionText(value: unknown): string | null {
@@ -171,17 +160,17 @@ export function getQuantChapterLabel(input: {
     const raw = String(candidate ?? "").trim();
     if (!raw) continue;
     const normalized = normalize(raw);
-    if (chapterPillars[normalized] && chapterPillars[normalized] !== "Needs Review") {
+    if (chapterPillars[normalized]) {
       return raw;
     }
     const parts = normalized.split(/[-·|:]/).map((part) => part.trim()).filter(Boolean);
     for (const part of parts.reverse()) {
-      if (chapterPillars[part] && chapterPillars[part] !== "Needs Review") {
+      if (chapterPillars[part]) {
         return part.replace(/\b\w/g, (letter) => letter.toUpperCase());
       }
     }
   }
-  return "Needs Review";
+  return "";
 }
 
 export function allocateWeightedCounts(
