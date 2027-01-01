@@ -558,7 +558,18 @@ function getHarvestPlanTargetChapter(
       .filter((item: any) => item.chapter && item.deficit > 0)
       .sort((a: any, b: any) => a.fillRatio - b.fillRatio || a.current - b.current || a.index - b.index);
 
-    return candidates[0]?.chapter || null;
+    if (candidates[0]?.chapter) return candidates[0].chapter;
+    const balancedChapters = list
+      .filter((item: any) => classifyQuantPillar({ section: item?.pillar }) === section)
+      .map((item: any, index: number) => {
+        const chapter = String(item?.chapter || "").trim();
+        const key = normalizeChapter(chapter);
+        const current = bank.filter((q) => normalizeChapter(getStoredChapterName(q)) === key).length;
+        return { chapter, current, index };
+      })
+      .filter((item: any) => item.chapter)
+      .sort((a: any, b: any) => a.current - b.current || a.index - b.index);
+    return balancedChapters[0]?.chapter || null;
   } catch {
     return null;
   }
