@@ -327,8 +327,17 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid JSON request body." }, { status: 400 });
     }
     const mode = typeof body.mode === "string" ? body.mode : "";
+    if (!["explain", "summarize", "generate_rc_test"].includes(mode)) {
+      return NextResponse.json({ error: "Invalid mode." }, { status: 400 });
+    }
 
     if (mode === "explain") {
+      if (body.selectedText !== undefined && typeof body.selectedText !== "string") {
+        return NextResponse.json({ error: "Selected text must be a string." }, { status: 400 });
+      }
+      if (body.contextText !== undefined && typeof body.contextText !== "string") {
+        return NextResponse.json({ error: "Passage context must be a string." }, { status: 400 });
+      }
       const selectedText = String(body.selectedText || "").trim();
       const fullContext = String(body.contextText || "").slice(0, 60000);
 
@@ -417,8 +426,12 @@ export async function POST(request: Request) {
     }
 
     if (mode === "summarize") {
-      const title = String(body.title || "");
-      const excerpt = String(body.excerpt || "").slice(0, 60000);
+      if ((body.title !== undefined && typeof body.title !== "string") ||
+          typeof body.excerpt !== "string" || !body.excerpt.trim() || body.excerpt.length > 60000) {
+        return NextResponse.json({ error: "A non-empty essay excerpt of at most 60,000 characters is required." }, { status: 400 });
+      }
+      const title = String(body.title || "").slice(0, 300);
+      const excerpt = body.excerpt;
 
       const prompt = `Summarize this CAT-level essay concisely for quick post-reading revision.
 
@@ -445,7 +458,13 @@ Return ONLY valid JSON with these exact keys:
     }
 
     if (mode === "generate_rc_test") {
-      const requestedEssays = Array.isArray(body.essays) && body.essays.length === 4 ? body.essays : [];
+      if (!Array.isArray(body.essays) || body.essays.length !== 4 ||
+          body.essays.some((essay) => !essay || typeof essay !== "object" || Array.isArray(essay) ||
+            typeof (essay as Record<string, unknown>).id !== "string" ||
+            String((essay as Record<string, unknown>).id).length > 200)) {
+        return NextResponse.json({ error: "Select exactly four valid essays with unique source IDs." }, { status: 400 });
+      }
+      const requestedEssays = body.essays;
       if (requestedEssays.length !== 4) {
         return NextResponse.json(
           { error: "Select exactly four unread essays to generate a CAT RC set." },
