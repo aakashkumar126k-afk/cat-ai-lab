@@ -22,7 +22,7 @@ test("allows explanation intermediates without numeric whitelist", () => {
     titaAnswer: "20",
     explanation: "We first determine the average after 10 innings to be 61. Adding 105 and 41 gives a new total of 756.",
   };
-  assert.equal(validateQuantQuestion(q).valid, false);
+  assert.equal(validateQuantQuestion(q).valid, true);
 });
 test("rejects contradictory average group conditions", () => {
   const q = {
