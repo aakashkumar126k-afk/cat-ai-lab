@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   allocateWeightedCounts,
   classifyQuantPillar,
+  getQuantChapterLabel,
   QUANT_PILLAR_WEIGHTS,
 } from "../lib/quantTaxonomy.ts";
 
@@ -47,6 +48,13 @@ test("flags a mixed legacy chapter rather than silently assigning it", () => {
     classifyQuantPillar({ section: "Number System", chapter: "Simplification & Series" }),
     "Needs Review"
   );
+});
+
+test("resolves the underlying chapter and flags format-only labels", () => {
+  assert.equal(getQuantChapterLabel({ chapter: "Caselets", topic: "Probability" }), "Probability");
+  assert.equal(getQuantChapterLabel({ topic: "Arithmetic - Percentages" }), "Percentages");
+  assert.equal(getQuantChapterLabel({ chapter: "Caselets", topic: "Caselets" }), "Needs Review");
+  assert.equal(getQuantChapterLabel({ chapter: "Simplification & Series" }), "Needs Review");
 });
 
 test("uses the required 8:6:3:3:2 distribution for a 22-question mock", () => {
