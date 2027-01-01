@@ -1,8 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
-import { spawnSync } from "child_process";
-import fs from "fs";
 import { NextResponse } from "next/server";
-import path from "path";
 import { allocateWeightedCounts, classifyQuantPillar } from "../../../lib/quantTaxonomy";
 import { verifyGeneratedQuestion } from "../../../lib/quantVerificationPipeline";const GEMINI_MODELS = [
   "gemini-3.5-flash-lite",
