@@ -275,6 +275,19 @@ function detectSection(sectionOrTopic: string, chapter?: string): string {
   return classifyQuantPillar({ chapter, topic: sectionOrTopic, section: sectionOrTopic });
 }
 
+function getStoredChapterName(q: StoredQuestion): string {
+  const chapterClassification = classifyQuantPillar({ chapter: q.chapter });
+  const topicClassification = classifyQuantPillar({ topic: q.topic });
+  const raw =
+    chapterClassification !== "Needs Review"
+      ? String(q.chapter || "")
+      : topicClassification !== "Needs Review"
+        ? String(q.topic || "")
+        : String(q.chapter || q.topic || "Needs Review");
+  const parts = raw.split(/[-·|:]/).map((part) => part.trim()).filter(Boolean);
+  return parts.length > 1 ? parts[parts.length - 1] : raw.trim() || "Needs Review";
+}
+
 function getBankStats(bank: StoredQuestion[]) {
   const counts: Record<string, number> = {
     Arithmetic: 0,
@@ -291,7 +304,7 @@ function getBankStats(bank: StoredQuestion[]) {
     const sec = detectSection(q.topic || q.section || "", q.chapter);
     counts[sec] = (counts[sec] || 0) + 1;
 
-    const chapter = String(q.chapter || q.topic || "Needs Review").trim() || "Needs Review";
+    const chapter = getStoredChapterName(q);
     chapterCounts[chapter] = (chapterCounts[chapter] || 0) + 1;
   }
 
@@ -466,7 +479,7 @@ function getHarvestPlanTargetChapter(
         const chapter = String(item?.chapter || "").trim();
         const key = normalizeChapter(chapter);
         const current = bank.filter((q) => {
-          const stored = normalizeChapter(q.chapter || q.topic);
+          const stored = normalizeChapter(getStoredChapterName(q));
           return stored === key;
         }).length;
         const target = Math.max(1, Number(item?.target || 1));
