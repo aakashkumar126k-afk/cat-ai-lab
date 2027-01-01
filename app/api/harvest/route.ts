@@ -764,6 +764,12 @@ export async function POST(request: Request) {
           invalid += 1;
           continue;
         }
+        const quality = validateQuantQuestion(candidate);
+        if (!quality.valid || quality.cat_relevance === "Low") {
+          invalid += 1;
+          continue;
+        }
+        candidate.cat_relevance = quality.cat_relevance;
 
         seen.add(questionFingerprint);
         newItems.push(candidate);
