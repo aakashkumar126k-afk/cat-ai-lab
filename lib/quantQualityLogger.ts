@@ -22,5 +22,5 @@ export async function readQuantRejectedEntries(limit=100):Promise<QuantRejectedE
  const redis=redisConfig();if(!redis)throw new Error("Redis is not configured.");const safeLimit=Math.max(1,Math.min(1000,Math.floor(limit)));
  const response=await fetch(redis.url,{method:"POST",headers:{Authorization:`Bearer ${redis.token}`,"Content-Type":"application/json"},body:JSON.stringify(["LRANGE",QUANT_REJECTED_LOG_KEY,"0",String(safeLimit-1)]),cache:"no-store",signal:AbortSignal.timeout(10000)});
  if(!response.ok)throw new Error(`Rejected log Redis read failed (${response.status}).`);const payload=await response.json();if(payload?.error)throw new Error("Rejected log Redis read failed.");
- return (Array.isArray(payload?.result)?payload.result:[]).map(item=>{if(typeof item==="string"){try{return JSON.parse(item);}catch{return null;}}return item;}).filter(Boolean) as QuantRejectedEntry[];
+ return (Array.isArray(payload?.result)?payload.result:[]).map((item:unknown)=>{if(typeof item==="string"){try{return JSON.parse(item);}catch{return null;}}return item;}).filter(Boolean) as QuantRejectedEntry[];
 }
