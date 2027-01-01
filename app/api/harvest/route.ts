@@ -642,7 +642,7 @@ const body: any = await request.json().catch(() => ({}));
       const usedPrefixes = new Set(
         Array.isArray(body.questions)
           ? body.questions
-              .map((q) => String(q?.question || "").toLowerCase().replace(/\s+/g, " ").slice(0, 75))
+              .map((q: { question?: string }) => String(q?.question || "").toLowerCase().replace(/\s+/g, " ").slice(0, 75))
               .filter(Boolean)
           : []
       );
