@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test:rc": "node --experimental-strip-types --test tests/rc-pipeline.test.mjs",
-    "test:quant": "node --experimental-strip-types --test tests/quant-taxonomy.test.mjs tests/quant-verification.test.mjs"
+    "test:quant": "node --experimental-strip-types --test tests/quant-taxonomy.test.mjs tests/quant-verification.test.mjs tests/quant-question-validator.test.mjs tests/quant-duplicate-checker.test.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.8.0",
