@@ -78,7 +78,7 @@ async function independentSolve(question: string, apiKey: string): Promise<{ ans
     try {
       response = await withTimeout(runPacedGeminiRequest(model, apiKey, () => ai.models.generateContent({
         model, contents: prompt, config: { responseMimeType: "application/json", temperature: 0 },
-      })), 65000);
+      })), 120000);
       break;
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
