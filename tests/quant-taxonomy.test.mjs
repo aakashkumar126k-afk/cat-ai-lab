@@ -64,6 +64,10 @@ test("question content overrides incorrect legacy chapter labels", () => {
     "Functions & Graphs"
   );
   assert.equal(
+    getQuantChapterLabel({ chapter: "Functions & Graphs", questionText: "How many integer values satisfy |x - 2| + |x + 3| <= 9?" }),
+    "Modulus"
+  );
+  assert.equal(
     getQuantChapterLabel({ chapter: "Caselets", questionText: "In a survey of students, exactly two modules were selected by each student." }),
     "Set Theory (Venn Diagrams)"
   );
