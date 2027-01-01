@@ -298,6 +298,24 @@ export default function VarcStudio() {
         if (cachedRaw) {
           const cached = JSON.parse(cachedRaw);
           if (cached?.expiresAt > now && Array.isArray(cached?.essays) && cached.essays.length > 0) {
+            // Reconcile a valid browser-cached batch into the independent server RC
+            // library as well. This covers batches cached before the archive write
+            // completed or before the independent library was introduced.
+            const cachedEssays = cached.essays.filter((essay: VarcEssay) =>
+              essay?.provenance === "publisher_article" && Boolean(essay.id && essay.url && essay.excerpt)
+            );
+            if (cachedEssays.length > 0) {
+              const archiveResponse = await fetch("/api/varc", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                cache: "no-store",
+                body: JSON.stringify({ action: "archive_for_rc", essays: cachedEssays }),
+              });
+              if (!archiveResponse.ok) {
+                const archiveFailure = await archiveResponse.json().catch(() => ({}));
+                throw new Error(archiveFailure?.error || "The cached essays could not be reconciled with the independent RC library.");
+              }
+            }
             return cached.essays as VarcEssay[];
           }
         }
