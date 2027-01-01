@@ -271,12 +271,12 @@ async function writeBank(questions: StoredQuestion[]): Promise<boolean> {
   return redisSaved;
 }
 
-function detectSection(sectionOrTopic: string, chapter?: string): string {
-  return classifyQuantPillar({ chapter, topic: sectionOrTopic, section: sectionOrTopic });
+function detectSection(sectionOrTopic: string, chapter?: string, questionText?: string): string {
+  return classifyQuantPillar({ chapter, topic: sectionOrTopic, section: sectionOrTopic, questionText });
 }
 
 function getStoredChapterName(q: StoredQuestion): string {
-  return getQuantChapterLabel({ chapter: q.chapter, topic: q.topic });
+  return getQuantChapterLabel({ chapter: q.chapter, topic: q.topic, questionText: q.question });
 }
 
 function getBankStats(bank: StoredQuestion[]) {
@@ -292,7 +292,7 @@ function getBankStats(bank: StoredQuestion[]) {
 
   const chapterCounts: Record<string, number> = {};
   for (const q of bank) {
-    const sec = detectSection(q.topic || q.section || "", q.chapter);
+    const sec = detectSection(q.topic || q.section || "", q.chapter, q.question);
     counts[sec] = (counts[sec] || 0) + 1;
 
     const chapter = getStoredChapterName(q);
