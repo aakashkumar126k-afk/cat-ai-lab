@@ -59,7 +59,7 @@ async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   } finally { if (timer) clearTimeout(timer); }
 }
 
-async function independentSolve(question: string, apiKey: string): Promise<{ answer: string; expression: string } | null> {
+async function independentSolve(question: string, apiKey: string, deadlineAt = Date.now() + 30000): Promise<{ answer: string; expression: string } | null> {
   if (!apiKey) throw new Error("Independent verifier API key is missing; fail-closed.");
   const ai = new GoogleGenAI({ apiKey });
   const prompt = [
@@ -74,11 +74,11 @@ async function independentSolve(question: string, apiKey: string): Promise<{ ans
   ].join("\n");
   let response: any = null;
   const failures: string[] = [];
-  for (const model of ["gemini-3.5-flash-lite", "gemini-3.8-flash"]) {
+  for (const model of ["gemini-3.5-flash-lite"]) {
     try {
       response = await withTimeout(runPacedGeminiRequest(model, apiKey, () => ai.models.generateContent({
         model, contents: prompt, config: { responseMimeType: "application/json", temperature: 0 },
-      })), 120000);
+      })), Math.max(1000, Math.min(7000, deadlineAt - Date.now())));
       break;
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -91,7 +91,7 @@ async function independentSolve(question: string, apiKey: string): Promise<{ ans
     const groqKey=(process.env.GROQ_API_KEY||"").split(",").map(value=>value.trim()).find(Boolean);
     if(groqKey){
       try{
-        const fallback=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+groqKey},body:JSON.stringify({model:"openai/gpt-oss-120b",messages:[{role:"system",content:"Independently verify CAT Quant. Use only the question text. Return JSON with valid, answer, expression, reason. Do not emit reasoning outside JSON."},{role:"user",content:prompt}],response_format:{type:"json_object"},temperature:0,max_tokens:900}),signal:AbortSignal.timeout(18000)});
+        const fallback=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+groqKey},body:JSON.stringify({model:"openai/gpt-oss-120b",messages:[{role:"system",content:"Independently verify CAT Quant. Use only the question text. Return JSON with valid, answer, expression, reason. Do not emit reasoning outside JSON."},{role:"user",content:prompt}],response_format:{type:"json_object"},temperature:0,max_tokens:900}),signal:AbortSignal.timeout(Math.max(1000,Math.min(7000,deadlineAt-Date.now())))});
         if(!fallback.ok)throw new Error("Groq verifier HTTP "+fallback.status);
         const payload=await fallback.json(),content=payload?.choices?.[0]?.message?.content;
         if(typeof content!=="string"||!content.trim()||!content.includes("{"))throw new Error("Groq verifier returned empty or reasoning-only content.");
@@ -106,8 +106,8 @@ async function independentSolve(question: string, apiKey: string): Promise<{ ans
         const fallback = await fetch("https://openrouter.ai/api/v1/chat/completions", {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: "Bearer " + openRouterKey, "HTTP-Referer": "https://cat-ai-lab.vercel.app", "X-Title": "CAT AI LAB Quant Verifier" },
-          body: JSON.stringify({ model: "openrouter/free", messages: [{ role: "system", content: "You are an independent CAT Quant verifier. Use only the question text. Return strict JSON with valid, answer, expression, reason. Do not invent values." }, { role: "user", content: prompt }], temperature: 0, max_tokens: 700 }),
-          signal: AbortSignal.timeout(25000),
+          body: JSON.stringify({ model: "openai/gpt-oss-120b", provider: { require_parameters: true }, response_format: { type: "json_object" }, messages: [{ role: "system", content: "You are an independent CAT Quant verifier. Use only the question text. Return strict JSON with valid, answer, expression, reason. Do not invent values." }, { role: "user", content: prompt }], temperature: 0, max_tokens: 700 }),
+          signal: AbortSignal.timeout(Math.max(1000, Math.min(7000, deadlineAt - Date.now()))),
         });
         if (!fallback.ok) throw new Error("OpenRouter verifier HTTP " + fallback.status + ": " + (await fallback.text()).slice(0, 500));
         const payload = await fallback.json();
@@ -134,7 +134,7 @@ async function independentSolve(question: string, apiKey: string): Promise<{ ans
   return { answer: parsed.answer, expression: parsed.expression };
 }
 
-export async function verifyGeneratedQuestion(q: QuantVerificationQuestion, apiKey: string): Promise<{ verified: boolean; reason: string }> {
+export async function verifyGeneratedQuestion(q: QuantVerificationQuestion, apiKey: string, deadlineAt = Date.now() + 30000): Promise<{ verified: boolean; reason: string }> {
   const expected = numeric(q.verification.expected);
   if (!expected || !pythonCheckSafe(q.verification.expression, expected.primary)) {
     return { verified: false, reason: "Generator expression check failed." };
@@ -143,7 +143,7 @@ export async function verifyGeneratedQuestion(q: QuantVerificationQuestion, apiK
   if (fake) return { verified: false, reason: fake };
 
   let independent: { answer: string; expression: string } | null;
-  try { independent = await independentSolve(q.question, apiKey); }
+  try { independent = await independentSolve(q.question, apiKey, deadlineAt); }
   catch (error) {
     return { verified: false, reason: error instanceof Error ? error.message : "Independent verifier failed; fail-closed." };
   }
