@@ -23,7 +23,10 @@ async function generateOpenAiCompatible(
       const body = {
         model,
         messages: [{ role: "user", content: prompt }],
-        response_format: { type: "json_object" },
+        // Groq's GPT-OSS models can reject JSON mode with HTTP 400 even
+        // when the prompt already requires strict JSON. Keep JSON mode for
+        // other compatible models and validate the returned object ourselves.
+        ...(!isGroqGptOss ? { response_format: { type: "json_object" } } : {}),
         temperature: 0.2,
         ...(isGroqGptOss
           ? {
