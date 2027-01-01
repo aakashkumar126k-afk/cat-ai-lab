@@ -134,56 +134,63 @@ export async function POST(request: Request) {
       Math.min(180, Number(body?.durationMinutes) || 40)
     );
 
-    const incomingQuestions: CustomMockQuestion[] = Array.isArray(body?.questions)
-      ? body.questions
-          .map((q: any, idx: number): CustomMockQuestion | null => {
-            const text = String(q?.question || "").trim();
-            if (!text) return null;
+    if (!Array.isArray(body?.questions) || body.questions.length === 0) {
+      return NextResponse.json({ error: "Please add at least one question before saving the mock." }, { status: 400 });
+    }
 
-            const qType: "MCQ" | "TITA" =
-              String(q?.questionType || "MCQ").toUpperCase() === "TITA"
-                ? "TITA"
-                : "MCQ";
+    let invalidQuestionCount = 0;
+    const mappedQuestions = body.questions.map((q: any, idx: number): CustomMockQuestion | null => {
+      const text = String(q?.question || "").trim();
+      const rawType = String(q?.questionType || "MCQ").toUpperCase();
+      if (!text || (rawType !== "MCQ" && rawType !== "TITA")) {
+        invalidQuestionCount += 1;
+        return null;
+      }
 
-            const rawOpts = Array.isArray(q?.options)
-              ? q.options
-              : [
-                  q?.options?.A ?? "",
-                  q?.options?.B ?? "",
-                  q?.options?.C ?? "",
-                  q?.options?.D ?? "",
-                ];
+      const qType = rawType as "MCQ" | "TITA";
+      const rawOpts = Array.isArray(q?.options)
+        ? q.options
+        : [q?.options?.A, q?.options?.B, q?.options?.C, q?.options?.D];
+      const opts = [0, 1, 2, 3].map((index) => String(rawOpts?.[index] ?? "").trim());
+      const answerMap: Record<string, number> = { A: 0, B: 1, C: 2, D: 3 };
+      const rawAnswer = q?.answer;
+      const answer = typeof rawAnswer === "number" && Number.isInteger(rawAnswer)
+        ? rawAnswer
+        : typeof rawAnswer === "string"
+          ? answerMap[rawAnswer.trim().toUpperCase()]
+          : typeof q?.correctAnswer === "string"
+            ? answerMap[q.correctAnswer.trim().toUpperCase()]
+            : undefined;
+      const titaAnswer = String(q?.titaAnswer ?? "").trim();
 
-            const opts: [string, string, string, string] = [
-              String(rawOpts[0] ?? "").trim() || "Option A",
-              String(rawOpts[1] ?? "").trim() || "Option B",
-              String(rawOpts[2] ?? "").trim() || "Option C",
-              String(rawOpts[3] ?? "").trim() || "Option D",
-            ];
+      if (qType === "MCQ" && (opts.some((option) => !option) || answer === undefined || answer < 0 || answer > 3)) {
+        invalidQuestionCount += 1;
+        return null;
+      }
+      if (qType === "TITA" && !titaAnswer) {
+        invalidQuestionCount += 1;
+        return null;
+      }
 
-            let ansIdx = 0;
-            if (typeof q?.answer === "number" && q.answer >= 0 && q.answer <= 3) {
-              ansIdx = q.answer;
-            } else if (typeof q?.correctAnswer === "string") {
-              const map: Record<string, number> = { A: 0, B: 1, C: 2, D: 3 };
-              ansIdx = map[q.correctAnswer.trim().toUpperCase()] ?? 0;
-            }
+      return {
+        id: String(q?.id || `cmq_${Date.now()}_${idx}`),
+        section: String(q?.section || "Arithmetic").trim() || "Arithmetic",
+        topic: String(q?.topic || q?.section || "Custom Mock").trim(),
+        questionType: qType,
+        question: text,
+        options: qType === "MCQ" ? opts as [string, string, string, string] : ["A", "B", "C", "D"],
+        answer: qType === "MCQ" ? answer! : 0,
+        titaAnswer: qType === "TITA" ? titaAnswer : "",
+        explanation: String(q?.explanation || "Custom uploaded mock question.").trim(),
+      };
+    });
 
-            return {
-              id: String(q?.id || `cmq_${Date.now()}_${idx}`),
-              section: String(q?.section || "Arithmetic").trim() || "Arithmetic",
-              topic: String(q?.topic || q?.section || "Custom Mock").trim(),
-              questionType: qType,
-              question: text,
-              options: opts,
-              answer: ansIdx,
-              titaAnswer: String(q?.titaAnswer ?? "").trim(),
-              explanation:
-                String(q?.explanation || "Custom uploaded mock question.").trim(),
-            };
-          })
-          .filter((item: CustomMockQuestion | null): item is CustomMockQuestion => item !== null)
-      : [];
+    if (invalidQuestionCount > 0 || mappedQuestions.some((item) => item === null)) {
+      return NextResponse.json({
+        error: `Mock not saved: ${invalidQuestionCount} invalid question(s). MCQs require four non-empty options and a valid A–D answer; TITAs require a typed answer. Please correct the import and retry.`,
+      }, { status: 400 });
+    }
+    const incomingQuestions = mappedQuestions as CustomMockQuestion[];
 
     if (incomingQuestions.length === 0) {
       return NextResponse.json(
