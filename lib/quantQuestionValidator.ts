@@ -86,27 +86,25 @@ export function classifyCatRelevance(q:QuantValidationQuestion):"High"|"Medium"|
  return medium?"Medium":"Low";
 }
 function validateExplanationGrounding(question:string,explanation:string):string[]{
- const seeds=[...new Set((question.match(/\d+(?:\.\d+)?/g)??[]).map(Number).filter(Number.isFinite))];
- if(!seeds.length)return [];
- const allowed=new Set(seeds.map(v=>Number(v.toPrecision(12)).toPrecision(12)));
- let frontier=[...seeds];
- // Three bounded derivation rounds admit weighted totals and their subsequent differences/averages.
- for(let depth=0;depth<3;depth++){
-  const pool=[...frontier,...seeds];
-  const next:number[]=[];
-  for(let i=0;i<pool.length;i++)for(let j=i;j<pool.length;j++){
-   const x=pool[i],y=pool[j];
-   const candidates=[x+y,x-y,y-x,x*y,y!==0?x/y:NaN,x!==0?y/x:NaN];
-   for(const value of candidates)if(Number.isFinite(value)&&Math.abs(value)<=1e7){
-    const key=Number(value.toPrecision(12)).toPrecision(12);
-    if(!allowed.has(key)){allowed.add(key);next.push(value);}
+ const normalize=(value:number)=>Number(value.toPrecision(12)).toPrecision(12);
+ const allowed=new Set((question.match(/\d+(?:\.\d+)?/g)??[]).map(Number).filter(Number.isFinite).map(normalize));
+ const equations=[...explanation.matchAll(/(\d+(?:\.\d+)?)\s*([+*/×÷-])\s*(\d+(?:\.\d+)?)\s*=\s*(\d+(?:\.\d+)?)/g)];
+ // Accept a derived/intermediate number only when its arithmetic derivation is explicitly shown.
+ for(let pass=0;pass<4;pass++){
+  let changed=false;
+  for(const match of equations){
+   const left=Number(match[1]),right=Number(match[3]),result=Number(match[4]),op=match[2];
+   if(!allowed.has(normalize(left))||!allowed.has(normalize(right)))continue;
+   const calculated=op==="+"?left+right:op==="-"?left-right:(op==="*"||op==="×")?left*right:op==="÷"?left/right:left/right;
+   if(Number.isFinite(calculated)&&Math.abs(calculated-result)<=1e-9*Math.max(1,Math.abs(result))){
+    const key=normalize(result);if(!allowed.has(key)){allowed.add(key);changed=true;}
    }
   }
-  frontier=next.slice(0,500);
+  if(!changed)break;
  }
  const values=(explanation.match(/\d+(?:\.\d+)?/g)??[]).map(Number);
- const unrelated=values.filter(v=>!allowed.has(Number(v.toPrecision(12)).toPrecision(12)));
- return unrelated.length?["Explanation contains unrelated numerical inputs not derivable from the question; possible template drift: "+unrelated.slice(0,5).join(", ")]:[];
+ const unrelated=values.filter(value=>!allowed.has(normalize(value)));
+ return unrelated.length?["Explanation contains unrelated numerical inputs or ungrounded intermediate values; possible template drift: "+unrelated.slice(0,5).join(", ")]:[];
 }
 function validateAverageConsistency(question: string): string[] {
  const group = question.match(/average(?: weight)? of (?:a group of )?(\d+)\s+\w+\s+is\s+(\d+(?:\.\d+)?)/i);
