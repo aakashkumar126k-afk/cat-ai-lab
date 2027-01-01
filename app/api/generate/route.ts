@@ -1218,11 +1218,16 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       questions: result.questions,
-      provider: result.providers.join(" + "),
+      provider: result.providers.map(value => value.split(" (")[0]).join(" + "),
+      model: result.providers.map(value => value.match(/\((.*?) #\d+\)/)?.[1] || value).join(" + "),
+      generator: { provider: result.providers.map(value => value.split(" (")[0]).join(" + "), model: result.providers.map(value => value.match(/\((.*?) #\d+\)/)?.[1] || value).join(" + ") },
+      verifier: { provider: result.diagnostics.verifierProviders.join(" + "), model: result.diagnostics.verifierModels.join(" + ") },
+      diagnostics: result.diagnostics,
+      passedCount: result.questions.length,
       verification: "Math PASS + CAT Quality Gate PASS",
       verifiedCount: result.questions.length,
       requestedCount,
-    });
+    });;
   } catch (error) {
     console.error("Question generation error:", error);
 
