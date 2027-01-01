@@ -83,7 +83,8 @@ async function independentSolve(question: string, apiKey: string): Promise<{ ans
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       failures.push(model + ": " + message);
-      console.warn("Independent verifier model failed; trying fallback:", model, message);\n      await new Promise(resolve => setTimeout(resolve, 300 + Math.floor(Math.random() * 900)));
+      console.warn("Independent verifier model failed; trying fallback:", model, message);
+      await new Promise(resolve => setTimeout(resolve, 300 + Math.floor(Math.random() * 900)));
     }
   }
   if (!response) {
