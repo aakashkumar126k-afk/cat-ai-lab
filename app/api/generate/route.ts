@@ -937,19 +937,22 @@ async function generateExactTopicQuestions(
   difficulty: string,
   targetCount: number,
   deadlineAt = Date.now() + 105000
-): Promise<{ questions: Question[]; providers: string[]; diagnostics: { rejectedByStage: Record<string, number>; topReasons: Array<{ reason: string; count: number }> } }> {
+): Promise<{ questions: Question[]; providers: string[]; diagnostics: { rejectedByStage: Record<string, number>; topReasons: Array<{ reason: string; count: number }>; rejectedSamples: Array<{ rejectionStage: string; reason: string; verificationExpression: string }>; generatorProviders: string[]; verifierProviders: string[]; verifierModels: string[]; passedCount: number } }> {
   const verified: Question[] = [];
-  const providersUsed = new Set<string>();\n  const verifierProvidersUsed = new Set<string>();\n  const verifierModelsUsed = new Set<string>();
+  const providersUsed = new Set<string>();
+  const verifierProvidersUsed = new Set<string>();\n  const verifierModelsUsed = new Set<string>();
   const seenQuestions = new Set<string>();
   const existingQuestions = await readExistingQuantQuestions();
   const rejectionCounts: Record<string, number> = {};
-  const reasonCounts: Record<string, number> = {};\n  const rejectedSamples: Array<{ rejectionStage: string; reason: string; verificationExpression: string }> = [];
+  const reasonCounts: Record<string, number> = {};
+  const rejectedSamples: Array<{ rejectionStage: string; reason: string; verificationExpression: string }> = [];
   const { sectionLabel } = getTopicBlueprints(topic);
   const expectedPillar = classifyQuantPillar({ section: sectionLabel });
   let safetyRounds = 0;
   const logRejected = async (question: Question, failureStage: "validation" | "verification" | "duplicate", reason: string, provider: string) => {
     rejectionCounts[failureStage] = (rejectionCounts[failureStage] || 0) + 1;
-    reasonCounts[reason] = (reasonCounts[reason] || 0) + 1;\n    if (rejectedSamples.length < 2) rejectedSamples.push({ rejectionStage: failureStage, reason, verificationExpression: String(question.verification?.expression || "").slice(0, 180) });
+    reasonCounts[reason] = (reasonCounts[reason] || 0) + 1;
+    if (rejectedSamples.length < 2) rejectedSamples.push({ rejectionStage: failureStage, reason, verificationExpression: String(question.verification?.expression || "").slice(0, 180) });
     try { await appendQuantRejectedEntries([createQuantRejectedEntry({ question: question.question, failureStage, reason, topic: question.topic || topic, provider, model: provider })]); }
     catch (error) { console.error("Could not append Quant rejection log:", error); }
   };
@@ -958,7 +961,8 @@ async function generateExactTopicQuestions(
     safetyRounds += 1;
     const needed = targetCount - verified.length;
     const requestSize = Math.min(needed + (safetyRounds === 1 ? 1 : 0), 8);
-    const basePrompt = buildPrompt(topic, difficulty, requestSize);\n    const retryContext = safetyRounds > 1 && rejectedSamples.length\n      ? "\\nTARGETED RETRY: Generate only the missing " + needed + " question(s). Correct these exact prior failure modes: " + rejectedSamples.map(item => item.rejectionStage + ": " + item.reason + " | rejected expression: " + (item.verificationExpression || "(empty)")).join(" || ") + ". Do not repeat those mistakes; keep every mathematical and digit-validity rule strict."\n      : "";\n    const prompt = basePrompt + retryContext;
+    const basePrompt = buildPrompt(topic, difficulty, requestSize);
+    const retryContext = safetyRounds > 1 && rejectedSamples.length\n      ? "\\nTARGETED RETRY: Generate only the missing " + needed + " question(s). Correct these exact prior failure modes: " + rejectedSamples.map(item => item.rejectionStage + ": " + item.reason + " | rejected expression: " + (item.verificationExpression || "(empty)")).join(" || ") + ". Do not repeat those mistakes; keep every mathematical and digit-validity rule strict."\n      : "";\n    const prompt = basePrompt + retryContext;
 
     const batch = await generateRawBatch(prompt, requestSize, sectionLabel, deadlineAt);
     providersUsed.add(batch.provider);
@@ -1222,7 +1226,7 @@ export async function POST(request: Request) {
           error instanceof Error
             ? error.message
             : "Question generation failed.",
-        diagnostics: error && typeof error === "object" && "diagnostics" in error ? (error as { diagnostics?: unknown }).diagnostics : undefined,\n        generator: { provider: error && typeof error === "object" && "generatorProviders" in error && Array.isArray((error as any).generatorProviders) ? (error as any).generatorProviders.map((value: string) => value.split(" (")[0]) : null, model: error && typeof error === "object" && "generatorProviders" in error && Array.isArray((error as any).generatorProviders) ? (error as any).generatorProviders.map((value: string) => value.match(/\\((.*?) #\\d+\\)/)?.[1] || value) : null },\n        passedCount: error && typeof error === "object" && "passedCount" in error ? (error as { passedCount?: unknown }).passedCount : 0,
+        diagnostics: error && typeof error === "object" && "diagnostics" in error ? (error as { diagnostics?: unknown }).diagnostics : undefined,\n        generator: { provider: error && typeof error === "object" && "generatorProviders" in error && Array.isArray((error as any).generatorProviders) ? (error as any).generatorProviders.map((value: string) => value.split(" (")[0]) : null, model: error && typeof error === "object" && "generatorProviders" in error && Array.isArray((error as any).generatorProviders) ? (error as any).generatorProviders.map((value: string) => value.match(/\((.*?) #\d+\)/)?.[1] || value) : null },\n        passedCount: error && typeof error === "object" && "passedCount" in error ? (error as { passedCount?: unknown }).passedCount : 0,
       },
       { status: 500 }
     );
