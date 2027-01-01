@@ -947,11 +947,10 @@ export async function POST(req: Request) {
         }
         const contextIssue = getRcPassageOpeningIssue(passage);
         if (contextIssue) return { item, passage: null as string | null, reason: contextIssue };
-        // An essay is feed-eligible only when the exact same strict selector
-        // used by RC generation can extract a contiguous, standalone,
-        // sentence-complete 400–450 word passage from its real opening.
-        // Reject it here so the user never queues an essay that later fails RC.
-        const rcPassage = selectRcSourcePassage(passage, 250, 900);
+        // An essay is feed-eligible only when the same selector used by RC
+        // generation can validate its real opening and complete source text.
+        // Do not impose a word ceiling: preserve the publisher's full argument.
+        const rcPassage = selectRcSourcePassage(passage, 250);
         if (!rcPassage) {
           return {
             item,
