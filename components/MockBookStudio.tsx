@@ -129,29 +129,27 @@ function parseTextIntoItems(
     if (!qText) return;
 
     const hasAllFourOpts = Boolean(optA && optB && optC && optD);
-    const finalType: "MCQ" | "TITA" =
-      isTitaLine || (!hasAllFourOpts && defaultType === "TITA") || !hasAllFourOpts
-        ? "TITA"
-        : "MCQ";
-
+    const finalType: "MCQ" | "TITA" = isTitaLine || defaultType === "TITA" ? "TITA" : "MCQ";
     const letterMatch = ansRaw.toUpperCase().match(/^([ABCD])\b/);
-    const ansIndex = letterMatch ? letterMap[letterMatch[1]] ?? 0 : 0;
+
+    // Reject malformed imports rather than converting incomplete MCQs into
+    // TITA questions or silently assigning missing MCQ keys to option A.
+    if (finalType === "MCQ" && (!hasAllFourOpts || !letterMatch)) return;
+    if (finalType === "TITA" && !ansRaw.trim()) return;
+    const ansIndex = letterMatch ? letterMap[letterMatch[1]] : 0;
 
     items.push({
-      id: `ms_${Date.now()}_${idx}`,
+      id: \`ms_${Date.now()}_${idx}\`,
       section,
       topic,
       statement: extractedPassage,
       questionType: finalType,
       question: qText,
-      options: [
-        optA || "Option A",
-        optB || "Option B",
-        optC || "Option C",
-        optD || "Option D",
-      ],
+      options: finalType === "MCQ"
+        ? [optA, optB, optC, optD]
+        : ["A", "B", "C", "D"],
       answer: ansIndex,
-      titaAnswer: finalType === "TITA" ? ansRaw : "",
+      titaAnswer: finalType === "TITA" ? ansRaw.trim() : "",
       explanation: expRaw || "Added via Mock & Book Studio.",
     });
   });
