@@ -185,7 +185,7 @@ export async function POST(request: Request) {
       };
     });
 
-    if (invalidQuestionCount > 0 || mappedQuestions.some((item) => item === null)) {
+    if (invalidQuestionCount > 0 || mappedQuestions.some((item: CustomMockQuestion | null) => item === null)) {
       return NextResponse.json({
         error: `Mock not saved: ${invalidQuestionCount} invalid question(s). MCQs require four non-empty options and a valid A–D answer; TITAs require a typed answer. Please correct the import and retry.`,
       }, { status: 400 });
