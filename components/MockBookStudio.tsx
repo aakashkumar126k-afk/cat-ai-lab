@@ -139,7 +139,7 @@ function parseTextIntoItems(
     const ansIndex = letterMatch ? letterMap[letterMatch[1]] : 0;
 
     items.push({
-      id: \`ms_${Date.now()}_${idx}\`,
+      id: `ms_${Date.now()}_${idx}`,
       section,
       topic,
       statement: extractedPassage,
