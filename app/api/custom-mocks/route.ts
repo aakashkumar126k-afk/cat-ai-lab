@@ -96,8 +96,10 @@ async function mutateMocksAtomically(
     "  if not found then table.insert(mocks, payload) end",
     "  saved = payload",
     "else return redis.error_reply('Unsupported custom mock operation') end",
-    "redis.call('SET', KEYS[1], cjson.encode(mocks))",
-    "return cjson.encode({mocks=mocks, mock=saved})",
+    "local encoded = '[]'",
+    "if #mocks > 0 then encoded = cjson.encode(mocks) end",
+    "redis.call('SET', KEYS[1], encoded)",
+    "return cjson.encode({mocksJson=encoded, mock=saved})",
   ].join("\n");
   try {
     const response = await fetch(redis.url, {
@@ -111,9 +113,11 @@ async function mutateMocksAtomically(
     if (!response.ok) return null;
     const result = await response.json();
     if (typeof result?.result !== "string") return null;
-    const parsed = JSON.parse(result.result) as { mocks?: SavedCustomMock[]; mock?: SavedCustomMock };
-    if (!Array.isArray(parsed.mocks)) return null;
-    return { mocks: parsed.mocks, ...(parsed.mock ? { mock: parsed.mock } : {}) };
+    const parsed = JSON.parse(result.result) as { mocksJson?: string; mock?: SavedCustomMock };
+    if (typeof parsed.mocksJson !== "string") return null;
+    const mocks = JSON.parse(parsed.mocksJson) as unknown;
+    if (!Array.isArray(mocks)) return null;
+    return { mocks: mocks as SavedCustomMock[], ...(parsed.mock ? { mock: parsed.mock } : {}) };
   } catch (error) {
     console.error("Atomic custom mock update failed:", error);
     return null;
