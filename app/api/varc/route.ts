@@ -640,7 +640,7 @@ async function archiveRcEssaysAtomically(essays: VarcEssay[]): Promise<{ saved: 
 
 async function mutateVarcVaultAtomically(
   operation: "refresh" | "bookmark" | "mark_read",
-  payload: { essay?: VarcEssay; record?: ReadEssayRecord; queue?: VarcEssay[]; now?: number; batchIndex?: number }
+  payload: { essay?: VarcEssay; record?: ReadEssayRecord; queue?: VarcEssay[]; now?: number; batchIndex?: number; expectedBatchIndex?: number }
 ): Promise<VarcVaultState> {
   const redis = getRedisConfig();
   if (!redis) throw new Error("VARC vault persistence is unavailable: Redis credentials are not configured.");
@@ -655,6 +655,7 @@ async function mutateVarcVaultAtomically(
     "vault.readHistory = vault.readHistory or {}",
     "vault.consumedIds = vault.consumedIds or {}",
     "if op == 'refresh' then",
+    "  if tonumber(vault.batchIndex or 0) ~= tonumber(payload.expectedBatchIndex or 0) then return cjson.encode({conflict=true}) end",
     "  vault.queue = payload.queue",
     "  vault.batchIndex = payload.batchIndex",
     "  vault.lastRefreshedAt = payload.now",
@@ -687,9 +688,29 @@ async function mutateVarcVaultAtomically(
   if (!response.ok) throw new Error("Atomic VARC update failed: Redis HTTP " + response.status);
   const result = await response.json();
   if (result?.error || typeof result?.result !== "string") throw new Error(String(result?.error || "Atomic VARC update returned no state."));
-  const parsed = JSON.parse(result.result) as VarcVaultState;
+  const parsed = JSON.parse(result.result) as VarcVaultState & { conflict?: boolean };
+  if (parsed?.conflict) throw new Error("VARC_REFRESH_CONFLICT");
   if (!parsed || !Array.isArray(parsed.queue) || !Array.isArray(parsed.bookmarks)) throw new Error("Atomic VARC update returned invalid state.");
   return parsed;
+}
+
+async function refreshVarcQueueAtomically(initialVault: VarcVaultState, forceRefresh: boolean, now: number): Promise<VarcVaultState> {
+  let current = initialVault;
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const next = await buildNextQueue(current, forceRefresh, now);
+    try {
+      return await mutateVarcVaultAtomically("refresh", {
+        queue: next.queue,
+        batchIndex: next.batchIndex,
+        expectedBatchIndex: current.batchIndex,
+        now,
+      });
+    } catch (error) {
+      if (!(error instanceof Error) || error.message !== "VARC_REFRESH_CONFLICT") throw error;
+      current = await readVarcVault();
+    }
+  }
+  throw new Error("VARC queue changed repeatedly during refresh. Please retry.");
 }
 
 function buildCuratedBatch(batchIndex: number, now: number): VarcEssay[] {
@@ -753,12 +774,7 @@ export async function GET(request: Request) {
     now - vault.lastRefreshedAt >= FORTY_EIGHT_HOURS_MS;
 
   if (needsRefresh) {
-    const nextVault = await buildNextQueue(vault, forceRefresh, now);
-    vault = await mutateVarcVaultAtomically("refresh", {
-      queue: nextVault.queue,
-      batchIndex: nextVault.batchIndex,
-      now,
-    });
+    vault = await refreshVarcQueueAtomically(vault, forceRefresh, now);
   }
 
   const msRemaining = Math.max(0, FORTY_EIGHT_HOURS_MS - (now - (vault.lastRefreshedAt || now)));
@@ -800,12 +816,7 @@ export async function POST(request: Request) {
     let vault = await readVarcVault();
 
     if (action === "refresh") {
-      const nextVault = await buildNextQueue(vault, true, now);
-      vault = await mutateVarcVaultAtomically("refresh", {
-        queue: nextVault.queue,
-        batchIndex: nextVault.batchIndex,
-        now,
-      });
+      vault = await refreshVarcQueueAtomically(vault, true, now);
       return NextResponse.json(
         {
           queue: vault.queue,
