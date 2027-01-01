@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { getQuantChapterLabel } from "../lib/quantTaxonomy";
 
 export type VaultQuestion = {
   id: string;
@@ -17,40 +18,7 @@ export type VaultQuestion = {
 };
 
 export function classifyChapter(q: VaultQuestion): string {
-  if (q.chapter && q.chapter.trim() && q.chapter !== "Geometry") {
-    return q.chapter.trim();
-  }
-  const text = `${q.topic || ""} ${q.question || ""}`.toLowerCase();
-  const sec = String(q.section || "").toLowerCase();
-
-  if (sec.includes("varc") || /passage|author|infer|para\s*jumble|odd\s*one|summary/.test(text)) {
-    if (/para\s*jumble/.test(text)) return "Para Jumbles";
-    if (/summary/.test(text)) return "Para Summary";
-    if (/odd\s*one/.test(text)) return "Odd One Out";
-    return "Reading Comprehension (RC)";
-  }
-  if (sec.includes("lrdi") || /arrangement|seating|tournament|venn|di\b|chart|table|graph/.test(text)) {
-    if (/venn|set/.test(text)) return "Venn Diagrams & Sets";
-    if (/table|chart|graph|data/.test(text)) return "Data Interpretation";
-    return "Logical Reasoning Sets";
-  }
-  if (/mixture|alligation|milk|water|alloy|concentration/.test(text)) return "Mixtures & Alligations";
-  if (/train|boat|stream|speed|distance|km\/h|m\/s|relative|race|tsd\b/.test(text)) return "Time, Speed & Distance";
-  if (/pipe|cistern|men\b|women|days|hours|efficiency|wages|work/.test(text)) return "Time & Work";
-  if (/simple interest|compound interest|\bsi\b|\bci\b|installment/.test(text)) return "SI & CI";
-  if (/profit|loss|discount|marked price|\bcp\b|\bsp\b/.test(text)) return "Profit, Loss & Discount";
-  if (/percent/.test(text)) return "Percentages";
-  if (/ratio|proportion|partnership/.test(text)) return "Ratio & Proportion";
-  if (/average|weighted/.test(text)) return "Averages";
-  if (/log|logarithm/.test(text)) return "Logarithms";
-  if (/quadratic|discriminant|roots?\b/.test(text)) return "Quadratics";
-  if (/inequalit|modulus|function|\bap\b|\bgp\b|sequence|series/.test(text)) return "Sequences, Functions & Inequalities";
-  if (/triangle|circle|polygon|chord|tangent|area|volume|cone|cylinder|sphere|quadrilateral|geometry|mensuration/.test(text)) {
-    return "Geometry & Mensuration";
-  }
-  if (/remainder|divisib|factor|lcm|hcf|unit digit|prime|factorial|number system/.test(text)) return "Number System";
-  if (/permut|combinat|probabilit|set theory/.test(text)) return "Permutation, Combination & Probability";
-  return q.topic || q.section || "Uncategorized";
+  return getQuantChapterLabel({ chapter: q.chapter, topic: q.topic });
 }
 
 function getOptionsList(q: VaultQuestion): string[] {
@@ -149,22 +117,7 @@ export default function VaultChapterViewer({ questions, onRefresh, onClose }: Pr
     win.document.close();
   }
 
-  const handleResetVault = async () => {
-    const ok = window.confirm(
-      "Kya aapne saare questions download kar liye hain?\nReset karne par vault 0 ho jayega (local backup automatically save hoga)."
-    );
-    if (!ok) return;
-    try {
-      const res = await fetch("/api/harvest", { method: "DELETE" });
-      if (res.ok) {
-        window.location.reload();
-      } else {
-        alert("Reset failed. Please try again.");
-      }
-    } catch {
-      alert("Reset error. Server check karo.");
-    }
-  };
+
 
 
   return (
@@ -192,12 +145,7 @@ export default function VaultChapterViewer({ questions, onRefresh, onClose }: Pr
           <button onClick={handlePrintPdf} className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold">
             Download PDF
           </button>
-          <button
-            onClick={handleResetVault}
-            className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-600 hover:bg-red-700 text-white transition"
-          >
-            Reset Vault (0)
-          </button>
+
           {onRefresh && (
             <button onClick={onRefresh} className="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold">
               Refresh
