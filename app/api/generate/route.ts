@@ -2,7 +2,8 @@ import { GoogleGenAI } from "@google/genai";
 import { spawnSync } from "child_process";
 import fs from "fs";
 import { NextResponse } from "next/server";
-import path from "path";const GEMINI_MODELS = [
+import path from "path";
+import { allocateWeightedCounts } from "../../../lib/quantTaxonomy";const GEMINI_MODELS = [
   "gemini-3.5-flash-lite",
   "gemini-3.8-flash",
 ];
@@ -1061,32 +1062,10 @@ export async function POST(request: Request) {
     }
 
     if (topic.toLowerCase() === "full quant") {
-      const blueprint =
-        requestedCount === 22
-          ? [
-              { section: "Arithmetic", count: 8 },
-              { section: "Algebra", count: 5 },
-              { section: "Geometry", count: 4 },
-              { section: "Number System", count: 3 },
-              { section: "Modern Mathematics", count: 2 },
-            ]
-          : [
-              { section: "Arithmetic", count: Math.max(1, Math.round(requestedCount * 0.36)) },
-              { section: "Algebra", count: Math.max(1, Math.round(requestedCount * 0.23)) },
-              { section: "Geometry", count: Math.max(1, Math.round(requestedCount * 0.18)) },
-              { section: "Number System", count: Math.max(1, Math.round(requestedCount * 0.14)) },
-              {
-                section: "Modern Mathematics",
-                count: Math.max(
-                  1,
-                  requestedCount -
-                    Math.round(requestedCount * 0.36) -
-                    Math.round(requestedCount * 0.23) -
-                    Math.round(requestedCount * 0.18) -
-                    Math.round(requestedCount * 0.14)
-                ),
-              },
-            ].filter((b) => b.count > 0);
+      const allocated = allocateWeightedCounts(requestedCount);
+      const blueprint = Object.entries(allocated)
+        .map(([section, count]) => ({ section, count }))
+        .filter((item) => item.count > 0);
 
       const bandSchedule22: Array<{ section: string; bandDifficulty: string }> = [
         { section: "Arithmetic", bandDifficulty: "Intermediate (Moderate)" },
@@ -1095,10 +1074,10 @@ export async function POST(request: Request) {
         { section: "Algebra", bandDifficulty: "Intermediate (Moderate)" },
         { section: "Algebra", bandDifficulty: "Intermediate (Moderate)" },
         { section: "Geometry", bandDifficulty: "Intermediate (Moderate)" },
-        { section: "Geometry", bandDifficulty: "Intermediate (Moderate)" },
         { section: "Number System", bandDifficulty: "Intermediate (Moderate)" },
         { section: "Arithmetic", bandDifficulty: "Moderate-Difficult" },
         { section: "Arithmetic", bandDifficulty: "Moderate-Difficult" },
+        { section: "Algebra", bandDifficulty: "Moderate-Difficult" },
         { section: "Algebra", bandDifficulty: "Moderate-Difficult" },
         { section: "Geometry", bandDifficulty: "Moderate-Difficult" },
         { section: "Number System", bandDifficulty: "Moderate-Difficult" },
@@ -1108,9 +1087,9 @@ export async function POST(request: Request) {
         { section: "Algebra", bandDifficulty: "Hard (Difficult)" },
         { section: "Geometry", bandDifficulty: "Hard (Difficult)" },
         { section: "Number System", bandDifficulty: "Hard (Difficult)" },
+        { section: "Modern Mathematics", bandDifficulty: "Hard (Difficult)" },
         { section: "Arithmetic", bandDifficulty: "Advanced (Very Difficult)" },
         { section: "Algebra", bandDifficulty: "Advanced (Very Difficult)" },
-        { section: "Modern Mathematics", bandDifficulty: "Advanced (Very Difficult)" },
       ];
 
       const results =
