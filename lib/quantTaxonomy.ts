@@ -130,12 +130,10 @@ function inferQuantChapterFromQuestionText(value: unknown): string | null {
   if (/\bsurd|\bsquare root\b|\broot\s*\d/.test(text)) return "Surds & Indices";
   if (/\bpolynomial|\bidentit(?:y|ies)\b/.test(text)) return "Polynomials & Identities";
 
+  if (/\bmixture\b|\bmixtures\b|\balligation\b|\balloy\b|\bacid\b|\bconcentration\b|\bmilk\b/.test(text)) return "Mixtures & Alligation";
   if (/\bcoordinate plane\b|\bcartesian plane\b|\bcoordinates?\b|\bslope\b|\bx-axis\b|\by-axis\b/.test(text)) return "Coordinate Geometry";
   if (/\bcone\b|\bcylinder\b|\bsphere\b|\bhemisphere\b|\bvolume\b|\bsubmerged\b/.test(text)) return "Mensuration 3D";
   if (/\barea\b|\bperimeter\b|\bchord\b|\btangent\b|\btriangle\b|\bcircle\b|\bpolygon\b|\bquadrilateral\b/.test(text)) return "Plane Geometry";
-
-  if (/\bmixture\b|\balligation\b|\balloy\b|\bconcentration\b|\bmilk and water\b/.test(text)) return "Mixtures & Alligation";
-  if (/\bpercentage\b|\bpercent\b/.test(text)) return "Percentages";
   if (/\bprofit\b|\bloss\b|\bdiscount\b|\bmarked price\b/.test(text)) return "Profit, Loss & Discount";
   if (/\bsimple interest\b|\bcompound interest\b|\bsi\b|\bci\b/.test(text)) return "Simple & Compound Interest (SI & CI)";
   if (/\baverage\b|\bmean\b/.test(text)) return "Averages";
