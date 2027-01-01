@@ -529,7 +529,9 @@ Return ONLY valid JSON with these exact keys:
             "For closestDistractorText, copy the FULL text of exactly one incorrect option from the same question. Copy it character-for-character, including punctuation. Never copy the correct option and never paraphrase.",
             "For whyClosestDistractorFails, explain the precise flaw in that selected wrong option in at least 10 words.",
             "For whyCorrectAnswerWins, explain why the correct option alone follows from the passage in at least 12 words.",
-            "Keep all four question types in the required order, retain four distinct A-D options, and preserve exact source evidence.",
+            "Keep all four question types in the required order and retain four distinct A-D options.",
+            "CRITICAL EVIDENCE REPAIR: Every question MUST contain an evidence field with one exact, continuous quotation of 6–24 words copied verbatim from the SOURCE PASSAGE. The quotation must be present in the source with the same words and order. Do not leave evidence blank, null, omitted, paraphrased, or invented. Choose a passage sentence that directly supports the correct answer.",
+            "Before returning, check each of the four evidence strings against the source passage character-for-character (allowing only whitespace and curly-quote normalization).",
             "Return a fresh complete JSON object with exactly four complete question objects and every qualityAudit field. Do not omit or abbreviate any field."
           ].join("\n");
           try {
@@ -551,6 +553,19 @@ Return ONLY valid JSON with these exact keys:
               if (typeof q.evidence === "string") {
                 const exactQuote = recoverExactEvidenceQuote(source.text, q.evidence);
                 if (exactQuote) q.evidence = exactQuote;
+              }
+              const evidence = typeof q.evidence === "string" ? q.evidence.trim() : "";
+              const normalizedEvidence = (value: string) => value
+                .normalize("NFKC")
+                .replace(/[“”]/g, '"')
+                .replace(/[‘’]/g, "'")
+                .replace(/\\s+/g, " ")
+                .trim()
+                .toLowerCase();
+              const evidenceWordCount = evidence.split(/\\s+/).filter(Boolean).length;
+              if (evidenceWordCount < 6 || evidenceWordCount > 24 ||
+                  !normalizedEvidence(source.text).includes(normalizedEvidence(evidence))) {
+                auditIssues.push("Question " + (questionIndex + 1) + " must include one exact continuous 6–24 word quotation copied from the source passage as evidence.");
               }
               const audit = q.qualityAudit && typeof q.qualityAudit === "object"
                 ? q.qualityAudit as Record<string, unknown>
