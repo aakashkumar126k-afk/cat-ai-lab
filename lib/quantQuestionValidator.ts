@@ -14,14 +14,14 @@ function parseBaseValue(digits: string, base: number): number | null {
 type BaseTerm = { digits: string; expression: string };
 function extractBaseTerms(question: string): BaseTerm[] {
  const terms: BaseTerm[] = [];
- const patterns = [
-  /\b([0-9A-F]+)\s*\(\s*base\s*([a-z][a-z0-9]*(?:\s*[+-]\s*\d+)?|\d+)\s*\)/gi,
-  /\b([0-9A-F]+)\s+in\s+base\s+([a-z][a-z0-9]*(?:\s*[+-]\s*\d+)?|\d+)\b/gi,
-  /\b([0-9A-F]+)\s+base\s+([a-z][a-z0-9]*(?:\s*[+-]\s*\d+)?|\d+)\b/gi,
- ];
- for (const pattern of patterns) for (const match of question.matchAll(pattern)) {
-  if (!terms.some(term => term.digits === match[1] && term.expression.replace(/\s+/g,"") === match[2].replace(/\s+/g,""))) terms.push({digits:match[1],expression:match[2].replace(/\s+/g,"")});
- }
+ const add = (digits: string, expression: string) => {
+  const normalized = expression.replace(/\s+/g,"");
+  if (!terms.some(term => term.digits === digits && term.expression === normalized)) terms.push({digits,expression:normalized});
+ };
+ for (const match of question.matchAll(/\b([0-9A-F]+)\s*\(\s*base\s*([a-z][a-z0-9]*(?:\s*[+-]\s*\d+)?|\d+)\s*\)/gi)) add(match[1],match[2]);
+ for (const match of question.matchAll(/\b([0-9A-F]+)\s+in\s+base\s+([a-z][a-z0-9]*(?:\s*[+-]\s*\d+)?|\d+)\b/gi)) add(match[1],match[2]);
+ for (const match of question.matchAll(/\b([0-9A-F]+)\s+base\s+([a-z][a-z0-9]*(?:\s*[+-]\s*\d+)?|\d+)\b/gi)) add(match[1],match[2]);
+ for (const match of question.matchAll(/\bin\s+base\s*([a-z][a-z0-9]*(?:\s*[+-]\s*\d+)?|\d+)\s+as\s+([0-9A-F]+)/gi)) add(match[2],match[1]);
  return terms;
 }
 function evaluateBaseExpression(expression: string, variables: Record<string, number>): number | null {
