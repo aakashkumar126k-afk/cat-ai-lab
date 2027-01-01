@@ -199,7 +199,7 @@ export function allocateWeightedCounts(
     const floor = Math.floor(exact);
     return { name, count: floor, remainder: exact - floor, index };
   });
-  let remaining = total - allocations.reduce((sum, item) => sum + item.count, 0);
+  const remaining = total - allocations.reduce((sum, item) => sum + item.count, 0);
   allocations
     .slice()
     .sort((a, b) => b.remainder - a.remainder || a.index - b.index)
