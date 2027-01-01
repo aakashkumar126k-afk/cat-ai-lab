@@ -54,7 +54,10 @@ function normalizeEvidenceWords(value: string): string[] {
  * the source. Never synthesize or paraphrase evidence.
  */
 export function recoverExactEvidenceQuote(source: string, candidate: string): string | null {
-  const sourceWords = normalizeEvidenceWords(source);
+  const sourceMatches = Array.from(
+    source.matchAll(/[\\p{L}\\p{N}]+(?:['’][\\p{L}\\p{N}]+)*/gu)
+  );
+  const sourceWords = sourceMatches.map((match) => normalizeEvidenceWords(match[0])[0] || "");
   const candidateWords = normalizeEvidenceWords(candidate);
   if (sourceWords.length < 6 || candidateWords.length < 6) return null;
 
@@ -78,11 +81,13 @@ export function recoverExactEvidenceQuote(source: string, candidate: string): st
 
   if (bestLength < 6 || bestStart < 0) return null;
   const take = Math.min(bestLength, 24);
-  const sourceTokens = Array.from(source.matchAll(/\S+/g));
-  const startToken = sourceTokens[bestStart];
-  const endToken = sourceTokens[bestStart + take - 1];
-  if (!startToken || !endToken || startToken.index === undefined) return null;
-  return source.slice(startToken.index, endToken.index! + endToken[0].length).trim();
+  const startMatch = sourceMatches[bestStart];
+  const endMatch = sourceMatches[bestStart + take - 1];
+  if (!startMatch || !endMatch || startMatch.index === undefined || endMatch.index === undefined) return null;
+
+  let endOffset = endMatch.index + endMatch[0].length;
+  while (endOffset < source.length && /[,.;:!?…)"'’”\\]]/.test(source[endOffset])) endOffset += 1;
+  return source.slice(startMatch.index, endOffset).trim();
 }
 
 /**
