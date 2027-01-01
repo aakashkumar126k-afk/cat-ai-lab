@@ -4,7 +4,7 @@ import { cleanMarginalianFeedBody, combineStanfordEntrySections } from "../../..
 ﻿import { NextResponse } from "next/server";
 import { VARC_SOURCES_20, essayFingerprint, pickMixedUnseenEssays } from "@/lib/varcSources";
 import { verifyCatEssay } from "@/lib/catEssayVerifier";
-import { getRcPassageOpeningIssue } from "../../../lib/rcSourcePassage";
+import { getRcPassageOpeningIssue, selectRcSourcePassage } from "../../../lib/rcSourcePassage";
 
 export const maxDuration = 60;
 
@@ -944,6 +944,18 @@ export async function POST(req: Request) {
         }
         const contextIssue = getRcPassageOpeningIssue(passage);
         if (contextIssue) return { item, passage: null as string | null, reason: contextIssue };
+        // An essay is feed-eligible only when the exact same strict selector
+        // used by RC generation can extract a contiguous, standalone,
+        // sentence-complete 400–450 word passage from its real opening.
+        // Reject it here so the user never queues an essay that later fails RC.
+        const rcPassage = selectRcSourcePassage(passage, 400, 450);
+        if (!rcPassage) {
+          return {
+            item,
+            passage: null as string | null,
+            reason: "Publisher article does not contain a standalone, contiguous 400–450 word RC passage from its opening",
+          };
+        }
         const actualWords = passage.trim().split(/\s+/).filter(Boolean).length;
         const quality = verifyCatEssay({
           id: item.id, title: item.title, source: item.source, url: item.url,
