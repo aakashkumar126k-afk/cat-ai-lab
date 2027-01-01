@@ -1002,7 +1002,13 @@ export default function Home() {
     setHarvestLog("Harvesting verified CAT questions...");
     try {
       const res = await fetch("/api/harvest", { method: "POST" });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const message = typeof data?.error === "string" ? data.error : `Harvest request failed (HTTP ${res.status}).`;
+        setHarvestLog(message);
+        await refreshBankStats();
+        return;
+      }
       if (data.status === "harvested") {
         setBankStats({ total: data.total, counts: data.counts, readyForMock: Boolean(data.readyForMock), chapterCounts: data.chapterCounts || {}, needsReviewCount: data.needsReviewCount || 0 });
         setHarvestLog("+" + data.harvested + " " + data.section + " / " + (data.chapter || "chapter") + " saved (" + data.total + " total)");
