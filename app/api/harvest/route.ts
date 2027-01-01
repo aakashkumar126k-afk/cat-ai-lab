@@ -476,7 +476,7 @@ const body = await request.json().catch(() => ({} as Record<string, unknown>));
       const excludedIds = new Set(Array.isArray(body.excludeIds) ? body.excludeIds.map(String) : []);
       const excludedPrefixes = new Set(
         Array.isArray(body.excludePrefixes)
-          ? body.excludePrefixes.map((value) => String(value).toLowerCase().replace(/\s+/g, " ").slice(0, 75))
+          ? body.excludePrefixes.map((value: unknown) => String(value).toLowerCase().replace(/\s+/g, " ").slice(0, 75))
           : []
       );
 
@@ -601,6 +601,7 @@ const body = await request.json().catch(() => ({} as Record<string, unknown>));
   try {
     let body: {
       mode?: string;
+      testId?: string;
       ids?: string[];
       questions?: Array<{ id?: string; question?: string }>;
     } = {};
