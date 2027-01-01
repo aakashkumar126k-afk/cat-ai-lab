@@ -1,4 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
+import { runPacedGeminiRequest } from "./quantAiRateLimiter";
 import { evaluateSafeArithmetic, verifyArithmeticPair } from "./quantIndependentVerifier";
 
 export type QuantVerificationQuestion = {
@@ -62,22 +63,30 @@ async function independentSolve(question: string, apiKey: string): Promise<{ ans
   if (!apiKey) throw new Error("Independent verifier API key is missing; fail-closed.");
   const ai = new GoogleGenAI({ apiKey });
   const prompt = [
-    "Independently solve this CAT Quant question from scratch.",
-    "You must use only the question text. Do not assume any proposed answer, answer option, supplied expression, or explanation exists.",
-    "Check every condition for consistency, including integer/count constraints and base-digit validity.",
-    "If the question is ambiguous, contradictory, impossible, or has no unique answer, return valid=false.",
-    'Return JSON only: {"valid":true,"answer":"exact numeric answer","expression":"fresh arithmetic expression using the question data","reason":"brief"}',
-    "The expression must be a genuine multi-step calculation from the question, not a constant, placeholder, or arithmetic using invented numbers.",
+    "Independently solve this CAT Quant question from scratch using only the question text.",
+    "Do not assume or infer any generator answer, answer option, supplied expression, expected value, or explanation. None is provided to you.",
+    "Check premise consistency, uniqueness, integer/count constraints, and validity of every digit in its stated base. If contradictory, ambiguous, impossible, or non-unique, return valid=false.",
+    "For a valid question, return a fresh deterministic arithmetic expression built from the raw numerical values in the question. It must show the actual calculation path and contain at least two distinct question numbers plus an arithmetic operator.",
+    "For averages, calculate original and final totals/weighted sums and derive the requested value. For base systems, convert each numeral position-by-position using powers of its base, then compare decimal values.",
+    'Return JSON only with exactly this shape: {"valid":true,"answer":"exact numeric answer","expression":"fresh raw-number arithmetic expression","reason":"brief"}',
+    "Never return a constant, placeholder, copied answer, unrelated number, or invented input. Return valid=false if a grounded expression cannot be produced.",
     "Question: " + question,
   ].join("\n");
-  const response = await withTimeout(
-    ai.models.generateContent({
-      model: "gemini-3.5-flash-lite",
-      contents: prompt,
-      config: { responseMimeType: "application/json", temperature: 0 },
-    }),
-    15000,
-  );
+  let response: any = null;
+  const failures: string[] = [];
+  for (const model of ["gemini-3.8-flash", "gemini-3.5-flash-lite"]) {
+    try {
+      response = await withTimeout(runPacedGeminiRequest(model, apiKey, () => ai.models.generateContent({
+        model, contents: prompt, config: { responseMimeType: "application/json", temperature: 0 },
+      })), 65000);
+      break;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      failures.push(model + ": " + message);
+      console.warn("Independent verifier model failed; trying fallback:", model, message);
+    }
+  }
+  if (!response) throw new Error("All independent verifier models failed: " + failures.join(" | "));
   if (!response.text) throw new Error("Independent verifier returned an empty response.");
   let parsed: any;
   try { parsed = JSON.parse(response.text); }
