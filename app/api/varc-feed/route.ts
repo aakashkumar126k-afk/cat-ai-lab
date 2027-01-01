@@ -179,6 +179,7 @@ async function fetchFullArticleText(url: string): Promise<string> {
         Accept: "text/html,application/xhtml+xml",
       },
       cache: "no-store",
+      redirect: "manual",
     });
     if (!res.ok) return "";
     const html = await res.text();
@@ -509,6 +510,7 @@ async function fetchSingleFeed(url: string, sourceName: string): Promise<FeedFet
       signal: controller.signal,
       headers: { "User-Agent": "CAT-AI-Lab-VARC-Reader/1.0" },
       cache: "no-store",
+      redirect: "manual",
     });
     if (!res.ok) {
       return { source: sourceName, feedUrl: url, items: [], status: res.status, error: `HTTP ${res.status}` };
