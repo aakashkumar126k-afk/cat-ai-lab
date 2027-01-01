@@ -71,7 +71,55 @@ async function readMocks(): Promise<SavedCustomMock[]> {
   }
 }
 
-async function writeMocks(mocks: SavedCustomMock[]): Promise<boolean> {
+
+async function mutateMocksAtomically(
+  operation: "save" | "delete",
+  payload: SavedCustomMock | string
+): Promise<{ mocks: SavedCustomMock[]; mock?: SavedCustomMock } | null> {
+  const redis = getRedisConfig();
+  if (!redis) return null;
+  const script = [
+    "local raw = redis.call('GET', KEYS[1])",
+    "local mocks = {}",
+    "if raw then local ok, decoded = pcall(cjson.decode, raw); if not ok or type(decoded) ~= 'table' then return redis.error_reply('Stored custom mocks are invalid JSON') end; mocks = decoded end",
+    "local operation = ARGV[1]",
+    "local payload = cjson.decode(ARGV[2])",
+    "local saved = nil",
+    "if operation == 'delete' then",
+    "  local kept = {}",
+    "  for _, item in ipairs(mocks) do if item.id ~= payload.id then table.insert(kept, item) end end",
+    "  mocks = kept",
+    "elseif operation == 'save' then",
+    "  local wanted = string.lower(payload.name)",
+    "  local found = false",
+    "  for index, item in ipairs(mocks) do if string.lower(item.name or '') == wanted then payload.id = item.id; mocks[index] = payload; found = true; break end end",
+    "  if not found then table.insert(mocks, payload) end",
+    "  saved = payload",
+    "else return redis.error_reply('Unsupported custom mock operation') end",
+    "redis.call('SET', KEYS[1], cjson.encode(mocks))",
+    "return cjson.encode({mocks=mocks, mock=saved})",
+  ].join("\n");
+  try {
+    const response = await fetch(redis.url, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${redis.token}`, "Content-Type": "application/json" },
+      body: JSON.stringify(["EVAL", script, "1", REDIS_KEY, operation, JSON.stringify(
+        operation === "delete" ? { id: payload } : payload
+      )]),
+      cache: "no-store",
+    });
+    if (!response.ok) return null;
+    const result = await response.json();
+    if (typeof result?.result !== "string") return null;
+    const parsed = JSON.parse(result.result) as { mocks?: SavedCustomMock[]; mock?: SavedCustomMock };
+    if (!Array.isArray(parsed.mocks)) return null;
+    return { mocks: parsed.mocks, ...(parsed.mock ? { mock: parsed.mock } : {}) };
+  } catch (error) {
+    console.error("Atomic custom mock update failed:", error);
+    return null;
+  }
+}
+\nasync function writeMocks(mocks: SavedCustomMock[]): Promise<boolean> {
   const redis = getRedisConfig();
   if (redis) {
     try {
@@ -117,18 +165,21 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const mocks = await readMocks();
 
     if (body?.action === "delete" && typeof body?.id === "string") {
+      const atomic = await mutateMocksAtomically("delete", body.id);
+      if (atomic) return NextResponse.json({ mocks: atomic.mocks });
+      if (getRedisConfig()) return NextResponse.json({ error: "Could not atomically persist mock deletion. Please retry." }, { status: 503 });
+      const mocks = readLocalMocks();
       const filtered = mocks.filter((m) => m.id !== body.id);
       const saved = await writeMocks(filtered);
-      if (!saved) return NextResponse.json({ error: "Could not persist mock deletion. Check Redis configuration and retry." }, { status: 503 });
+      if (!saved) return NextResponse.json({ error: "Could not persist mock deletion. Please retry." }, { status: 503 });
       return NextResponse.json({ mocks: filtered });
     }
 
     const rawName = String(body?.name || "").trim();
-    const nextNumber = mocks.length + 1;
-    const name = rawName || `Mock ${nextNumber}`;
+    const localMocks = getRedisConfig() ? [] : readLocalMocks();
+    const name = rawName || `Mock ${localMocks.length + 1}`;
     const durationMinutes = Math.max(
       5,
       Math.min(180, Number(body?.durationMinutes) || 40)
@@ -199,26 +250,28 @@ export async function POST(request: Request) {
       );
     }
 
-    const existingIndex = mocks.findIndex(
-      (m) => m.name.toLowerCase() === name.toLowerCase()
-    );
-
     const savedMock: SavedCustomMock = {
-      id: existingIndex >= 0 ? mocks[existingIndex].id : `mock_${Date.now()}`,
+      id: `mock_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
       name,
       createdAt: new Date().toISOString(),
       durationMinutes,
       questions: incomingQuestions,
     };
 
-    const updated =
-      existingIndex >= 0
-        ? mocks.map((m, i) => (i === existingIndex ? savedMock : m))
-        : [...mocks, savedMock];
+    if (getRedisConfig()) {
+      const atomic = await mutateMocksAtomically("save", savedMock);
+      if (!atomic?.mock) return NextResponse.json({ error: "Could not atomically persist this mock. Please retry." }, { status: 503 });
+      return NextResponse.json({ mock: atomic.mock, mocks: atomic.mocks });
+    }
 
+    const existingIndex = localMocks.findIndex((m) => m.name.toLowerCase() === name.toLowerCase());
+    const localSaved = existingIndex >= 0 ? { ...savedMock, id: localMocks[existingIndex].id } : savedMock;
+    const updated = existingIndex >= 0
+      ? localMocks.map((m, i) => (i === existingIndex ? localSaved : m))
+      : [...localMocks, localSaved];
     const saved = await writeMocks(updated);
-    if (!saved) return NextResponse.json({ error: "Could not persist this mock. Check Redis configuration and retry." }, { status: 503 });
-    return NextResponse.json({ mock: savedMock, mocks: updated });
+    if (!saved) return NextResponse.json({ error: "Could not persist this mock. Please retry." }, { status: 503 });
+    return NextResponse.json({ mock: localSaved, mocks: updated });
   } catch (error) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Failed to save mock." },
