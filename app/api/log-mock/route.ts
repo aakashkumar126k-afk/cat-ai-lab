@@ -29,6 +29,9 @@ export async function POST(request: Request) {
       if (typeof value !== "string" && typeof value !== "number") {
         return NextResponse.json({ ok: false, error: "Invalid mock log field: " + field }, { status: 400 });
       }
+      if (typeof value === "number" && !Number.isFinite(value)) {
+        return NextResponse.json({ ok: false, error: "Mock log numeric fields must be finite: " + field }, { status: 400 });
+      }
       const normalized = String(value).trim();
       const maxLength = field === "strongAreas" || field === "needsImprovement" ? 2000 : 500;
       if (normalized.length > maxLength) {
