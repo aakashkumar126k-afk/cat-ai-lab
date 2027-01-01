@@ -707,17 +707,8 @@ export async function POST(request: Request) {
 
     if (action === "archive_for_rc") {
       const essays = Array.isArray(body.essays) ? body.essays as VarcEssay[] : [];
-      const byKey = new Map((vault.rcLibrary || []).map((essay) => [canonicalEssayKey(essay), essay]));
-      for (const essay of essays) {
-        if (!essay?.id || essay.provenance !== "publisher_article" || !essay.url || !essay.excerpt) continue;
-        const key = canonicalEssayKey(essay);
-        if (key && !(vault.rcConsumedIds || []).includes(key)) byKey.set(key, essay);
-      }
-      // Keep the independent RC library complete; consumed keys are retained
-      // separately, so older displayed essays must not disappear at an arbitrary cap.
-      vault.rcLibrary = Array.from(byKey.values());
-      await writeVarcVault(vault);
-      return NextResponse.json({ saved: essays.length, rcPoolCount: buildRcPool(vault).length, rcConsumedIds: vault.rcConsumedIds });
+      const archived = await archiveRcEssaysAtomically(essays);
+      return NextResponse.json(archived, { headers: { "Cache-Control": "no-store, max-age=0" } });
     }
 
     if (action === "bookmark") {
