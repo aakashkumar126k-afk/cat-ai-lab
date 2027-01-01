@@ -43,7 +43,7 @@ export function getRcPassageOpeningIssue(text: string): string | null {
 export function selectRcSourcePassage(
   input: string,
   minWords = 250,
-  maxWords = 900
+  maxWords = Number.POSITIVE_INFINITY
 ): string | null {
   const paragraphs = String(input || "")
     .replace(/\r\n/g, "\n")
@@ -61,6 +61,13 @@ export function selectRcSourcePassage(
 
   const wholeWordCount = countWords(wholeText);
   if (wholeWordCount < minWords) return null;
+
+  // The production RC path preserves the complete cleaned publisher excerpt.
+  // A finite maxWords remains available only for callers that explicitly need it.
+  if (!Number.isFinite(maxWords)) {
+    if (getRcPassageOpeningIssue(wholeText)) return null;
+    return wholeText;
+  }
 
   const units: SentenceUnit[] = [];
   const segmenter = new Intl.Segmenter("en", { granularity: "sentence" });
