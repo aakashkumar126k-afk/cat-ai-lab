@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
-import { allocateWeightedCounts, classifyQuantPillar, QUANT_PILLAR_WEIGHTS } from "../../../lib/quantTaxonomy";type StoredQuestion = {
+import { allocateWeightedCounts, classifyQuantPillar, getQuantChapterLabel, QUANT_PILLAR_WEIGHTS } from "../../../lib/quantTaxonomy";type StoredQuestion = {
   id: string;
   section: string;
   topic: string;
@@ -276,16 +276,7 @@ function detectSection(sectionOrTopic: string, chapter?: string): string {
 }
 
 function getStoredChapterName(q: StoredQuestion): string {
-  const chapterClassification = classifyQuantPillar({ chapter: q.chapter });
-  const topicClassification = classifyQuantPillar({ topic: q.topic });
-  const raw =
-    chapterClassification !== "Needs Review"
-      ? String(q.chapter || "")
-      : topicClassification !== "Needs Review"
-        ? String(q.topic || "")
-        : String(q.chapter || q.topic || "Needs Review");
-  const parts = raw.split(/[-·|:]/).map((part) => part.trim()).filter(Boolean);
-  return parts.length > 1 ? parts[parts.length - 1] : raw.trim() || "Needs Review";
+  return getQuantChapterLabel({ chapter: q.chapter, topic: q.topic });
 }
 
 function getBankStats(bank: StoredQuestion[]) {
