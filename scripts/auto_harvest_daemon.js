@@ -1,5 +1,5 @@
 const ORIGIN = process.env.APP_ORIGIN || "http://localhost:3000";
-const TARGET_TOTAL = Number(process.env.TARGET_TOTAL || 500);
+const TARGET_TOTAL = Number(process.env.TARGET_TOTAL || 0);
 const MAX_STEPS = Number(process.env.MAX_STEPS || 120);
 const DELAY_MS = Number(process.env.DELAY_MS || 2500);
 
@@ -21,7 +21,7 @@ async function getVaultStats() {
       break;
     }
 
-    if (Number(before.total || 0) >= TARGET_TOTAL) {
+    if (TARGET_TOTAL > 0 && Number(before.total || 0) >= TARGET_TOTAL) {
       console.log(`Target reached: ${before.total}/${TARGET_TOTAL}`);
       break;
     }
