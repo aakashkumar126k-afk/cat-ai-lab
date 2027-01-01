@@ -3,6 +3,7 @@ name: CAT AI LAB CI
 # RC archive-pool changes are verified by this workflow as well.
 # Mock portal persistence and import-validation changes are included in this full build.
 # Re-run after Mock Book Studio parser syntax correction.
+# Verify async Redis-backed custom mock API read/write handlers.
 
 on:
   pull_request:
