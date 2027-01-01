@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import fs from "fs";
-import path from "path";type StoredQuestion = {
+import path from "path";
+import { classifyQuantPillar, QUANT_PILLAR_WEIGHTS } from "../../../lib/quantTaxonomy";type StoredQuestion = {
   id: string;
   section: string;
   topic: string;
@@ -23,14 +24,8 @@ const BANK_PATH = path.join(process.cwd(), "data", "verified_bank.json");
 const REDIS_KEY = "cat_ai_lab:verified_bank_v2";
 const MAX_VAULT_SIZE = 500;
 
-// Official CAT QA weightage ratio (sums to 22 questions per mock)
-const SECTION_WEIGHTS: Record<string, number> = {
-  Arithmetic: 8,
-  Algebra: 5,
-  Geometry: 4,
-  "Number System": 3,
-  "Modern Mathematics": 2,
-};
+// Required Full Quant composition: Arithmetic:Algebra:Number System:Geometry:Modern Maths = 8:6:3:3:2.
+const SECTION_WEIGHTS: Record<string, number> = { ...QUANT_PILLAR_WEIGHTS };
 
 const CAT_SECTIONS = Object.keys(SECTION_WEIGHTS);
 
@@ -166,26 +161,23 @@ async function writeBank(questions: StoredQuestion[]): Promise<boolean> {
   return redisSaved;
 }
 
-function detectSection(sectionOrTopic: string): string {
-  const t = String(sectionOrTopic || "").toLowerCase();
-  if (t.includes("algebra")) return "Algebra";
-  if (t.includes("geometry")) return "Geometry";
-  if (t.includes("number")) return "Number System";
-  if (t.includes("modern")) return "Modern Mathematics";
-  return "Arithmetic";
+function detectSection(sectionOrTopic: string, chapter?: string): string {
+  return classifyQuantPillar({ chapter, topic: sectionOrTopic, section: sectionOrTopic });
 }
 
 function getBankStats(bank: StoredQuestion[]) {
   const counts: Record<string, number> = {
     Arithmetic: 0,
     Algebra: 0,
-    Geometry: 0,
     "Number System": 0,
+    Geometry: 0,
     "Modern Mathematics": 0,
+    "Data Interpretation & Data Sufficiency": 0,
+    "Needs Review": 0,
   };
 
   for (const q of bank) {
-    const sec = detectSection(q.section || q.topic || "");
+    const sec = detectSection(q.topic || q.section || "", q.chapter);
     counts[sec] = (counts[sec] || 0) + 1;
   }
 
@@ -208,8 +200,8 @@ function sampleBalancedMock(bank: StoredQuestion[]): StoredQuestion[] {
   const shuffled = [...bank].sort(() => Math.random() - 0.5);
 
   for (const q of shuffled) {
-    const sec = detectSection(q.section || q.topic || "");
-    bySection[sec].push(q);
+    const sec = detectSection(q.topic || q.section || "", q.chapter);
+    if (bySection[sec]) bySection[sec].push(q);
   }
 
   const selected: StoredQuestion[] = [];
@@ -220,16 +212,6 @@ function sampleBalancedMock(bank: StoredQuestion[]): StoredQuestion[] {
     for (const q of pool.slice(0, needed)) {
       selected.push(q);
       usedIds.add(q.id);
-    }
-  }
-
-  if (selected.length < 22) {
-    for (const q of shuffled) {
-      if (selected.length >= 22) break;
-      if (!usedIds.has(q.id)) {
-        selected.push(q);
-        usedIds.add(q.id);
-      }
     }
   }
 
@@ -256,6 +238,12 @@ export async function GET(request: Request) {
     }
 
     const mockQuestions = sampleBalancedMock(bank);
+    if (mockQuestions.length !== 22) {
+      return NextResponse.json(
+        { error: "Vault does not yet have enough correctly classified questions for the required 8:6:3:3:2 Full Quant mix.", total: stats.total, counts: stats.counts, stats },
+        { status: 400 }
+      );
+    }
     return NextResponse.json({
       questions: mockQuestions,
       provider: "Verified Question Vault (Cloud Synced)",
@@ -289,7 +277,7 @@ export async function GET(request: Request) {
         return true;
       }
       const normalizedPractice = practice.replace(/^full\s+/i, "").trim();
-      const sec = detectSection(q.section || q.topic || "").toLowerCase();
+      const sec = detectSection(q.topic || q.section || "", q.chapter).toLowerCase();
       const top = String(q.topic || "").toLowerCase();
       const rawSec = String(q.section || "").toLowerCase();
       return (
@@ -374,8 +362,9 @@ const body = await request.json().catch(() => ({} as Record<string, unknown>));
           : { A: "Option A", B: "Option B", C: "Option C", D: "Option D" };
         newItems.push({
           id: String(rawQ?.id || `book_${Date.now()}_${i}`),
-          section: detectSection(String(rawQ?.section || "Arithmetic")),
-          topic: String(rawQ?.topic || rawQ?.section || "Book Practice").trim(),
+          section: detectSection(String(rawQ?.topic || rawQ?.chapter || rawQ?.section || "")),
+          topic: String(rawQ?.topic || rawQ?.chapter || rawQ?.section || "Unclassified").trim(),
+          chapter: String(rawQ?.chapter || rawQ?.topic || "").trim() || undefined,
           questionType: String(rawQ?.questionType || "MCQ").toUpperCase() === "TITA" ? "TITA" : "MCQ",
           question: text,
           options: optsObj,
