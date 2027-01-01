@@ -109,6 +109,28 @@ export function classifyQuantPillar(input: {
   return "Needs Review";
 }
 
+export function getQuantChapterLabel(input: {
+  chapter?: unknown;
+  topic?: unknown;
+}): string {
+  const candidates = [input.chapter, input.topic];
+  for (const candidate of candidates) {
+    const raw = String(candidate ?? "").trim();
+    if (!raw) continue;
+    const normalized = normalize(raw);
+    if (chapterPillars[normalized] && chapterPillars[normalized] !== "Needs Review") {
+      return raw;
+    }
+    const parts = normalized.split(/[-·|:]/).map((part) => part.trim()).filter(Boolean);
+    for (const part of parts.reverse()) {
+      if (chapterPillars[part] && chapterPillars[part] !== "Needs Review") {
+        return part.replace(/\b\w/g, (letter) => letter.toUpperCase());
+      }
+    }
+  }
+  return "Needs Review";
+}
+
 export function allocateWeightedCounts(
   total: number,
   weights: Record<string, number> = QUANT_PILLAR_WEIGHTS
