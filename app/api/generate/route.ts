@@ -939,7 +939,7 @@ async function generateExactTopicQuestions(
   deadlineAt = Date.now() + 105000
 ): Promise<{ questions: Question[]; providers: string[]; diagnostics: { rejectedByStage: Record<string, number>; topReasons: Array<{ reason: string; count: number }> } }> {
   const verified: Question[] = [];
-  const providersUsed = new Set<string>();
+  const providersUsed = new Set<string>();\n  const verifierProvidersUsed = new Set<string>();\n  const verifierModelsUsed = new Set<string>();
   const seenQuestions = new Set<string>();
   const existingQuestions = await readExistingQuantQuestions();
   const rejectionCounts: Record<string, number> = {};
@@ -957,7 +957,7 @@ async function generateExactTopicQuestions(
   while (verified.length < targetCount && safetyRounds < 2 && Date.now() < deadlineAt - 15000) {
     safetyRounds += 1;
     const needed = targetCount - verified.length;
-    const requestSize = Math.min(needed + 1, 8);
+    const requestSize = Math.min(needed + (safetyRounds === 1 ? 1 : 0), 8);
     const basePrompt = buildPrompt(topic, difficulty, requestSize);\n    const retryContext = safetyRounds > 1 && rejectedSamples.length\n      ? "\\nTARGETED RETRY: Generate only the missing " + needed + " question(s). Correct these exact prior failure modes: " + rejectedSamples.map(item => item.rejectionStage + ": " + item.reason + " | rejected expression: " + (item.verificationExpression || "(empty)")).join(" || ") + ". Do not repeat those mistakes; keep every mathematical and digit-validity rule strict."\n      : "";\n    const prompt = basePrompt + retryContext;
 
     const batch = await generateRawBatch(prompt, requestSize, sectionLabel, deadlineAt);
@@ -1021,7 +1021,7 @@ async function generateExactTopicQuestions(
 
       try {
         const verification = await verifyGeneratedQuestion(candidate, getApiKeys("GEMINI_API_KEY")[0] || "", deadlineAt - 5000);
-        if (!verification.verified) {
+        if (verification.provider) verifierProvidersUsed.add(verification.provider);\n        if (verification.model) verifierModelsUsed.add(verification.model);\n        if (!verification.verified) {
           console.warn("Quant verification rejected (" + sectionLabel + "):", verification.reason);
           await logRejected(candidate, "verification", verification.reason || "Independent mathematical verification failed.", batch.provider);
           continue;
@@ -1048,7 +1048,7 @@ async function generateExactTopicQuestions(
   return {
     questions: verified,
     providers: Array.from(providersUsed),
-    diagnostics: { rejectedByStage: rejectionCounts, topReasons: Object.entries(reasonCounts).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([reason,count])=>({reason,count})), rejectedSamples },
+    diagnostics: { rejectedByStage: rejectionCounts, topReasons: Object.entries(reasonCounts).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([reason,count])=>({reason,count})), rejectedSamples, generatorProviders: Array.from(providersUsed), verifierProviders: Array.from(verifierProvidersUsed), verifierModels: Array.from(verifierModelsUsed), passedCount: verified.length },
   };
 }
 
