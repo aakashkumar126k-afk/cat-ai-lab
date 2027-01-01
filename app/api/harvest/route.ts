@@ -272,22 +272,24 @@ export async function GET(request: Request) {
     const filtered = shuffled.filter((q) => {
       const prefix = q.question.toLowerCase().replace(/\s+/g, " ").slice(0, 75);
       if (excluded.has(prefix)) return false;
-      if (
-        !practice ||
+      if (!practice) return true;
+
+      const isFullQuant =
         practice.includes("full quant") ||
         practice.includes("full cat") ||
-        practice.includes("mixed")
-      ) {
-        return true;
-      }
-      const normalizedPractice = practice.replace(/^full\s+/i, "").trim();
+        practice.includes("mixed");
+
       const sec = detectSection(q.topic || q.section || "", q.chapter).toLowerCase();
+      if (isFullQuant) return CAT_SECTIONS.some((pillar) => pillar.toLowerCase() === sec);
+
+      const normalizedPractice = practice.replace(/^full\s+/i, "").trim();
+      const chapter = String(q.chapter || "").toLowerCase();
       const top = String(q.topic || "").toLowerCase();
-      const rawSec = String(q.section || "").toLowerCase();
       return (
         normalizedPractice === sec ||
+        normalizedPractice === chapter ||
         top.includes(normalizedPractice) ||
-        rawSec.includes(normalizedPractice)
+        chapter.includes(normalizedPractice)
       );
     });
 
