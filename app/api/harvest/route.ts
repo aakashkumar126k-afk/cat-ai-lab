@@ -111,9 +111,14 @@ async function readBank(): Promise<StoredQuestion[]> {
       parsed = JSON.parse(parsed);
     }
 
-    if (Array.isArray(parsed) && parsed.length > 0) {
+    if (Array.isArray(parsed)) {
       const cleaned = parsed.filter(isCleanQuestion);
-      return cleaned.length > 0 ? cleaned : localSeed;
+      if (cleaned.length > 0) return cleaned;
+      if (localSeed.length > 0) {
+        await writeBank(localSeed);
+        return localSeed;
+      }
+      return [];
     }
 
     return localSeed;
