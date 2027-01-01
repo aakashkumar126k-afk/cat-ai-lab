@@ -145,8 +145,30 @@ function extractBalancedHtmlElement(markup: string, tagName: "article" | "main")
   return "";
 }
 
+const ALLOWED_ARTICLE_HOSTS = [
+  "aeon.co", "psyche.co", "thereader.mitpress.mit.edu", "theconversation.com",
+  "rss.sciam.com", "www.scientificamerican.com", "scientificamerican.com",
+  "www.economist.com", "economist.com", "www.theatlantic.com", "theatlantic.com",
+  "www.newyorker.com", "newyorker.com", "www.theguardian.com", "theguardian.com",
+  "daily.jstor.org", "jstor.org", "plato.stanford.edu", "www.thehindu.com",
+  "thehindu.com", "indianexpress.com", "www.indianexpress.com", "nautil.us",
+  "www.quantamagazine.org", "quantamagazine.org", "api.quantamagazine.org",
+  "www.nytimes.com", "nytimes.com", "rss.nytimes.com", "www.bbc.com", "bbc.com",
+  "www.themarginalian.org", "themarginalian.org", "www.psypost.org", "psypost.org",
+  "feeds.hbr.org", "hbr.org",
+];
+
 async function fetchFullArticleText(url: string): Promise<string> {
-  if (!url || !/^https?:\/\//i.test(url)) return "";
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(url);
+  } catch {
+    return "";
+  }
+  const host = parsedUrl.hostname.toLowerCase();
+  const allowed = ALLOWED_ARTICLE_HOSTS.some((domain) => host === domain || host.endsWith("." + domain));
+  if (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") return "";
+  if (!allowed || parsedUrl.username || parsedUrl.password) return "";
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10000);
   try {
