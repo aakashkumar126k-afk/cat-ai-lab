@@ -1,5 +1,6 @@
 name: CAT AI LAB CI
 # Keep the VARC RC provider fallback fix covered by the same full verification workflow.
+# RC archive-pool changes are verified by this workflow as well.
 
 on:
   pull_request:
