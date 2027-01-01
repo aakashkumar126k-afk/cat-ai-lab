@@ -13,6 +13,12 @@ export type QuantVerificationQuestion = {
 };
 
 type Parsed = { primary: string; alternate?: string };
+function parseVerifierJson(raw:string):any{
+ const cleaned=raw.replace(/<think>[\\s\\S]*?<\\/think>/gi,"").replace(/^\\s*```(?:json)?/i,"").replace(/```\\s*$/,"").trim();
+ const start=cleaned.indexOf("{"),end=cleaned.lastIndexOf("}");
+ if(start<0||end<=start)throw new Error("Provider returned reasoning-only or empty verifier content.");
+ return JSON.parse(cleaned.slice(start,end+1));
+}
 
 function numeric(value: string): Parsed | null {
   const s = String(value ?? "").trim().replace(/^(rs\.?|inr|usd)\s*/i, "").replace(/[₹$]/g, "").replace(/,/g, "").trim();
@@ -76,9 +82,11 @@ async function independentSolve(question: string, apiKey: string, deadlineAt = D
   const failures: string[] = [];
   for (const model of ["gemini-3.5-flash-lite"]) {
     try {
-      response = await withTimeout(runPacedGeminiRequest(model, apiKey, () => ai.models.generateContent({
+      const generated = await withTimeout(runPacedGeminiRequest(model, apiKey, () => ai.models.generateContent({
         model, contents: prompt, config: { responseMimeType: "application/json", temperature: 0 },
       })), Math.max(1000, Math.min(7000, deadlineAt - Date.now())));
+      if(!generated.text)throw new Error("Gemini verifier returned empty content.");
+      response = { text: JSON.stringify(parseVerifierJson(generated.text)) };
       break;
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -114,7 +122,7 @@ async function independentSolve(question: string, apiKey: string, deadlineAt = D
         const text = payload?.choices?.[0]?.message?.content;
         if (typeof text !== "string" || !text.trim()) throw new Error("OpenRouter verifier returned empty content.");
         const cleaned = text.replace(/^```(?:json)?/i, "").replace(/```$/i, "").trim();
-        response = { text: cleaned };
+        response = { text: JSON.stringify(parseVerifierJson(cleaned)) };
       } catch (error) {
         failures.push("OpenRouter fallback: " + (error instanceof Error ? error.message : String(error)));
       }
@@ -123,7 +131,7 @@ async function independentSolve(question: string, apiKey: string, deadlineAt = D
   if (!response) throw new Error("All independent verifier models/providers failed: " + failures.join(" | "));
   if (!response.text) throw new Error("Independent verifier returned an empty response.");
   let parsed: any;
-  try { parsed = JSON.parse(response.text); }
+  try { parsed = parseVerifierJson(response.text); }
   catch { throw new Error("Independent verifier returned invalid JSON."); }
   if (parsed?.valid !== true || typeof parsed.answer !== "string" || typeof parsed.expression !== "string") return null;
   const fake = rejectFakeExpression(question, parsed.expression);
