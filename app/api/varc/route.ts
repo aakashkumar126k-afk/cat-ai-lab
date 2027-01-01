@@ -445,22 +445,57 @@ async function readVarcVault(): Promise<VarcVaultState> {
 async function writeVarcVault(vault: VarcVaultState): Promise<void> {
   const redis = getRedisConfig();
   if (!redis) throw new Error("VARC vault persistence is unavailable: Redis credentials are not configured.");
-  // Ordinary bookmark/read/refresh writes may have started from a stale GET.
-  // Merge the RC archive and consumed ledger inside the same Redis Lua write
-  // so they can never overwrite a concurrent atomic archive/consumption update.
-  const script = `
-    local raw = redis.call('GET', KEYS[1])
-    local current = raw and cjson.decode(raw) or {}
-    local incoming = cjson.decode(ARGV[1])
-    local consumed = {}
-    for _, key in ipairs(current.rcConsumedIds or {}) do consumed[key] = true end
-    for _, key in ipairs(incoming.rcConsumedIds or {}) do consumed[key] = true end
-    local mergedConsumed = {}
-    for key, _ in pairs(consumed) do table.insert(mergedConsumed, key) end
-    table.sort(mergedConsumed)
-    local function canonical(essay)
-      local url = string.lower(essay.url or '')
-      url = string.gsub(url, '[?#].*
+  // Merge RC archive state atomically so stale ordinary writes cannot erase concurrent RC changes.
+  const script = [
+    "local raw = redis.call('GET', KEYS[1])",
+    "local current = raw and cjson.decode(raw) or {}",
+    "local incoming = cjson.decode(ARGV[1])",
+    "local consumed = {}",
+    "for _, key in ipairs(current.rcConsumedIds or {}) do consumed[key] = true end",
+    "for _, key in ipairs(incoming.rcConsumedIds or {}) do consumed[key] = true end",
+    "local mergedConsumed = {}",
+    "for key, _ in pairs(consumed) do table.insert(mergedConsumed, key) end",
+    "table.sort(mergedConsumed)",
+    "local function canonical(essay)",
+    "  local url = string.lower(essay.url or '')",
+    "  url = string.gsub(url, '[?#].*$', '')",
+    "  url = string.gsub(url, '/$', '')",
+    "  if url == '' then return essay.id or '' end",
+    "  return url",
+    "end",
+    "local byKey = {}",
+    "local ordered = {}",
+    "for _, essay in ipairs(incoming.rcLibrary or {}) do",
+    "  local key = canonical(essay)",
+    "  if key ~= '' and not consumed[key] and not byKey[key] then byKey[key] = #ordered + 1; table.insert(ordered, essay) end",
+    "end",
+    "for _, essay in ipairs(current.rcLibrary or {}) do",
+    "  local key = canonical(essay)",
+    "  if key ~= '' and not consumed[key] then",
+    "    if byKey[key] then ordered[byKey[key]] = essay else byKey[key] = #ordered + 1; table.insert(ordered, essay) end",
+    "  end",
+    "end",
+    "incoming.rcConsumedIds = mergedConsumed",
+    "incoming.rcLibrary = ordered",
+    "redis.call('SET', KEYS[1], cjson.encode(incoming))",
+    "return 'OK'"
+  ].join("\\n");
+  try {
+    const response = await fetch(redis.url, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${redis.token}`, "Content-Type": "application/json" },
+      body: JSON.stringify(["EVAL", script, "1", REDIS_VARC_KEY, JSON.stringify(vault)]),
+      cache: "no-store",
+    });
+    if (!response.ok) throw new Error("Redis HTTP " + response.status);
+    const payload = await response.json();
+    if (payload?.error) throw new Error(String(payload.error));
+    if (payload?.result !== "OK") throw new Error("Redis did not confirm the VARC vault merge.");
+  } catch (error) {
+    console.error("VARC Redis save error:", error);
+    throw new Error("Could not persist the VARC vault. The operation was not confirmed.");
+  }
+}
 
 async function consumeRcEssaysAtomically(essayIds: string[]): Promise<{ queue: VarcEssay[]; bookmarks: VarcEssay[]; consumedCount: number }> {
   const redis = getRedisConfig();
