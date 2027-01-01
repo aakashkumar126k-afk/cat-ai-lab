@@ -124,6 +124,7 @@ ${excerpt}`;
               responseMimeType: "application/json",
             },
           }),
+          signal: AbortSignal.timeout(60_000),
         }
       );
       const gData = await gRes.json().catch(() => ({}));
