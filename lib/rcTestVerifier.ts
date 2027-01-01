@@ -55,7 +55,7 @@ function normalizeEvidenceWords(value: string): string[] {
  */
 export function recoverExactEvidenceQuote(source: string, candidate: string): string | null {
   const sourceMatches = Array.from(
-    source.matchAll(/[\\p{L}\\p{N}]+(?:['’][\\p{L}\\p{N}]+)*/gu)
+    source.matchAll(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu)
   );
   const sourceWords = sourceMatches.map((match) => normalizeEvidenceWords(match[0])[0] || "");
   const candidateWords = normalizeEvidenceWords(candidate);
@@ -86,7 +86,7 @@ export function recoverExactEvidenceQuote(source: string, candidate: string): st
   if (!startMatch || !endMatch || startMatch.index === undefined || endMatch.index === undefined) return null;
 
   let endOffset = endMatch.index + endMatch[0].length;
-  while (endOffset < source.length && /[,.;:!?…)"'’”\\]]/.test(source[endOffset])) endOffset += 1;
+  while (endOffset < source.length && /[,.;:!?…)"'’”\]]/.test(source[endOffset])) endOffset += 1;
   return source.slice(startMatch.index, endOffset).trim();
 }
 
