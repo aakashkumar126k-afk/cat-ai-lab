@@ -24,11 +24,18 @@ export type SavedCustomMock = {
 
 const MOCKS_FILE = path.join(process.cwd(), "data", "custom_mocks.json");
 
-function readMocks(): SavedCustomMock[] {
+const REDIS_KEY = `cat_ai_lab:custom_mocks_v1`;
+
+function getRedisConfig(): { url: string; token: string } | null {
+  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || "";
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || "";
+  if (!url || !token) return null;
+  return { url: url.replace(/\/$/, ""), token };
+}
+
+function readLocalMocks(): SavedCustomMock[] {
   try {
-    if (!fs.existsSync(/*turbopackIgnore: true*/ MOCKS_FILE)) {
-      return [];
-    }
+    if (!fs.existsSync(/*turbopackIgnore: true*/ MOCKS_FILE)) return [];
     const raw = fs.readFileSync(/*turbopackIgnore: true*/ MOCKS_FILE, "utf-8");
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
@@ -37,17 +44,67 @@ function readMocks(): SavedCustomMock[] {
   }
 }
 
-function writeMocks(mocks: SavedCustomMock[]): void {
-  const dir = path.dirname(MOCKS_FILE);
-  if (!fs.existsSync(/*turbopackIgnore: true*/ dir)) {
-    fs.mkdirSync(/*turbopackIgnore: true*/ dir, { recursive: true });
+async function readMocks(): Promise<SavedCustomMock[]> {
+  const redis = getRedisConfig();
+  const localSeed = readLocalMocks();
+  if (!redis) return localSeed;
+  try {
+    const res = await fetch(redis.url, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${redis.token}`, "Content-Type": "application/json" },
+      body: JSON.stringify(["GET", REDIS_KEY]),
+      cache: "no-store",
+    });
+    if (!res.ok) return localSeed;
+    const data = await res.json();
+    if (!data?.result) {
+      if (localSeed.length) await writeMocks(localSeed);
+      return localSeed;
+    }
+    let parsed: unknown = data.result;
+    if (typeof parsed === "string") parsed = JSON.parse(parsed);
+    if (typeof parsed === "string") parsed = JSON.parse(parsed);
+    return Array.isArray(parsed) ? parsed as SavedCustomMock[] : localSeed;
+  } catch (error) {
+    console.error("Custom mock Redis read failed:", error);
+    return localSeed;
   }
-  fs.writeFileSync(/*turbopackIgnore: true*/ MOCKS_FILE, JSON.stringify(mocks, null, 2), "utf-8");
+}
+
+async function writeMocks(mocks: SavedCustomMock[]): Promise<boolean> {
+  const redis = getRedisConfig();
+  if (redis) {
+    try {
+      const res = await fetch(redis.url, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${redis.token}`, "Content-Type": "application/json" },
+        body: JSON.stringify(["SET", REDIS_KEY, JSON.stringify(mocks)]),
+        cache: "no-store",
+      });
+      if (!res.ok) return false;
+      const data = await res.json();
+      return data?.result === "OK";
+    } catch (error) {
+      console.error("Custom mock Redis write failed:", error);
+      return false;
+    }
+  }
+
+  try {
+    const dir = path.dirname(MOCKS_FILE);
+    if (!fs.existsSync(/*turbopackIgnore: true*/ dir)) {
+      fs.mkdirSync(/*turbopackIgnore: true*/ dir, { recursive: true });
+    }
+    fs.writeFileSync(/*turbopackIgnore: true*/ MOCKS_FILE, JSON.stringify(mocks, null, 2), "utf-8");
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export async function GET() {
   try {
-    const mocks = readMocks();
+    const mocks = await readMocks();
     return NextResponse.json({ mocks });
   } catch (error) {
     return NextResponse.json(
@@ -64,7 +121,8 @@ export async function POST(request: Request) {
 
     if (body?.action === "delete" && typeof body?.id === "string") {
       const filtered = mocks.filter((m) => m.id !== body.id);
-      writeMocks(filtered);
+      const saved = await writeMocks(filtered);
+      if (!saved) return NextResponse.json({ error: "Could not persist mock deletion. Check Redis configuration and retry." }, { status: 503 });
       return NextResponse.json({ mocks: filtered });
     }
 
@@ -151,7 +209,8 @@ export async function POST(request: Request) {
         ? mocks.map((m, i) => (i === existingIndex ? savedMock : m))
         : [...mocks, savedMock];
 
-    writeMocks(updated);
+    const saved = await writeMocks(updated);
+    if (!saved) return NextResponse.json({ error: "Could not persist this mock. Check Redis configuration and retry." }, { status: 503 });
     return NextResponse.json({ mock: savedMock, mocks: updated });
   } catch (error) {
     return NextResponse.json(
