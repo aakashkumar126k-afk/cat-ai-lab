@@ -74,7 +74,7 @@ function classifyChapter(value: unknown): QuantClassification | null {
   if (chapterPillars[normalized]) return chapterPillars[normalized];
 
   // Generated topics sometimes prefix a chapter with its broad pillar.
-  const parts = normalized.split(/[·|:]/).map((part) => part.trim());
+  const parts = normalized.split(/[-·|:]/).map((part) => part.trim());
   for (const part of parts.reverse()) {
     if (chapterPillars[part]) return chapterPillars[part];
   }
