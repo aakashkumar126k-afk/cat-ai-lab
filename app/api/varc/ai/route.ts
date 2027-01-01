@@ -556,7 +556,7 @@ Return ONLY valid JSON with these exact keys:
                 auditIssues.push("Question " + (questionIndex + 1) + " is missing options or qualityAudit.");
                 return;
               }
-              const words = (value: unknown) => typeof value === "string" ? value.trim().split(/\\s+/).filter(Boolean).length : 0;
+              const words = (value: unknown) => typeof value === "string" ? value.trim().split(/\s+/).filter(Boolean).length : 0;
               if (words(audit.reasoningPath) < 12) auditIssues.push("Question " + (questionIndex + 1) + " reasoningPath needs at least 12 words and linked reasoning steps.");
               if (words(audit.whyClosestDistractorFails) < 8) auditIssues.push("Question " + (questionIndex + 1) + " whyClosestDistractorFails needs at least 8 specific words.");
               if (words(audit.whyCorrectAnswerWins) < 10) auditIssues.push("Question " + (questionIndex + 1) + " whyCorrectAnswerWins needs at least 10 specific words.");
