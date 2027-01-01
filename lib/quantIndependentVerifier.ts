@@ -7,7 +7,7 @@ function tokenize(input:string):Token[]{
  while(i<input.length){const c=input[i];if(/\s/.test(c)){i++;continue;}
  const n=input.slice(i).match(/^(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?/i);
  if(n){if(!Number.isFinite(Number(n[0])))throw Error("Invalid number");out.push({type:"number",value:n[0]});i+=n[0].length;continue;}
- const id=input.slice(i).match(/^[a-zA-Z]+/);if(id){out.push({type:"identifier",value:id[0].toLowerCase()});i+=id[0].length;continue;}
+ const id=input.slice(i).match(/^[a-zA-Z][a-zA-Z0-9]*/);if(id){out.push({type:"identifier",value:id[0].toLowerCase()});i+=id[0].length;continue;}
  if(input.startsWith("**",i)){out.push({type:"operator",value:"**"});i+=2;continue;}
  if("+-*/%^()".includes(c)){out.push({type:"operator",value:c==="^"?"**":c});i++;continue;}
  throw Error("Unsupported token");
