@@ -50,6 +50,25 @@ test("flags a mixed legacy chapter rather than silently assigning it", () => {
   );
 });
 
+test("question content overrides incorrect legacy chapter labels", () => {
+  assert.equal(
+    classifyQuantPillar({ chapter: "Averages", topic: "Averages", questionText: "What is the probability that two balls are red?" }),
+    "Modern Mathematics"
+  );
+  assert.equal(
+    getQuantChapterLabel({ chapter: "Functions & Graphs", questionText: "In an arithmetic progression of 25 terms, find the 13th term." }),
+    "Progressions & Series (AP, GP, HP)"
+  );
+  assert.equal(
+    getQuantChapterLabel({ chapter: "Tables & Graphs", questionText: "If f(x) + 2f(1 - x) = 6x, find f(2)." }),
+    "Functions & Graphs"
+  );
+  assert.equal(
+    getQuantChapterLabel({ chapter: "Caselets", questionText: "In a survey of students, exactly two modules were selected by each student." }),
+    "Set Theory (Venn Diagrams)"
+  );
+});
+
 test("resolves the underlying chapter and flags format-only labels", () => {
   assert.equal(getQuantChapterLabel({ chapter: "Caselets", topic: "Probability" }), "Probability");
   assert.equal(getQuantChapterLabel({ topic: "Arithmetic - Percentages" }), "Percentages");
