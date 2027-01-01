@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { NextResponse } from "next/server";
 import { allocateWeightedCounts, classifyQuantPillar, getQuantChapterLabel } from "../../../lib/quantTaxonomy";
-import { checkQuestionDuplicate, normalizeQuestionFingerprint } from "../../../lib/quantDuplicateChecker";
+import { checkQuestionDuplicate } from "../../../lib/quantDuplicateChecker";
 import { verifyGeneratedQuestion } from "../../../lib/quantVerificationPipeline";
 import { validateQuantQuestion } from "../../../lib/quantQuestionValidator";
 import { appendQuantRejectedEntries, createQuantRejectedEntry } from "../../../lib/quantQualityLogger";const GEMINI_MODELS = [
@@ -925,10 +925,12 @@ async function generateExactTopicQuestions(
       if (!isValidQuestion(candidate)) { await logRejected(candidate, "validation", "Generated question failed structural validation (question/options/answer/explanation/verification fields).", batch.provider); continue; }
 
       const candidatePillar = classifyQuantPillar({ topic: candidate.topic, questionText: candidate.question });
+      const normalizedRequest = topic.toLowerCase().trim();
+      const isPillarRequest = normalizedRequest === sectionLabel.toLowerCase();
       const inferredChapter = getQuantChapterLabel({ topic: candidate.topic, questionText: candidate.question }).toLowerCase();
-      const normalizedRequestedChapter = topic.toLowerCase().includes(" - ")
-        ? topic.toLowerCase().split(" - ").slice(1).join(" - ").trim()
-        : topic.toLowerCase().trim();
+      const normalizedRequestedChapter = normalizedRequest.includes(" - ")
+        ? normalizedRequest.split(" - ").slice(1).join(" - ").trim()
+        : normalizedRequest;
       const strictChapterMismatch = !isPillarRequest && inferredChapter !== normalizedRequestedChapter;
       if (strictChapterMismatch) {
         await logRejected(candidate, "validation", `Strict chapter mismatch: expected ${normalizedRequestedChapter}, inferred ${inferredChapter || "unknown"}.`, batch.provider);
@@ -939,11 +941,7 @@ async function generateExactTopicQuestions(
         await logRejected(candidate, "duplicate", `Existing active-bank/pool duplicate: ${duplicateMatch.reason}`, batch.provider);
         continue;
       }
-      const normalizedRequest = topic.toLowerCase().trim();
-      const isPillarRequest = normalizedRequest === sectionLabel.toLowerCase();
-      const requestedChapter = normalizedRequest.includes(" - ")
-        ? normalizedRequest.split(" - ").slice(1).join(" - ").trim()
-        : normalizedRequest;
+      const requestedChapter = normalizedRequestedChapter;
       const generatedTopic = candidate.topic.toLowerCase();
       const chapterMatches = isPillarRequest || generatedTopic.includes(requestedChapter);
 
