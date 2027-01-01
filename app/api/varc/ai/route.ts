@@ -559,10 +559,10 @@ Return ONLY valid JSON with these exact keys:
                 .normalize("NFKC")
                 .replace(/[“”]/g, '"')
                 .replace(/[‘’]/g, "'")
-                .replace(/\\s+/g, " ")
+                .replace(/\s+/g, " ")
                 .trim()
                 .toLowerCase();
-              const evidenceWordCount = evidence.split(/\\s+/).filter(Boolean).length;
+              const evidenceWordCount = evidence.split(/\s+/).filter(Boolean).length;
               if (evidenceWordCount < 6 || evidenceWordCount > 24 ||
                   !normalizedEvidence(source.text).includes(normalizedEvidence(evidence))) {
                 auditIssues.push("Question " + (questionIndex + 1) + " must include one exact continuous 6–24 word quotation copied from the source passage as evidence.");
