@@ -1296,31 +1296,6 @@ export default function Home() {
     }
 
     setActiveQuestions(freshList);
-    if (source === "Verified Vault (Instant)" && freshList.length > 0) {
-      const consumedIds = freshList.map((q) => q.id).filter(Boolean);
-      const consumedQs = freshList.map((q) => ({ id: String(q.id), question: q.question }));
-      setBankStats((prev) => {
-        const nextTotal = Math.max(0, (prev?.total ?? 0) - freshList.length);
-        return { ...prev, total: nextTotal, readyForMock: nextTotal >= 22 };
-      });
-      fetch("/api/harvest", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode: "consume", ids: consumedIds, questions: consumedQs }),
-      })
-        .then((r) => r.json())
-        .then((d) => {
-          if (d && typeof d.total === "number") {
-            setBankStats((prev) => ({
-              ...prev,
-              total: d.total,
-              counts: d.counts || prev?.counts,
-              readyForMock: d.total >= 22,
-            }));
-          }
-        })
-        .catch(() => {});
-    }
     setQuestionSource(source);
     setIsFullMockMode(fullMock);
     setCurrentIndex(0);
@@ -1446,15 +1421,27 @@ export default function Home() {
         const raw = localStorage.getItem("cat_used_question_prefixes_v1");
         if (raw) seenPrefixes = JSON.parse(raw);
       } catch {
-        // Ignore storage errors
+        // Ignore storage errors.
       }
-      const excludeParam = [...attemptedIds.slice(-200), ...seenPrefixes.slice(-300)].join(",");
-      const res = await fetch(
-        `/api/harvest?mode=fetch&practice=${encodeURIComponent(practice)}&count=${count}&exclude=${encodeURIComponent(excludeParam)}`
-      );
+
+      const testId = `test_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const res = await fetch("/api/harvest", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "claim",
+          practice,
+          count,
+          testId,
+          excludeIds: attemptedIds.slice(-200),
+          excludePrefixes: seenPrefixes.slice(-300),
+        }),
+      });
+
       if (!res.ok) return null;
       const data = await res.json();
-      if (Array.isArray(data.questions) && data.questions.length >= count) {
+      if (data?.stats) setBankStats(data.stats);
+      if (Array.isArray(data.questions) && data.questions.length === count) {
         return formatApiQuestions(data.questions, practice);
       }
       return null;
@@ -1478,24 +1465,7 @@ export default function Home() {
       return;
     }
 
-    try {
-      const fallbackVaultRes = await fetch(
-        `/api/harvest?mode=fetch&practice=${encodeURIComponent("Full Quant")}&count=22`
-      );
-      if (fallbackVaultRes.ok) {
-        const fvData = await fallbackVaultRes.json();
-        if (Array.isArray(fvData.questions) && fvData.questions.length >= 22) {
-          launchSession(
-            formatApiQuestions(fvData.questions.slice(0, 22), "Full Quant"),
-            "Verified Vault (Instant)",
-            true
-          );
-          return;
-        }
-      }
-    } catch {
-      // Continue to AI fallback
-    }
+
 
     if (useAI) {
       setIsGenerating(true);
