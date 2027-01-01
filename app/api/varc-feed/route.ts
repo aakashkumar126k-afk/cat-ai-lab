@@ -952,7 +952,7 @@ export async function POST(req: Request) {
           return {
             item,
             passage: null as string | null,
-            reason: "Publisher article does not contain a standalone, contiguous 250–900 word RC passage from its opening",
+            reason: "Publisher article does not contain a standalone, contiguous source passage of at least 250 words from its opening",
           };
         }
         const actualWords = passage.trim().split(/\s+/).filter(Boolean).length;
