@@ -31,3 +31,8 @@ test("opens long cooldown for Gemini daily quota and retry delays over 60 second
  assert.equal(getGeminiQuotaCooldownMs(new Error("retry in 90s")),90000);
  assert.equal(getGeminiQuotaCooldownMs(new Error("retry in 20s")),0);
 });
+
+test("evaluates expanded Base Systems positional polynomial with exponent operator",()=>{
+ assert.equal(evaluateSafeArithmetic("3 * 8 ** 2 + 4 * 8 + 5"), 229);
+ assert.equal(verifyArithmeticPair("3 * 8 ** 2 + 4 * 8 + 5", "229"), true);
+});
