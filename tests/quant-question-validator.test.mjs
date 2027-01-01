@@ -68,7 +68,7 @@ test("accepts multi-step averages explanation intermediates without whitelist",(
 });
 
 test("checks only explicitly marked base numerals when decimal counts coexist",()=>{
- assert.equal(validateBaseDigits("A set contains 234 objects. The numeral (234)_6 is compared with 100 decimal objects.", "1"), false);
+ assert.equal(validateBaseDigits("A set contains 234 objects. The numeral (236)_6 is compared with 100 decimal objects.", "1"), false);
  assert.equal(validateBaseDigits("A set contains 234 objects. The numeral (145)_6 is compared with 100 decimal objects.", "1"), true);
  assert.equal(validateBaseDigits("There are 156 candidates and the decimal year is 2027; convert the explicitly marked numeral (145)_6.", "1"), true);
 });
