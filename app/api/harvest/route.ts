@@ -786,6 +786,7 @@ export async function POST(request: Request) {
         difficulty: "CAT Level",
         count: 1,
       }),
+      signal: AbortSignal.timeout(190_000),
     });
 
     const genData = await genRes.json();
