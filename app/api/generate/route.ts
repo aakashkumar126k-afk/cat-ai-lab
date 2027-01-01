@@ -7,14 +7,10 @@ import { checkQuestionDuplicate } from "../../../lib/quantDuplicateChecker";
 import { verifyGeneratedQuestion } from "../../../lib/quantVerificationPipeline";
 import { validateQuantQuestion } from "../../../lib/quantQuestionValidator";
 import { appendQuantRejectedEntries, createQuantRejectedEntry } from "../../../lib/quantQualityLogger";
-import { runPacedGeminiRequest, isTransientProviderError } from "../../../lib/quantAiRateLimiter";const GEMINI_MODELS = [
-  "gemini-3.8-flash",
-  "gemini-3.5-flash-lite",
-];
-
-const OPENROUTER_MODELS = [
-  "openrouter/free",
-];
+import { runPacedGeminiRequest, isTransientProviderError } from "../../../lib/quantAiRateLimiter";const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
+const GROQ_MODELS = ["openai/gpt-oss-120b"];
+const OPENROUTER_MODELS = ["openai/gpt-oss-120b", "qwen/qwen3.8-27b"];
+export const maxDuration = 120;
 
 type Question = {
   question: string;
@@ -714,7 +710,8 @@ async function generateWithOpenRouter(
 async function generateRawBatch(
   prompt: string,
   expectedCount: number,
-  fallbackTopic: string
+  fallbackTopic: string,
+  deadlineAt = Date.now() + 105000
 ): Promise<GeneratedSet> {
   const geminiKeys = getApiKeys("GEMINI_API_KEY");
   const openRouterKeys = getApiKeys("OPENROUTER_API_KEY");\n  const groqKeys = getApiKeys("GROQ_API_KEY");
@@ -758,7 +755,9 @@ async function generateRawBatch(
   const errors: string[] = [];
 
   for (const provider of providers) {
+    if (Date.now() >= deadlineAt - 12000) break;
     for (let attempt = 0; attempt < provider.attempts; attempt++) {
+      if (Date.now() >= deadlineAt - 12000) break;
       try {
         console.log(`Trying ${provider.name}, attempt ${attempt + 1}.`);
 
@@ -912,7 +911,8 @@ CRITICAL ACCURACY RULES:
 async function generateExactTopicQuestions(
   topic: string,
   difficulty: string,
-  targetCount: number
+  targetCount: number,
+  deadlineAt = Date.now() + 105000
 ): Promise<{ questions: Question[]; providers: string[]; diagnostics: { rejectedByStage: Record<string, number>; topReasons: Array<{ reason: string; count: number }> } }> {
   const verified: Question[] = [];
   const providersUsed = new Set<string>();
@@ -940,7 +940,7 @@ async function generateExactTopicQuestions(
     providersUsed.add(batch.provider);
 
     for (const candidate of batch.questions) {
-      if (verified.length >= targetCount) break;
+      if (verified.length >= targetCount || Date.now() >= deadlineAt - 12000) break;
 
       const normText = candidate.question
         .toLowerCase()
@@ -1029,6 +1029,7 @@ async function generateExactTopicQuestions(
 }
 
 export async function POST(request: Request) {
+  const deadlineAt = Date.now() + 105000;
   try {
     const declaredLength = Number(request.headers.get("content-length") || 0);
     if (declaredLength > 100_000) {
@@ -1171,7 +1172,8 @@ export async function POST(request: Request) {
     const result = await generateExactTopicQuestions(
       topic,
       difficulty,
-      requestedCount
+      requestedCount,
+      deadlineAt
     );
 
     if (result.questions.length !== requestedCount) {
