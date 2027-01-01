@@ -1002,6 +1002,7 @@ export default function Home() {
       if (!res.ok) { setHarvestLog(data.error || "Could not save the harvesting batch. Please retry."); return; }
       setHarvestingCount(0);
       setHarvestLog(`${data.added} questions saved to Question Bank. Fresh harvesting can now begin.`);
+      setAutoHarvest(true);
       await refreshBankStats();
     } catch { setHarvestLog("Save failed. Your harvesting batch has not been cleared."); }
     finally { setSavingHarvest(false); }
@@ -1053,6 +1054,7 @@ export default function Home() {
       setHarvestLog("Waiting for next cycle...");
     } finally {
       setIsHarvestingNow(false);
+      refreshHarvestingStats();
     }
   }
 
