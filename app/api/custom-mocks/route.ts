@@ -174,9 +174,27 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
+    const declaredLength = Number(request.headers.get("content-length") || 0);
+    if (declaredLength > 1_500_000) {
+      return NextResponse.json({ error: "Custom mock request is too large (maximum 1.5 MB)." }, { status: 413 });
+    }
+    const rawBody = await request.text();
+    if (rawBody.length > 1_500_000) {
+      return NextResponse.json({ error: "Custom mock request is too large (maximum 1.5 MB)." }, { status: 413 });
+    }
+    let body: Record<string, unknown>;
+    try {
+      const parsed: unknown = JSON.parse(rawBody);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Expected an object.");
+      body = parsed as Record<string, unknown>;
+    } catch {
+      return NextResponse.json({ error: "Invalid custom mock JSON request body." }, { status: 400 });
+    }
 
-    if (body?.action === "delete" && typeof body?.id === "string") {
+    if (body.action === "delete") {
+      if (typeof body.id !== "string" || !body.id.trim() || body.id.length > 200) {
+        return NextResponse.json({ error: "A valid mock ID is required for deletion." }, { status: 400 });
+      }
       const atomic = await mutateMocksAtomically("delete", body.id);
       if (atomic) return NextResponse.json({ mocks: atomic.mocks });
       if (getRedisConfig()) return NextResponse.json({ error: "Could not atomically persist mock deletion. Please retry." }, { status: 503 });
@@ -187,7 +205,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ mocks: filtered });
     }
 
-    const rawName = String(body?.name || "").trim();
+    if (body.action !== undefined && body.action !== "save") {
+      return NextResponse.json({ error: "Unsupported custom mock action." }, { status: 400 });
+    }
+    const rawName = typeof body.name === "string" ? body.name.trim() : "";
+    if (body.name !== undefined && typeof body.name !== "string") {
+      return NextResponse.json({ error: "Mock name must be text." }, { status: 400 });
+    }
     const localMocks = getRedisConfig() ? [] : readLocalMocks();
     const name = rawName || `Mock ${localMocks.length + 1}`;
     const durationMinutes = Math.max(
@@ -215,6 +239,17 @@ export async function POST(request: Request) {
       }
 
       const qType = rawType as "MCQ" | "TITA";
+      if (!q || typeof q !== "object" || Array.isArray(q)) {
+        invalidQuestionCount += 1;
+        return null;
+      }
+      const rawSection = typeof q.section === "string" ? q.section.trim() : "Arithmetic";
+      const rawTopic = typeof q.topic === "string" ? q.topic.trim() : rawSection;
+      const rawId = typeof q.id === "string" ? q.id.trim() : "";
+      if (rawSection.length > 80 || rawTopic.length > 120 || rawId.length > 200) {
+        invalidQuestionCount += 1;
+        return null;
+      }
       const rawOpts = Array.isArray(q?.options)
         ? q.options
         : [q?.options?.A, q?.options?.B, q?.options?.C, q?.options?.D];
@@ -230,7 +265,11 @@ export async function POST(request: Request) {
             : undefined;
       const titaAnswer = String(q?.titaAnswer ?? "").trim();
 
-      if (qType === "MCQ" && (opts.some((option) => !option || option.length > 2000) || answer === undefined || answer < 0 || answer > 3)) {
+      if (qType === "MCQ" && (
+        opts.some((option) => !option || option.length > 2000) ||
+        new Set(opts.map((option) => option.toLowerCase())).size !== 4 ||
+        answer === undefined || answer < 0 || answer > 3
+      )) {
         invalidQuestionCount += 1;
         return null;
       }
@@ -240,9 +279,9 @@ export async function POST(request: Request) {
       }
 
       return {
-        id: String(q?.id || `cmq_${Date.now()}_${idx}`),
-        section: String(q?.section || "Arithmetic").trim() || "Arithmetic",
-        topic: String(q?.topic || q?.section || "Custom Mock").trim(),
+        id: rawId || `cmq_${Date.now()}_${idx}`,
+        section: rawSection || "Arithmetic",
+        topic: rawTopic || "Custom Mock",
         questionType: qType,
         question: text,
         options: qType === "MCQ" ? opts as [string, string, string, string] : ["A", "B", "C", "D"],
@@ -258,6 +297,10 @@ export async function POST(request: Request) {
       }, { status: 400 });
     }
     const incomingQuestions = mappedQuestions as CustomMockQuestion[];
+    const questionIds = incomingQuestions.map((question) => question.id);
+    if (new Set(questionIds).size !== questionIds.length) {
+      return NextResponse.json({ error: "Mock not saved: question IDs must be unique within a mock." }, { status: 400 });
+    }
 
     if (incomingQuestions.length === 0) {
       return NextResponse.json(
