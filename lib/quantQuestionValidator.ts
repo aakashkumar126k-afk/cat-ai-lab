@@ -88,6 +88,20 @@ function validateExplanationGrounding(question: string, explanation: string): st
   ? ["Explanation contains numerical inputs that do not match the question; possible template drift."]
   : [];
 }
+function validateAverageConsistency(question: string): string[] {
+ const group = question.match(/average(?: weight)? of (?:a group of )?(\d+)\s+\w+\s+is\s+(\d+(?:\.\d+)?)/i);
+ const joined = question.match(/(\d+)\s+new\s+\w+\s+join/i);
+ const increase = question.match(/new average[^.]{0,100}?increases? by\s+(\d+(?:\.\d+)?)/i);
+ const statedExtra = question.match(/average[^.]{0,100}?(\d+(?:\.\d+)?)\s*(?:kg|marks|runs)?\s+more than the original average/i);
+ if (!group || !joined || !increase || !statedExtra) return [];
+ const n=Number(group[1]), oldAverage=Number(group[2]), k=Number(joined[1]), delta=Number(increase[1]), extra=Number(statedExtra[1]);
+ if (!n || !k) return ["Average group-size conditions are invalid."];
+ const impliedNewcomerAverage=oldAverage + delta*(n+k)/k;
+ const statedNewcomerAverage=oldAverage + extra;
+ return Math.abs(impliedNewcomerAverage-statedNewcomerAverage)>1e-9
+  ? ["Contradictory averages: the new-group average change conflicts with the stated average of the incoming group."]
+  : [];
+}
 function isIntegerCountQuestion(question: string): boolean {
  return /\b(?:number|count)\s+of\s+(?:students|men|women|people|candidates|voters|innings|employees|workers|children|persons)\b|\bhow many\s+(?:students|men|women|people|candidates|voters|innings|employees|workers|children|persons)\b|\b(?:number of|total number of)\s+(?:innings|students|men|women|candidates|voters)\b/i.test(question);
 }
@@ -98,7 +112,7 @@ export function validateQuantQuestion(q:QuantValidationQuestion):ValidationResul
  const suppliedAnswer = q.questionType === "TITA" ? q.titaAnswer : q.options?.[String(q.correctAnswer ?? "")];
  if(!validateBaseDigits(text, suppliedAnswer))reasons.push("A digit is not valid for the stated base");
  if(q.questionType==="TITA")reasons.push(...validateTitaConstraints(q));
- if(q.explanation)reasons.push(...validateExplanationGrounding(text,q.explanation));
+ if(q.explanation)reasons.push(...validateExplanationGrounding(text,q.explanation));\n reasons.push(...validateAverageConsistency(text));
  if(isIntegerCountQuestion(text)){
   const supplied=q.questionType==="TITA"?Number(q.titaAnswer):Number(q.options?.[String(q.correctAnswer??"")]);
   if(!Number.isSafeInteger(supplied))reasons.push("A people/innings/student count must be an exact safe integer.");
