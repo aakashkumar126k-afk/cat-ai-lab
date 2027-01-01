@@ -54,6 +54,7 @@ async function readMocks(): Promise<SavedCustomMock[]> {
       headers: { Authorization: `Bearer ${redis.token}`, "Content-Type": "application/json" },
       body: JSON.stringify(["GET", REDIS_KEY]),
       cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) throw new Error("Redis HTTP " + res.status);
     const data = await res.json();
@@ -114,6 +115,7 @@ async function mutateMocksAtomically(
         operation === "delete" ? { id: payload } : payload
       )]),
       cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) return null;
     const result = await response.json();
@@ -138,6 +140,7 @@ async function writeMocks(mocks: SavedCustomMock[]): Promise<boolean> {
         headers: { Authorization: `Bearer ${redis.token}`, "Content-Type": "application/json" },
         body: JSON.stringify(["SET", REDIS_KEY, JSON.stringify(mocks)]),
         cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
       });
       if (!res.ok) return false;
       const data = await res.json();
