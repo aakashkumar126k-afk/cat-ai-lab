@@ -1,6 +1,9 @@
 import { GoogleGenAI } from "@google/genai";
+import fs from "node:fs";
+import path from "node:path";
 import { NextResponse } from "next/server";
-import { allocateWeightedCounts, classifyQuantPillar } from "../../../lib/quantTaxonomy";
+import { allocateWeightedCounts, classifyQuantPillar, getQuantChapterLabel } from "../../../lib/quantTaxonomy";
+import { checkQuestionDuplicate, normalizeQuestionFingerprint } from "../../../lib/quantDuplicateChecker";
 import { verifyGeneratedQuestion } from "../../../lib/quantVerificationPipeline";
 import { validateQuantQuestion } from "../../../lib/quantQuestionValidator";
 import { appendQuantRejectedEntries, createQuantRejectedEntry } from "../../../lib/quantQualityLogger";const GEMINI_MODELS = [
@@ -112,8 +115,42 @@ const questionSchema = {
   required: ["questions"],
 };
 
+
 const wait = (ms: number) =>
   new Promise((resolve) => setTimeout(resolve, ms));
+
+type ExistingQuestion = { question: string; topic?: string; chapter?: string; options?: Record<string,string>; verification?: { expression?: string } };
+
+async function readExistingQuantQuestions(): Promise<ExistingQuestion[]> {
+  const localPath = path.join(process.cwd(), "data", "verified_bank.json");
+  let local: ExistingQuestion[] = [];
+  try {
+    const parsed = JSON.parse(fs.readFileSync(localPath, "utf8"));
+    if (Array.isArray(parsed)) local = parsed.filter(q => typeof q?.question === "string");
+  } catch {}
+  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || "";
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || "";
+  if (!url || !token) return local;
+  const response = await fetch(url.replace(/\/$/, ""), {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(["MGET", "cat_ai_lab:verified_bank_v2", "cat_ai_lab:harvesting_pool_v1"]),
+    cache: "no-store",
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok) throw new Error("Duplicate protection could not read the active Quant Redis pools; generation stopped.");
+  const payload = await response.json();
+  if (payload?.error) throw new Error("Duplicate protection Redis read failed; generation stopped.");
+  const values = Array.isArray(payload?.result) ? payload.result : [];
+  const redisQuestions: ExistingQuestion[] = [];
+  for (const raw of values) {
+    if (!raw) continue;
+    const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+    if (Array.isArray(parsed)) redisQuestions.push(...parsed.filter(q => typeof q?.question === "string"));
+  }
+  return [...local, ...redisQuestions];
+}
+
 
 function getApiKeys(envVarName: string): string[] {
   const raw = process.env[envVarName] || "";
@@ -858,6 +895,7 @@ async function generateExactTopicQuestions(
   const verified: Question[] = [];
   const providersUsed = new Set<string>();
   const seenQuestions = new Set<string>();
+  const existingQuestions = await readExistingQuantQuestions();
   const { sectionLabel } = getTopicBlueprints(topic);
   const expectedPillar = classifyQuantPillar({ section: sectionLabel });
   let safetyRounds = 0;
@@ -887,6 +925,20 @@ async function generateExactTopicQuestions(
       if (!isValidQuestion(candidate)) { await logRejected(candidate, "validation", "Generated question failed structural validation (question/options/answer/explanation/verification fields).", batch.provider); continue; }
 
       const candidatePillar = classifyQuantPillar({ topic: candidate.topic, questionText: candidate.question });
+      const inferredChapter = getQuantChapterLabel({ topic: candidate.topic, questionText: candidate.question }).toLowerCase();
+      const normalizedRequestedChapter = topic.toLowerCase().includes(" - ")
+        ? topic.toLowerCase().split(" - ").slice(1).join(" - ").trim()
+        : topic.toLowerCase().trim();
+      const strictChapterMismatch = !isPillarRequest && inferredChapter !== normalizedRequestedChapter;
+      if (strictChapterMismatch) {
+        await logRejected(candidate, "validation", `Strict chapter mismatch: expected ${normalizedRequestedChapter}, inferred ${inferredChapter || "unknown"}.`, batch.provider);
+        continue;
+      }
+      const duplicateMatch = checkQuestionDuplicate(candidate, [existingQuestions]);
+      if (duplicateMatch.duplicate) {
+        await logRejected(candidate, "duplicate", `Existing active-bank/pool duplicate: ${duplicateMatch.reason}`, batch.provider);
+        continue;
+      }
       const normalizedRequest = topic.toLowerCase().trim();
       const isPillarRequest = normalizedRequest === sectionLabel.toLowerCase();
       const requestedChapter = normalizedRequest.includes(" - ")
