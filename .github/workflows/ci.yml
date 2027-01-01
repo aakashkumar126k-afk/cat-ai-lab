@@ -9,7 +9,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, home-dashboard-navigation, varc-premium-integration-review, varc-centered-reader-layout-preview, fix/varc-rc-json-truncation]
+    branches: [main, home-dashboard-navigation, varc-premium-integration-review, varc-centered-reader-layout-preview, fix/varc-rc-json-truncation, quant-vault-quality-rebuild]
 
 jobs:
   verify:
@@ -36,6 +36,9 @@ jobs:
 
       - name: Test RC passage and answer pipeline
         run: npm run test:rc
+
+      - name: Test Quant taxonomy and mock allocation
+        run: npm run test:quant
 
       - name: Build
         run: npm run build
