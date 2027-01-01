@@ -122,7 +122,7 @@ function inferQuantChapterFromQuestionText(value: unknown): string | null {
 
   if (/\bprobability\b|\bchance of\b|\bprobability that\b/.test(text)) return "Probability";
   if (
-    /\bvenn\b|inclusion[- ]exclusion|subscribe to (?:three|\w+) platforms|like (?:mathematics|physics|chemistry)|exactly two (?:subjects|modules|sections|tests)|exactly one platform|none of the (?:subjects|modules|sections)/.test(text)
+    /\bvenn\b|inclusion[- ]exclusion|\bthree sets\b|like (?:mathematics|physics|chemistry)|exactly two (?:subjects|modules|sections|tests|newspapers)|exactly two of (?:these )?(?:three )?(?:newspapers|platforms|languages|modules|subjects|sets|sections)|exactly one (?:platform|language|subject|module)|none of the (?:subjects|modules|sections)|all three (?:subjects|modules|sections|languages|sets)/.test(text)
   ) return "Set Theory (Venn Diagrams)";
   if (
     /\barithmetic progression\b|\bgeometric progression\b|\bharmonic progression\b|\bcommon difference\b|\binfinite geometric\b/.test(text)
