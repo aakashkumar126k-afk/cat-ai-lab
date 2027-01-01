@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
-import { classifyQuantPillar, QUANT_PILLAR_WEIGHTS } from "../../../lib/quantTaxonomy";type StoredQuestion = {
+import { allocateWeightedCounts, classifyQuantPillar, QUANT_PILLAR_WEIGHTS } from "../../../lib/quantTaxonomy";type StoredQuestion = {
   id: string;
   section: string;
   topic: string;
@@ -294,7 +294,7 @@ function getBankStats(bank: StoredQuestion[]) {
   };
 }
 
-function sampleBalancedMock(bank: StoredQuestion[]): StoredQuestion[] {
+function sampleBalancedMock(bank: StoredQuestion[], count = 22): StoredQuestion[] {
   const bySection: Record<string, StoredQuestion[]> = {
     Arithmetic: [],
     Algebra: [],
@@ -303,25 +303,26 @@ function sampleBalancedMock(bank: StoredQuestion[]): StoredQuestion[] {
     "Modern Mathematics": [],
   };
 
-  const shuffled = [...bank].sort(() => Math.random() - 0.5);
+  const shuffled = [...bank];
+  for (let i = shuffled.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
 
   for (const q of shuffled) {
     const sec = detectSection(q.topic || q.section || "", q.chapter);
     if (bySection[sec]) bySection[sec].push(q);
   }
 
+  const requiredCounts = allocateWeightedCounts(count, SECTION_WEIGHTS);
   const selected: StoredQuestion[] = [];
-  const usedIds = new Set<string>();
-
-  for (const [sec, needed] of Object.entries(SECTION_WEIGHTS)) {
-    const pool = bySection[sec] || [];
-    for (const q of pool.slice(0, needed)) {
-      selected.push(q);
-      usedIds.add(q.id);
-    }
+  for (const [section, needed] of Object.entries(requiredCounts)) {
+    const pool = bySection[section] || [];
+    if (pool.length < needed) return [];
+    selected.push(...pool.slice(0, needed));
   }
 
-  return selected.slice(0, 22);
+  return selected.length === count ? selected : [];
 }
 
 export async function GET(request: Request) {
