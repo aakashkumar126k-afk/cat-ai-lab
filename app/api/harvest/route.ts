@@ -123,6 +123,8 @@ async function readBank(): Promise<StoredQuestion[]> {
 }
 
 const CONSUMED_REDIS_KEY = "cat_ai_lab:consumed_questions_v1";
+const CONSUMED_FINGERPRINTS_KEY = "cat_ai_lab:consumed_question_fingerprints_v1";
+const CONSUMED_IDS_KEY = "cat_ai_lab:consumed_question_ids_v1";
 
 const MERGE_BANK_SCRIPT = `
 local raw = redis.call("GET", KEYS[1])
@@ -136,7 +138,10 @@ end
 local added = 0
 for _, q in ipairs(incoming) do
   local id = tostring(q.id or "")
-  if id ~= "" and not seen[id] then
+  local fingerprint = string.lower((q.question or ""):gsub("%s+", " "))
+  local wasConsumed = redis.call("SISMEMBER", KEYS[2], fingerprint) == 1
+    or redis.call("SISMEMBER", KEYS[3], id) == 1
+  if id ~= "" and not seen[id] and not wasConsumed then
     table.insert(bank, q)
     seen[id] = true
     added = added + 1
@@ -172,10 +177,14 @@ if #selected ~= #requested then
 end
 redis.call("SET", KEYS[1], cjson.encode(remaining))
 for _, q in ipairs(selected) do
+  local fingerprint = string.lower((q.question or ""):gsub("%s+", " "))
+  redis.call("SADD", KEYS[3], fingerprint)
+  redis.call("SADD", KEYS[4], tostring(q.id or ""))
   redis.call("RPUSH", KEYS[2], cjson.encode({
     id = q.id,
     testId = ARGV[3],
     consumedAt = ARGV[2],
+    fingerprint = fingerprint,
     question = q.question,
     chapter = q.chapter,
     topic = q.topic,
@@ -221,7 +230,7 @@ async function consumeBankAtomically(
   }
   return runRedisEval(
     CONSUME_BANK_SCRIPT,
-    [REDIS_KEY, CONSUMED_REDIS_KEY],
+    [REDIS_KEY, CONSUMED_REDIS_KEY, CONSUMED_FINGERPRINTS_KEY, CONSUMED_IDS_KEY],
     [JSON.stringify(uniqueIds), new Date().toISOString(), testId]
   );
 }
@@ -237,7 +246,7 @@ async function writeBank(questions: StoredQuestion[]): Promise<boolean> {
     try {
       const result = await runRedisEval(
         MERGE_BANK_SCRIPT,
-        [REDIS_KEY],
+        [REDIS_KEY, CONSUMED_FINGERPRINTS_KEY, CONSUMED_IDS_KEY],
         [JSON.stringify(cleaned)]
       );
       redisSaved = Boolean(result?.ok);
