@@ -906,6 +906,8 @@ export default function Home() {
   const [autoHarvest, setAutoHarvest] = useState(true);
   const [isHarvestingNow, setIsHarvestingNow] = useState(false);
   const [harvestLog, setHarvestLog] = useState<string>("Ready to harvest in background");
+  const [harvestingCount, setHarvestingCount] = useState(0);
+  const [savingHarvest, setSavingHarvest] = useState(false);
 
   const [vaultInspectorOpen, setVaultInspectorOpen] = useState(false);
   const [vaultQuestionsList, setVaultQuestionsList] = useState<any[]>([]);
@@ -984,6 +986,27 @@ export default function Home() {
   const [history, setHistory] = useState<TestAttempt[]>([]);
   const [mistakes, setMistakes] = useState<Question[]>([]);
 
+  async function refreshHarvestingStats() {
+    try {
+      const res = await fetch("/api/harvest?mode=harvest-stats", { cache: "no-store" });
+      if (res.ok) { const data = await res.json(); setHarvestingCount(Number(data.harvestingTotal || 0)); }
+    } catch { /* keep last known count */ }
+  }
+
+  async function saveHarvestedQuestions() {
+    if (savingHarvest || harvestingCount < 500) return;
+    setSavingHarvest(true);
+    try {
+      const res = await fetch("/api/harvest", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: "save-harvest" }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { setHarvestLog(data.error || "Could not save the harvesting batch. Please retry."); return; }
+      setHarvestingCount(0);
+      setHarvestLog(`${data.added} questions saved to Question Bank. Fresh harvesting can now begin.`);
+      await refreshBankStats();
+    } catch { setHarvestLog("Save failed. Your harvesting batch has not been cleared."); }
+    finally { setSavingHarvest(false); }
+  }
+
   async function refreshBankStats() {
     try {
       const res = await fetch("/api/harvest?mode=stats", { cache: "no-store" });
@@ -1011,7 +1034,8 @@ export default function Home() {
       }
       if (data.status === "harvested") {
         setBankStats({ total: data.total, counts: data.counts, readyForMock: Boolean(data.readyForMock), chapterCounts: data.chapterCounts || {}, needsReviewCount: data.needsReviewCount || 0 });
-        setHarvestLog("+" + data.harvested + " " + data.section + " / " + (data.chapter || "chapter") + " saved (" + data.total + " total)");
+        setHarvestingCount(Number(data.harvestingTotal || 0));
+        setHarvestLog("+" + data.harvested + " " + data.section + " / " + (data.chapter || "chapter") + " added to active harvest (" + (data.harvestingTotal || 0) + "/500)");
       } else if (data.status === "capped") {
         setBankStats({ total: data.total, counts: data.counts });
         setHarvestLog("Vault reached its configured capacity.");
@@ -1044,6 +1068,7 @@ export default function Home() {
       // Ignore storage errors
     }
     refreshBankStats();
+    refreshHarvestingStats();
     fetch("/api/custom-mocks", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
@@ -2077,7 +2102,7 @@ export default function Home() {
                           Vault: {bankStats.total} Verified Qs
                         </span>
                       </div>
-                      <p className="mt-0.5 text-[11px] text-slate-500">{harvestLog}</p>
+                      <p className="mt-0.5 text-[11px] text-slate-500">{harvestLog} · Harvesting: {harvestingCount}/500</p>
                     </div>
 
                     <button
@@ -2142,6 +2167,11 @@ export default function Home() {
                           ? "Instant Full CAT QA Mock (22 Qs · 40m)"
                           : "Start Full CAT QA Mock (22 Qs · 40m)"}
                     </button>
+                    {harvestingCount >= 500 && (
+                      <button type="button" onClick={saveHarvestedQuestions} disabled={savingHarvest} className="rounded-xl bg-emerald-400 px-6 py-3.5 font-black text-emerald-950 shadow-md transition hover:bg-emerald-300 disabled:opacity-60">
+                        {savingHarvest ? "Saving Question Bank..." : "Save 500 Harvested Questions"}
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() =>
