@@ -495,7 +495,22 @@ function getHarvestPlanTargetChapter(
 }
 
 export async function POST(request: Request) {
-const body: any = await request.json().catch(() => ({}));
+  const declaredLength = Number(request.headers.get("content-length") || 0);
+  if (declaredLength > 1_500_000) {
+    return NextResponse.json({ error: "Harvest request is too large (maximum 1.5 MB)." }, { status: 413 });
+  }
+  const rawBody = await request.text();
+  if (rawBody.length > 1_500_000) {
+    return NextResponse.json({ error: "Harvest request is too large (maximum 1.5 MB)." }, { status: 413 });
+  }
+  let body: Record<string, unknown>;
+  try {
+    const parsed: unknown = rawBody ? JSON.parse(rawBody) : {};
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Expected an object.");
+    body = parsed as Record<string, unknown>;
+  } catch {
+    return NextResponse.json({ error: "Invalid harvest JSON request body." }, { status: 400 });
+  }
     if (body?.mode === "claim") {
       if (!getRedisConfig()) {
         return NextResponse.json(
