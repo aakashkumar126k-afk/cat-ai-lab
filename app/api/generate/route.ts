@@ -881,7 +881,7 @@ function buildPrompt(
 
 SUBJECT SECTION: ${sectionLabel}
 TOPIC BOUNDARY: ${scopeRule}
-${forbiddenRule}
+${forbiddenRule}${chapterSpecificRules}
 DIFFICULTY: ${difficulty} — ${calibration}
 FORMAT MIX: Include ${titaTarget} "TITA" (Type-In-The-Answer non-MCQ questions whose exact answer is a clean integer, e.g. "24") and ${count - titaTarget} "MCQ" questions.
 
