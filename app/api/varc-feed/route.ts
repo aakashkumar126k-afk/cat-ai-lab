@@ -614,6 +614,7 @@ async function redisCommand(command: unknown[]): Promise<unknown> {
     headers: { Authorization: "Bearer " + redis.token, "Content-Type": "application/json" },
     body: JSON.stringify(command),
     cache: "no-store",
+    signal: AbortSignal.timeout(10_000),
   });
   if (!response.ok) throw new Error("VARC article ledger Redis request failed: " + response.status);
   const payload = await response.json();
