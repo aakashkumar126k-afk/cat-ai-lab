@@ -49,6 +49,6 @@ test("accepts base positional powers and a grounded small remainder",()=>{
 test("continues rejecting invalid base digits despite explanation grounding tolerance",()=>{
  assert.equal(validateBaseDigits("Convert 36 in base 6 to decimal."),false);
  assert.equal(validateBaseDigits("Convert 49 in base 7 to decimal."),false);
- assert.equal(validateBaseDigits("Convert 81 in base 9 to decimal."),false);
+ assert.equal(validateBaseDigits("Convert 81 in base 8 to decimal."),false);
  assert.equal(validateBaseDigits("Convert 35 in base 6 to decimal."),true);
 });
