@@ -548,7 +548,6 @@ Return ONLY valid JSON with these exact keys:
         { passages: generatedPassages },
         preparedSources
       );
-      const expectedEssayIds = preparedSources.map((source) => source.id);
       const validationErrors = validateRcTestResponse(parsed, expectedEssayIds);
       if (validationErrors.length > 0) {
         console.error("VARC RC combined output failed independent validation:", validationErrors);
