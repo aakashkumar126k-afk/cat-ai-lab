@@ -109,10 +109,56 @@ export function classifyQuantPillar(input: {
   return "Needs Review";
 }
 
+function inferQuantChapterFromQuestionText(value: unknown): string | null {
+  const text = normalize(value);
+  if (!text) return null;
+
+  if (/\bprobability\b|\bchance of\b|\bprobability that\b/.test(text)) return "Probability";
+  if (
+    /\bvenn\b|inclusion[- ]exclusion|subscribe to (?:three|\w+) platforms|like (?:mathematics|physics|chemistry)|exactly two subjects|exactly one platform/.test(text)
+  ) return "Set Theory (Venn Diagrams)";
+  if (
+    /\barithmetic progression\b|\bgeometric progression\b|\bharmonic progression\b|\bcommon difference\b|\binfinite geometric\b/.test(text)
+  ) return "Progressions & Series (AP, GP, HP)";
+  if (/\bremainder\b|\bmodulo\b|\bmodular arithmetic\b/.test(text)) return "Remainders & Digits";
+  if (/\bhcf\b|\blcm\b|\bgreatest common divisor\b|\bleast common multiple\b/.test(text)) return "HCF & LCM";
+  if (/\bfactorial\b|number of (?:positive )?factors|prime factorization|prime factors|perfect squares.*factors/.test(text)) return "Number Properties";
+  if (/\bdivisib|divisible by|\bmultiple of\b/.test(text)) return "Divisibility & Factors";
+  if (/\bbase system\b|\bbase\s*[2-9]\b/.test(text)) return "Base Systems";
+
+  if (/\blogarithm|\blog_[0-9]|\blog\s*\(/.test(text)) return "Logarithms";
+  if (/\bquadratic\b|\bdiscriminant\b|roots? of the quadratic/.test(text)) return "Linear & Quadratic Equations";
+  if (/\binequalit|less than or equal|greater than or equal|maximum integer.*satisf/.test(text)) return "Inequalities";
+  if (/\bmodulus\b|\babsolute value\b|\babs\s*\(/.test(text)) return "Modulus";
+  if (/\bf\s*\(\s*x\s*\)|\bfunction defined\b|\bfunction\b/.test(text)) return "Functions & Graphs";
+  if (/\bsurd|\bsquare root\b|\broot\s*\d/.test(text)) return "Surds & Indices";
+  if (/\bpolynomial|\bidentit(?:y|ies)\b/.test(text)) return "Polynomials & Identities";
+
+  if (/\bcoordinate plane\b|\bcartesian plane\b|\bcoordinates?\b|\bslope\b|\bx-axis\b|\by-axis\b/.test(text)) return "Coordinate Geometry";
+  if (/\bcone\b|\bcylinder\b|\bsphere\b|\bhemisphere\b|\bvolume\b|\bsubmerged\b/.test(text)) return "Mensuration 3D";
+  if (/\barea\b|\bperimeter\b|\bchord\b|\btangent\b|\btriangle\b|\bcircle\b|\bpolygon\b|\bquadrilateral\b/.test(text)) return "Plane Geometry";
+
+  if (/\bmixture\b|\balligation\b|\balloy\b|\bconcentration\b|\bmilk and water\b/.test(text)) return "Mixtures & Alligation";
+  if (/\bpercentage\b|\bpercent\b/.test(text)) return "Percentages";
+  if (/\bprofit\b|\bloss\b|\bdiscount\b|\bmarked price\b/.test(text)) return "Profit, Loss & Discount";
+  if (/\bsimple interest\b|\bcompound interest\b|\bsi\b|\bci\b/.test(text)) return "Simple & Compound Interest (SI & CI)";
+  if (/\baverage\b|\bmean\b/.test(text)) return "Averages";
+  if (/\bratio\b|\bproportion\b|\bpartnership\b/.test(text)) return "Ratio & Proportion";
+  if (/\bpipe\b|\bcistern\b|\btime and work\b|\bcomplete.*work\b|\befficiency\b/.test(text)) return "Time & Work";
+  if (/\btrain\b|\bboat\b|\bstream\b|\bspeed\b|\bdistance\b|\bkm\/h\b|\bkmph\b/.test(text)) return "Time, Speed & Distance (TSD)";
+
+  if (/\bhow many ways\b|\bnumber of ways\b|\bcommittee\b|\barrange\b|\bdistribute\b|\bwithout repetition\b/.test(text)) return "Permutations & Combinations";
+  return null;
+}
+
 export function getQuantChapterLabel(input: {
   chapter?: unknown;
   topic?: unknown;
+  questionText?: unknown;
 }): string {
+  const inferred = inferQuantChapterFromQuestionText(input.questionText);
+  if (inferred) return inferred;
+
   const candidates = [input.chapter, input.topic];
   for (const candidate of candidates) {
     const raw = String(candidate ?? "").trim();
