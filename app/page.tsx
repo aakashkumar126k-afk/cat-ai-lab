@@ -1437,22 +1437,35 @@ export default function Home() {
 
   function formatApiQuestions(rawQuestions: any[], fallbackCat: string): Question[] {
     const letterToIndex: Record<string, number> = { A: 0, B: 1, C: 2, D: 3 };
-    return rawQuestions.map((q, idx) => ({
-      id: q.id || Date.now() + idx,
-      category: q.section || fallbackCat,
-      topic: q.topic || fallbackCat,
-      questionType: q.questionType === "TITA" ? "TITA" : "MCQ",
-      question: q.question,
-      options: [
-        q.options?.A || "Option A",
-        q.options?.B || "Option B",
-        q.options?.C || "Option C",
-        q.options?.D || "Option D",
-      ],
-      answer: letterToIndex[q.correctAnswer?.toUpperCase()] ?? 0,
-      titaAnswer: q.titaAnswer || "",
-      explanation: q.explanation || "No explanation provided.",
-    }));
+    return rawQuestions.map((q, idx) => {
+      const questionType = q?.questionType === "TITA" ? "TITA" : q?.questionType === "MCQ" ? "MCQ" : null;
+      if (!questionType || typeof q?.question !== "string" || !q.question.trim()) {
+        throw new Error("Question " + (idx + 1) + " has an invalid type or empty question text.");
+      }
+      const options = questionType === "MCQ" ? [q.options?.A, q.options?.B, q.options?.C, q.options?.D] : [];
+      const answerLetter = String(q?.correctAnswer ?? "").toUpperCase();
+      if (questionType === "MCQ" && (
+        options.some((option) => typeof option !== "string" || !option.trim()) ||
+        new Set(options.map((option) => String(option).trim().toLowerCase())).size !== 4 ||
+        letterToIndex[answerLetter] === undefined
+      )) {
+        throw new Error("Question " + (idx + 1) + " has incomplete options or an invalid answer key.");
+      }
+      if (questionType === "TITA" && !String(q?.titaAnswer ?? "").trim()) {
+        throw new Error("Question " + (idx + 1) + " is missing its numerical answer.");
+      }
+      return {
+        id: q.id || "generated_" + Date.now() + "_" + idx,
+        category: q.section || fallbackCat,
+        topic: q.topic || fallbackCat,
+        questionType,
+        question: q.question.trim(),
+        options: questionType === "MCQ" ? options as string[] : [],
+        answer: questionType === "MCQ" ? letterToIndex[answerLetter] : -1,
+        titaAnswer: String(q.titaAnswer || ""),
+        explanation: String(q.explanation || ""),
+      };
+    });
   }
 
   async function tryFetchFromVault(practice: string, count: number): Promise<Question[] | null> {
@@ -1532,8 +1545,8 @@ export default function Home() {
         const data = await res.json();
         const combined = data.questions || [];
 
-        if (combined.length === 0) {
-          throw new Error("No verified questions returned for Full CAT Mock.");
+        if (combined.length !== 22) {
+          throw new Error("The generator returned " + combined.length + "/22 questions. No incomplete CAT mock was started.");
         }
 
         setIsGenerating(false);
@@ -1610,15 +1623,13 @@ export default function Home() {
         }
 
         const data = await res.json();
-        if (Array.isArray(data.questions) && data.questions.length > 0) {
+        if (Array.isArray(data.questions) && data.questions.length === requestedCount) {
+          const formatted = formatApiQuestions(data.questions, selected);
           setIsGenerating(false);
-          launchSession(
-            formatApiQuestions(data.questions, selected),
-            "AI Generated",
-            false
-          );
+          launchSession(formatted, "AI Generated", false);
           return;
         }
+        throw new Error("The generator returned " + (Array.isArray(data.questions) ? data.questions.length : 0) + "/" + requestedCount + " questions. No incomplete practice set was started.");
       } catch (error) {
         console.error("AI Generation Error:", error);
         setGenerationError(
@@ -1630,7 +1641,11 @@ export default function Home() {
       }
     }
 
-    const pool = matchingQuestions.length > 0 ? matchingQuestions : questionBank;
+    const pool = matchingQuestions;
+    if (pool.length < requestedCount) {
+      setGenerationError("Only " + pool.length + " built-in questions are available for " + selectedPractice + "; " + requestedCount + " were requested. Reduce the question count or choose Verified Vault + AI Generator.");
+      return;
+    }
     const picked = shuffleArray(pool).slice(0, requestedCount);
     launchSession(picked, "Built-in Bank", false);
   }
@@ -2265,20 +2280,22 @@ export default function Home() {
                         if (selected === "Full Quant") {
                           setSelectedPractice("Full Quant");
                           setShowSetup(true);
+                          window.setTimeout(() => document.getElementById("quant-practice-setup")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
                         } else {
                           setShowChapters(true);
                           setShowSetup(false);
+                          window.setTimeout(() => document.getElementById("quant-chapter-picker")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
                         }
                       }}
                       className="rounded-xl bg-blue-600 px-6 py-3 font-bold text-white transition hover:bg-blue-700"
                     >
-                      Start Practice →
+                      {selected === "Full Quant" ? "Configure Full Quant →" : "Choose Chapter →"}
                     </button>
                   </div>
                 </div>
 
                 {showChapters && !showSetup && selected !== "Full Quant" && (
-                  <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-6">
+                  <div id="quant-chapter-picker" className="mt-8 scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-6">
                     <button
                       type="button"
                       onClick={() => setShowChapters(false)}
@@ -2337,7 +2354,7 @@ export default function Home() {
                 )}
 
                 {showSetup && (
-                  <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-6">
+                  <div id="quant-practice-setup" className="mt-8 scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-6">
                     <button
                       type="button"
                       onClick={() => {
