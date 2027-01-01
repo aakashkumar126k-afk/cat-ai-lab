@@ -83,10 +83,31 @@ async function independentSolve(question: string, apiKey: string): Promise<{ ans
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       failures.push(model + ": " + message);
-      console.warn("Independent verifier model failed; trying fallback:", model, message);
+      console.warn("Independent verifier model failed; trying fallback:", model, message);\n      await new Promise(resolve => setTimeout(resolve, 300 + Math.floor(Math.random() * 900)));
     }
   }
-  if (!response) throw new Error("All independent verifier models failed: " + failures.join(" | "));
+  if (!response) {
+    const openRouterKey = (process.env.OPENROUTER_API_KEY || "").split(",").map(value=>value.trim()).find(Boolean);
+    if (openRouterKey) {
+      try {
+        const fallback = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: "Bearer " + openRouterKey, "HTTP-Referer": "https://cat-ai-lab.vercel.app", "X-Title": "CAT AI LAB Quant Verifier" },
+          body: JSON.stringify({ model: "openrouter/free", messages: [{ role: "system", content: "You are an independent CAT Quant verifier. Use only the question text. Return strict JSON with valid, answer, expression, reason. Do not invent values." }, { role: "user", content: prompt }], temperature: 0, max_tokens: 700 }),
+          signal: AbortSignal.timeout(25000),
+        });
+        if (!fallback.ok) throw new Error("OpenRouter verifier HTTP " + fallback.status + ": " + (await fallback.text()).slice(0, 500));
+        const payload = await fallback.json();
+        const text = payload?.choices?.[0]?.message?.content;
+        if (typeof text !== "string" || !text.trim()) throw new Error("OpenRouter verifier returned empty content.");
+        const cleaned = text.replace(/^```(?:json)?/i, "").replace(/```$/i, "").trim();
+        response = { text: cleaned };
+      } catch (error) {
+        failures.push("OpenRouter fallback: " + (error instanceof Error ? error.message : String(error)));
+      }
+    }
+  }
+  if (!response) throw new Error("All independent verifier models/providers failed: " + failures.join(" | "));
   if (!response.text) throw new Error("Independent verifier returned an empty response.");
   let parsed: any;
   try { parsed = JSON.parse(response.text); }
