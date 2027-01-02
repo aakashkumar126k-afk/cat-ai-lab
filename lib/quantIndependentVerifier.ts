@@ -18,7 +18,7 @@ function normalizeVerifierExpression(input: string): string {
  if (typeof input !== "string" || input.length > 600) throw Error("Expression too long or invalid");
  // Only harmless outer whitespace and matching Markdown backtick fences are trimmed.
  // Equality suffixes, LaTeX delimiters, prose and all other symbols remain invalid.
- let value = input.trim();
+ let value = input.trim().replace(/×/g, "*").replace(/[−–]/g, "-").replace(/÷/g, "/");
  const fence = value.match(/^`{1,3}([\s\S]*?)`{1,3}$/);
  if (fence) value = fence[1].trim();
  return value;
