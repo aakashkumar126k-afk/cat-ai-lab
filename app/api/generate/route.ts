@@ -905,7 +905,6 @@ async function generateExactTopicQuestions(
   const rejectedSamples: Array<{ questionText: string; correctAnswer: string; verificationExpression: string; rejectionStage: string; reason: string; verifierOutcome: string }> = [];\n  let verifierInfraFailures = 0;\n  let verifierMathRejections = 0;
   let verifierInfraFailures = 0;
   let verifierMathRejections = 0;
-  let safetyRounds = 0;
   const logRejected = async (question: Question, failureStage: "validation" | "verification" | "duplicate", reason: string, provider: string) => {
     rejectionCounts[failureStage] = (rejectionCounts[failureStage] || 0) + 1;
     reasonCounts[reason] = (reasonCounts[reason] || 0) + 1;
