@@ -10,6 +10,16 @@ test("safe evaluator supports arithmetic and modulo", () => {
   assert.equal(evaluateSafeArithmetic("17 % 5"), 2);
   assert.equal(evaluateSafeArithmetic("2 ** 5"), 32);
 });
+test("safe evaluator normalizes standard multiplication, minus and division symbols", () => {
+  assert.equal(evaluateSafeArithmetic("  \`((12 × 52) − (12 × 48) + 3 × 31) ÷ 3\`  "), 47);
+  assert.equal(evaluateSafeArithmetic("((15*72) - (14*68 - (70+73+77))) / 4"), 87);
+  assert.equal(evaluateSafeArithmetic("((8*90) - 420) / 3"), 100);
+  assert.equal(evaluateSafeArithmetic("40*68 + 5*80 − 40*70"), 320);
+  assert.equal(evaluateSafeArithmetic("3*215 - 2*230"), 185);
+  assert.equal(evaluateSafeArithmetic("2**(3**2)"), 512);
+  assert.throws(() => evaluateSafeArithmetic("globalThis.process.exit()"));
+});
+
 test("safe evaluator supports the exact nested Averages and Base Systems retest expressions", () => {
   const cases = [
     ["((12*48) - (12*45) + 90)/3", 42],
@@ -117,6 +127,15 @@ test("Averages retest false-rejection cases have correct final-state arithmetic"
     assert.equal(verifyArithmeticPair(expression, answer), true);
   }
 });
+test("Base Systems retest arithmetic preserves valid answers and rejects wrong conversion output", () => {
+  assert.equal(evaluateSafeArithmetic("1*4**2 + 2*4 + 3 + 2*5 + 1"), 38);
+  assert.equal(evaluateSafeArithmetic("4*100 + 4*10 + 4"), 444);
+  assert.equal(evaluateSafeArithmetic("10 + 1"), 11);
+  const conversion = { lhsExpression:"1*5**3+2*5**2+3*5+4", rhsExpression:"3*7**2+5*7+2", answerExpression:"3*100+5*10+2" };
+  assert.equal(verifyBaseSystemProof(conversion,"352").valid,true);
+  assert.equal(verifyBaseSystemProof({...conversion,answerExpression:"3*100+6*10+5"},"352").valid,false);
+});
+
 test("Base Systems equality proof verifies both sides and the requested target", () => {
   const cases = [
     { lhsExpression:"1*7+5", rhsExpression:"2*5+2", answerExpression:"12", digitAssignments:{x:{value:5,base:7},y:{value:2,base:5,leading:true}} },
