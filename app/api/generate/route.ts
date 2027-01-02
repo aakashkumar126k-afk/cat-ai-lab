@@ -7,8 +7,8 @@ import { checkQuestionDuplicate } from "../../../lib/quantDuplicateChecker";
 import { verifyGeneratedQuestion } from "../../../lib/quantVerificationPipeline";
 import { validateQuantQuestion } from "../../../lib/quantQuestionValidator";
 import { appendQuantRejectedEntries, createQuantRejectedEntry } from "../../../lib/quantQualityLogger";
-import { runPacedGeminiRequest, isTransientProviderError } from "../../../lib/quantAiRateLimiter";const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
-const GROQ_MODELS = ["openai/gpt-oss-120b"];
+import { runPacedGeminiRequest, isTransientProviderError, providerCooldownRemaining, openProviderCircuit, parseRetryAfterMs } from "../../../lib/quantAiRateLimiter";const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
+const GROQ_MODELS = ["openai/gpt-oss-120b", "llama-3.3-70b-versatile"];
 const OPENROUTER_MODELS = ["openai/gpt-oss-120b", "qwen/qwen3.8-27b"];
 export const maxDuration = 120;
 
@@ -861,80 +861,30 @@ function getDifficultyGuidelines(difficulty: string): string {
   return "Genuine IIM CAT 99+ Percentile standard: requires 3-4 multi-step logical/algebraic deductions with coupled constraints and zero direct formula substitution.";
 }
 
-function buildPrompt(
-  topic: string,
-  difficulty: string,
-  count: number
-): string {
-  const calibration = getDifficultyGuidelines(difficulty);
-  const { sectionLabel, scopeRule, forbiddenRule, examples } =
-    getTopicBlueprints(topic);
-  const titaTarget = count === 1 ? 0 : Math.max(1, Math.round(count * 0.3));
-
-  const chapterSpecificRules = topic.toLowerCase().includes("average")
-    ? `\nAVERAGES HARD CONSTRUCTION GATE:\n- Choose integer group sizes and the exact integer answer FIRST. Construct all totals and averages backwards from these fixed values.\n- Use at least two linked conditions (for example replacement plus combined average, or successive group changes); avoid one-step direct substitution.\n- Independently recompute every total and average from the final question wording. Reject the draft if any condition is inconsistent.\n- The verification expression must visibly calculate the requested answer from at least two distinct raw values stated in the question. Never use a constant or an answer-only shortcut.`
-    : topic.toLowerCase().includes("base system")
-    ? `\nBASE SYSTEMS HARD CONSTRUCTION GATE:\n- Every question must require at least 3 linked reasoning steps, such as equality across two or more bases plus a constraint/unknown base/remainder or a uniqueness/minimum condition. No one-line direct conversions.\n- Write every numeral with unambiguous notation such as (234)_6 or 234 in base 6. Never leave the base implicit.\n- In base b, every digit must be an integer from 0 through b-1. Check every numeral digit-by-digit before output. Decimal counts, years, option labels and ordinary base-10 values are NOT base-b numerals unless explicitly marked as such.\n- Convert each numeral position-by-position and independently verify all equalities, constraints and uniqueness. Verification expressions must use actual question digits and positional powers.`
-    : "";
-
-  return `You are an IIM CAT Quantitative Aptitude paper setter designing questions for 99+ percentile aspirants. Generate ${count} original, genuine CAT-level questions strictly from ${sectionLabel} (${topic}).
-
-SUBJECT SECTION: ${sectionLabel}
-TOPIC BOUNDARY: ${scopeRule}
-${forbiddenRule}${chapterSpecificRules}
-DIFFICULTY: ${difficulty} — ${calibration}
-FORMAT MIX: Include ${titaTarget} "TITA" (Type-In-The-Answer non-MCQ questions whose exact answer is a clean integer, e.g. "24") and ${count - titaTarget} "MCQ" questions.
-
-BENCHMARK EXAMPLES FOR ${sectionLabel.toUpperCase()} (MATCH THIS SUBJECT & DEPTH, DO NOT COPY NUMBERS):
-${examples}
-
-CRITICAL ACCURACY RULES:
-1. Every single question MUST test ${sectionLabel} (${topic}). If ${topic} names a specific chapter, use that exact chapter for every question; do not substitute a neighbouring chapter. Set "topic" to "${sectionLabel} - <Exact Chapter Name>".
-2. SINGLE NUMERICAL ANSWER ONLY: Ask for ONE exact value, NEVER a pair of values. For TITA questions, the final answer MUST be a clean integer!
-3. STEP-BY-STEP CONSISTENCY:
-  - First solve the problem concisely in "scratchpad_math".
-  - Write "verification.expression" using ONLY pure numbers and + - * / ** ( ) (NEVER use round(), abs(), sqrt(), or variable letters).
-  - Set "verification.expected" to the exact result of "verification.expression".
-  - For MCQ: Put that EXACT same numerical value into ONE option (say "B"), set "correctAnswer": "B", and put 3 DIFFERENT wrong distractor values in A, C, D.
-  - For TITA: Put that exact integer in "titaAnswer", and fill A, B, C, D with 4 distinct dummy numbers.
-4. Never use double quotes (") inside string values.
-5. Write a clear 3-sentence plain-text "explanation" (no LaTeX backslashes).
-6. Set "cat_relevance" to exactly "High", "Medium", or "Low" based on genuine CAT suitability; never omit it.
-7. Output strict JSON only. Do not include markdown fences, preambles, conclusions, drafting notes, chain-of-thought, internal monologue, or phrases such as "let us simplify", "wait", or "actually". If unable to solve, discard the question rather than narrating an attempt.
-8. Use only fixed standard CAT Quant topic/chapter names from the platform taxonomy. Never output "Needs Review", "Other", "Miscellaneous", or invented topic labels. Base Systems is a valid Number System chapter.
-9. In Base Systems questions, every digit in a numeral must be valid for its stated base (base b permits digits 0 through b-1); use A-F only for bases above 10 and never use a digit equal to or greater than the base.
-10. BACKWARD CONSTRUCTION (MANDATORY):
-  - Averages: choose the clean integer answer and integer group sizes first, then construct totals and averages backwards. Recompute all group totals, weighted averages, and requested counts from the final wording. Never create fractional people/innings/students or contradictory conditions.
-  - Base Systems: choose valid bases and digit strings first; convert each numeral position-by-position to decimal; verify every stated equality and uniqueness before writing the question.
-11. "verification.expression" must be the actual arithmetic formula for the answer using raw numerical values stated in THIS question. It must contain at least two distinct raw question values and a real arithmetic operation; never use a lone constant, copied answer, unrelated numbers, or a generic template.
-12. Explanation numbers must appear in the question or be legitimate intermediate values derived from its numbers. Never reuse calculations or inputs from another question.
-13. Output only finished question content: no draft notes, monologue, self-corrections, or conversational words such as "wait", "actually", "let us simplify", "I will", "we need to", or similar.
-14. Return ONLY valid JSON matching this structure:
-
-{
-  "questions": [
-    {
-      "topic": "${sectionLabel} - Chapter",
-      "questionType": "MCQ",
-      "question": "Full CAT-level question text",
-      "scratchpad_math": "Step-by-step algebraic solution",
-      "verification": {
-        "expression": "25 * 4 + 10",
-        "expected": "110"
-      },
-      "options": {
-        "A": "100",
-        "B": "110",
-        "C": "115",
-        "D": "120"
-      },
-      "correctAnswer": "B",
-      "titaAnswer": "110",
-      "explanation": "Detailed step-by-step solution",
-      "cat_relevance": "High"
-    }
-  ]
-}`;
+function buildPrompt(topic: string, difficulty: string, count: number): string {
+ const calibration=getDifficultyGuidelines(difficulty);
+ const {sectionLabel,scopeRule,forbiddenRule,examples}=getTopicBlueprints(topic);
+ const titaTarget=count===1?0:Math.max(1,Math.round(count*0.3));
+ const chapterGate=topic.toLowerCase().includes("average")
+ ? "AVERAGES: Build backwards from consistent integer totals; use at least two linked conditions; recompute all totals and averages. Expression derives answer from >=2 stated values, never a constant."
+ : topic.toLowerCase().includes("base system")
+ ? "BASE SYSTEMS: Require >=3 linked reasoning steps; mark each numeral unambiguously (e.g. (234)_6). Every digit must be integer 0..base-1; validate digit-by-digit. Ordinary decimal counts/years/options are not base numerals unless explicitly marked. Convert position-by-position; verify all equalities and constraints."
+ : "";
+ return `Create ${count} original IIM CAT Quant questions for 99+ percentile aspirants. Section ${sectionLabel}; exact topic/chapter ${topic}.
+SCOPE: ${scopeRule}
+FORBIDDEN: ${forbiddenRule}
+DIFFICULTY: ${difficulty}. ${calibration}
+${chapterGate}
+FORMAT: ${titaTarget} TITA with clean integer answer; ${count-titaTarget} MCQ.
+REFERENCE STYLE ONLY (do not copy): ${examples}
+ACCURACY:
+- Every question stays in exact requested chapter; topic label "${sectionLabel} - <Exact Chapter Name>".
+- Ask for one exact value. Solve in scratchpad_math.
+- verification.expression uses only numbers and + - * / ** ( ); no variables/functions. expected equals its evaluated result.
+- MCQ: exactly one option equals expected; correctAnswer identifies it; other options distinct wrong values. TITA: titaAnswer equals expected and is a safe integer; options are four distinct placeholders.
+- Multi-step CAT reasoning, coherent constraints, plausible distractors, no duplicates or invented assumptions. Independently recompute; reject contradictions.
+- Output strict JSON only matching schema: {"questions":[{"topic":"...","questionType":"MCQ|TITA","question":"...","scratchpad_math":"...","verification":{"expression":"...","expected":"..."},"options":{"A":"...","B":"...","C":"...","D":"..."},"correctAnswer":"A|B|C|D","titaAnswer":"...","explanation":"...","cat_relevance":"High|Medium|Low"}]}.
+`;
 }
 
 
