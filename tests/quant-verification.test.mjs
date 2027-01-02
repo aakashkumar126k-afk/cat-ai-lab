@@ -9,6 +9,21 @@ test("safe evaluator supports arithmetic and modulo", () => {
   assert.equal(evaluateSafeArithmetic("17 % 5"), 2);
   assert.equal(evaluateSafeArithmetic("2 ** 5"), 32);
 });
+test("safe evaluator supports the exact nested Averages and Base Systems retest expressions", () => {
+  const cases = [
+    ["((12*48) - (12*45) + 90)/3", 42],
+    ["((20*33) - (16*31))/4", 41],
+    ["((12*48) - (12*45) + (4*30))", 156],
+    ["2*8**2 + 0*8 + 5", 133],
+    ["1*5**2 + 0*5 + 1", 26],
+  ];
+  for (const [expression, expected] of cases) assert.equal(evaluateSafeArithmetic(expression), expected, expression);
+});
+test("safe evaluator permits only a verified numeric equality suffix and code fences", () => {
+  assert.equal(evaluateSafeArithmetic("`((12*48)-(12*45)+90)/3 = 42`"), 42);
+  assert.throws(() => evaluateSafeArithmetic("12*3 = 37"));
+  assert.throws(() => evaluateSafeArithmetic("12*3 = process.exit()"));
+});
 test("safe evaluator supports approved math functions", () => {
   assert.equal(evaluateSafeArithmetic("sqrt(81)"), 9);
   assert.equal(evaluateSafeArithmetic("abs(-7)"), 7);
