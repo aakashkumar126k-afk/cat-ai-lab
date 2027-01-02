@@ -585,7 +585,7 @@ function passesDifficultyGate(
   }
 
   if (sectionLabel === "Number System") {
-    const numCues = /(remainder|divisible|divided by|factorial|!|digit|digits|factor|factors|multiple|hcf|lcm|prime|co-prime|coprime|base|radix|cyclicity|unit digit|positional numeral|\(\s*[0-9a-z]+\s*\)\s*_\s*\d+|base[- ]\\d+)/i;
+    const numCues = /(remainder|divisible|divided by|factorial|!|digit|digits|factor|factors|multiple|hcf|lcm|prime|co-prime|coprime|base|radix|cyclicity|unit digit|positional numeral|\(\s*[0-9a-z]+\s*\)\s*_\s*\d+|base[- ]\d+)/i;
     if (!numCues.test(lower)) {
       return {
         passed: false,
