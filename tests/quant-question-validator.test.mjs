@@ -114,6 +114,7 @@ test("fails closed on symbolic base searches that exceed the deterministic work 
 test("recognizes positional Base Systems notation as Number System and rejects two unknown bases", () => {
  assert.equal(validateBaseDigits("Convert (123)_4 to decimal."), true);
  assert.equal(validateBaseDigits("Convert (123)_4 + (21)_5 to decimal."), true);
+ assert.equal(validateBaseDigits("Convert (123)_4 + (21)_5 to decimal."), true, "valid operands must not be forced to equal each other");
  assert.equal(validateBaseDigits("Find N if (123)_p = (21)_q for integer bases p and q."), false);
  assert.equal(validateBaseDigits("The numeral (abc)_7 equals (1d2)_9 with four unknown digits; find N."), false);
 });
