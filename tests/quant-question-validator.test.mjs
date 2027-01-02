@@ -102,6 +102,7 @@ test("treats symbolic Base Systems letters separately from literal numeric digit
   assert.equal(validateBaseDigits("Convert (190)_9 to decimal."), false);
   assert.equal(validateBaseDigits("Convert (25)_5 to decimal."), false);
   assert.equal(validateBaseDigits("Convert (G1)_16 to decimal."), false);
+  assert.equal(validateBaseDigits("Convert (G1)_16 to decimal, where G is an explicitly unknown digit."), true);
 });
 test("accepts and rejects the requested variable-base equality examples", () => {
   assert.equal(validateBaseDigits("An integer N is represented as (31)_b and also as (100)_{b-1}. Find the base b.", "5"), true);
