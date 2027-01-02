@@ -40,6 +40,7 @@ function equalNumeric(a: string, b: string): boolean {
 import { rejectFakeExpression } from "./quantExpressionGrounding";
 import { getGroqVerifierFallbackModels } from "./quantVerifierModels";
 import { isCompleteJsonObject } from "./quantProviderRuntime";
+import { verifyBaseSystemProof, type BaseSystemProof } from "./quantBaseSystemProof";
 export { rejectFakeExpression };
 
 
@@ -53,11 +54,16 @@ async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   } finally { if (timer) clearTimeout(timer); }
 }
 
-async function independentSolve(question: string, apiKey: string, deadlineAt = Date.now() + 30000, generatorProvider = "", onAttempt?: (provider: string, model: string) => void, onRawExpression?: (expression: string) => void): Promise<{ answer: string; expression: string; provider: string; model: string } | null> {
+async function independentSolve(question: string, apiKey: string, deadlineAt = Date.now() + 30000, generatorProvider = "", onAttempt?: (provider: string, model: string) => void, onRawExpression?: (expression: string) => void): Promise<{ answer: string; expression: string; provider: string; model: string; baseProof?: BaseSystemProof } | null> {
   if (!apiKey) throw new Error("Independent verifier API key is missing; fail-closed.");
   const ai = new GoogleGenAI({ apiKey });
-  const prompt = `Independently solve this CAT Quant question using question text only; ignore supplied answers and working. Check consistency, uniqueness, integer/count constraints, and every stated-base digit (0..base-1). The expression field MUST contain ONLY a pure arithmetic expression (numbers, parentheses, +, -, *, /, **, decimals and whitespace); NEVER include an equals sign, answer, backticks, LaTeX delimiters, units, prose, or code fences. For Averages derive weighted totals; for Base Systems convert each digit position using base powers. For a valid question return a fresh arithmetic expression using at least two distinct question values and the actual calculation path; never use constants, placeholders or invented inputs. Return valid=false for contradiction, ambiguity, impossibility or non-uniqueness. JSON only: {"valid":true,"answer":"exact numeric answer","expression":"grounded arithmetic expression","reason":"brief"}
-Question: ${question}`;
+  const isBaseSystemQuestion = /\\bbase\\b|\\bradix\\b|\\bpositional numeral\\b|\\bbase-[0-9]+\\b/i.test(question);
+  const isAveragesQuestion = /\\baverage\\b|\\baverages\\b/i.test(question);
+  const prompt = `Independently solve this CAT Quant question using question text only; ignore supplied answers and working. Check consistency, uniqueness, integer/count constraints, and every stated-base digit (0..base-1). Return valid=false for contradiction, ambiguity, impossibility or non-uniqueness. Never assume missing values.
+For AVERAGES: before writing freshExpression, provide stepWorking with three explicitly labelled states: Initial (count and total), After leave/transfer (updated count and updated total), Final (final count and final total). Derive the requested answer only from the final state; never reuse the initial total as the final total. The fresh expression must independently calculate the target answer using the correct final count and total.
+For BASE SYSTEMS: return baseProof with lhsExpression and rhsExpression after substituting all solved bases/digits, answerExpression for the exact requested target (which may be a base, a symbolic digit, or a decimal numeral value), baseAssignments as a map of solved base variables to integers, and digitAssignments as a map of solved digit variables to objects {value,base,leading}. Every expression must contain only safe arithmetic. Deterministically verify lhsExpression equals rhsExpression. Every solved base must be an integer 2..36; every solved digit must satisfy 0 <= value < base; leading digits must be nonzero. answerExpression must evaluate exactly to answer. Do not return a proof if equality, validity, or uniqueness is not established.
+For non-base questions, expression must be a fresh pure arithmetic expression computing the exact answer and use at least two distinct grounded question values. JSON only. Shape: {"valid":true,"answer":"exact numeric answer","expression":"grounded arithmetic expression","stepWorking":"Averages state ledger when applicable","baseProof":{"lhsExpression":"...","rhsExpression":"...","answerExpression":"...","baseAssignments":{"b":5},"digitAssignments":{"A":{"value":3,"base":4,"leading":true}}},"reason":"brief"}
+Question: ${question}`
   let response: any = null;
   const failures: string[] = [];
   let responseMeta = { provider: "", model: "" };
@@ -138,16 +144,33 @@ Question: ${question}`;
   try { parsed = parseVerifierJson(response.text); }
   catch { throw new Error("Independent verifier returned invalid JSON."); }
   if (parsed?.valid !== true) { const reason = String(parsed?.reason || "Independent verifier marked the question invalid."); throw new Error((/ambiguous|underdetermined|not uniquely|non-unique|multiple solutions/i.test(reason) ? "VERIFIER_AMBIGUOUS_REJECTED: " : "VERIFIER_MATH_REJECTED: ") + reason); }
-  if (typeof parsed.answer !== "string" || typeof parsed.expression !== "string") throw new Error("VERIFIER_EXPRESSION_PARSE_FAILED: Verifier JSON omitted answer or grounded expression.");
-  onRawExpression?.(parsed.expression);
-  const fake = rejectFakeExpression(question, parsed.expression, evaluateSafeArithmetic);
-  if (fake) throw new Error("VERIFIER_MATH_REJECTED: " + fake);
+  if (typeof parsed.answer !== "string") throw new Error("VERIFIER_EXPRESSION_PARSE_FAILED: Verifier JSON omitted answer.");
+  let baseProof: BaseSystemProof | undefined;
+  let finalExpression = typeof parsed.expression === "string" ? parsed.expression : "";
+  if (isBaseSystemQuestion) {
+    if (!parsed.baseProof || typeof parsed.baseProof !== "object") throw new Error("VERIFIER_EXPRESSION_PARSE_FAILED: Base Systems verifier omitted its deterministic equality proof.");
+    baseProof = parsed.baseProof as BaseSystemProof;
+    const proof = verifyBaseSystemProof(baseProof, parsed.answer);
+    if (!proof.valid) throw new Error("VERIFIER_MATH_REJECTED: " + proof.reason);
+    finalExpression = baseProof.answerExpression;
+  } else {
+    if (typeof parsed.expression !== "string") throw new Error("VERIFIER_EXPRESSION_PARSE_FAILED: Verifier JSON omitted grounded expression.");
+    if (isAveragesQuestion) {
+      const working = String(parsed.stepWorking || "");
+      if (working.length < 40 || !/initial/i.test(working) || !/after\\s+(?:leave|transfer)/i.test(working) || !/final/i.test(working) || !/count/i.test(working) || !/total/i.test(working)) {
+        throw new Error("VERIFIER_EXPRESSION_PARSE_FAILED: Averages verifier omitted the required Initial -> After leave/transfer -> Final count-and-total state ledger.");
+      }
+    }
+    const fake = rejectFakeExpression(question, parsed.expression, evaluateSafeArithmetic);
+    if (fake) throw new Error("VERIFIER_MATH_REJECTED: " + fake);
+  }
+  onRawExpression?.(finalExpression);
   let evaluated: number;
-  try { evaluated = evaluateSafeArithmetic(parsed.expression); }
+  try { evaluated = evaluateSafeArithmetic(finalExpression); }
   catch (error) { throw new Error("VERIFIER_EXPRESSION_PARSE_FAILED: Fresh verifier expression is unsafe: " + (error instanceof Error ? error.message : String(error))); }
   const parsedAnswer = numeric(parsed.answer);
   if (!parsedAnswer || !equalNumeric(String(evaluated), parsedAnswer.primary)) throw new Error("VERIFIER_MATH_REJECTED: Fresh verifier expression evaluates to " + String(evaluated) + " but verifier answer is " + String(parsed.answer) + ".");
-  return { answer: parsed.answer, expression: parsed.expression, ...responseMeta };
+  return { answer: parsed.answer, expression: finalExpression, ...(baseProof ? { baseProof } : {}), ...responseMeta };
 }
 
 export { getGroqVerifierFallbackModels } from "./quantVerifierModels";
