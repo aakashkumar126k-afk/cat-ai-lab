@@ -666,7 +666,7 @@ async function generateWithGemini(
 
 async function generateWithGroq(prompt:string,modelName:string,apiKey:string):Promise<{content:string;usedModel:string}>{
  const response=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+apiKey},body:JSON.stringify({model:modelName,messages:[{role:"system",content:"You are a senior CAT Quant paper setter. Return only one valid JSON object with a questions array. Do not emit chain-of-thought or reasoning outside JSON."},{role:"user",content:prompt}],response_format:{type:"json_object"},temperature:0.25,reasoning_effort:"low",max_completion_tokens:6000}),signal:AbortSignal.timeout(16000)});
- if(!response.ok){const details=(await response.text()).slice(0,300);const retryAfterMs=parseRetryAfterMs(response.headers);throw Object.assign(new Error("Groq ("+modelName+") failed with status "+response.status+": "+details),{status:response.status,retryAfterMs});}
+ if(!response.ok){const details=(await response.text()).slice(0,500);const bodyRetry=details.match(/(?:try again in|retry in)\s*([\d.]+)\s*s/i);const retryAfterMs=parseRetryAfterMs(response.headers)||(bodyRetry?Number(bodyRetry[1])*1000:0);throw Object.assign(new Error("Groq ("+modelName+") failed with status "+response.status+": "+details),{status:response.status,retryAfterMs});}
  const data=await response.json(),message=data?.choices?.[0]?.message,raw=message?.content;
  const content=typeof raw==="string"?raw:Array.isArray(raw)?raw.map((part:any)=>part?.text||"").join(""):"";
  const cleaned=content.replace(/<think>[\s\S]*?<\/think>/gi,"").trim();
