@@ -69,10 +69,10 @@ export function questionAnswersEquivalent(question: string, a: number, b: number
   if (direct) return true;
   const text = String(question || "");
   let scale = 1;
-  if (/\\b(?:in\\s+)?(?:₹\\s*)?crores?\\b|\\bcrore\\s+rupees?\\b/i.test(text)) scale = 1e7;
-  else if (/\\b(?:in\\s+)?(?:₹\\s*)?lakhs?\\b|\\blakh\\s+rupees?\\b/i.test(text)) scale = 1e5;
-  else if (/\\b(?:in\\s+)?(?:₹\\s*)?thousands?\\b|\\bthousand\\s+rupees?\\b/i.test(text)) scale = 1e3;
-  else if (/(?:₹|\\bRs\\.?|\\brupees?\\b)/i.test(text) && /\\b\\d{1,3}(?:,\\d{3})+\\b/.test(text) && /\\b(?:salary|wage|income|earning)\\b/i.test(text)) scale = 1e3;
+  if (/\b(?:in\s+)?(?:₹\s*)?crores?\b|\bcrore\s+rupees?\b/i.test(text)) scale = 1e7;
+  else if (/\b(?:in\s+)?(?:₹\s*)?lakhs?\b|\blakh\s+rupees?\b/i.test(text)) scale = 1e5;
+  else if (/\b(?:in\s+)?(?:₹\s*)?thousands?\b|\bthousand\s+rupees?\b/i.test(text)) scale = 1e3;
+  else if (/(?:₹|\bRs\.?|\brupees?\b)/i.test(text) && /\b\d{1,3}(?:,\d{3})+\b/.test(text) && /\b(?:salary|wage|income|earning)\b/i.test(text)) scale = 1e3;
   if (scale === 1) return false;
   const scaledA = a * scale;
   return Math.abs(scaledA - b) <= 1e-9 * Math.max(1, Math.abs(b)) || Math.abs(a - b * scale) <= 1e-9 * Math.max(1, Math.abs(a));
