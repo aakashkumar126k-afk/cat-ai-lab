@@ -60,7 +60,7 @@ async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   } finally { if (timer) clearTimeout(timer); }
 }
 
-async function independentSolve(question: string, apiKey: string, deadlineAt = Date.now() + 30000, generatorProvider = "", onAttempt?: (provider: string, model: string) => void, onRawExpression?: (expression: string) => void): Promise<{ answer: string; reportedAnswer: string; evaluatedValue: number; expression: string; provider: string; model: string; baseProof?: BaseSystemProof } | null> {
+async function independentSolve(question: string, apiKey: string, deadlineAt = Date.now() + 30000, generatorProvider = "", onAttempt?: (provider: string, model: string) => void, onRawExpression?: (expression: string, reportedAnswer?: string) => void): Promise<{ answer: string; reportedAnswer: string; evaluatedValue: number; expression: string; provider: string; model: string; baseProof?: BaseSystemProof } | null> {
   if (!apiKey) throw new Error("Independent verifier API key is missing; fail-closed.");
   const ai = new GoogleGenAI({ apiKey });
   const isBaseSystemQuestion = /\bbase\b|\bradix\b|\bpositional numeral\b|\bbase-[0-9]+\b|\(\s*[0-9a-z]+\s*\)\s*_\s*\d+/i.test(question);
@@ -149,7 +149,7 @@ Question: ${question}`
   try { parsed = parseVerifierJson(response.text); }
   catch { throw new Error("Independent verifier returned invalid JSON."); }
   const capturedExpression = typeof parsed?.expression === "string" ? parsed.expression : typeof parsed?.baseProof?.answerExpression === "string" ? parsed.baseProof.answerExpression : "";
-  if (capturedExpression) onRawExpression?.(capturedExpression);
+  if (capturedExpression) onRawExpression?.(capturedExpression, String(parsed?.answer ?? ""));
   if (parsed?.valid !== true) { const reason = String(parsed?.reason || "Independent verifier marked the question invalid."); throw new Error((/ambiguous|underdetermined|not uniquely|non-unique|multiple solutions/i.test(reason) ? "VERIFIER_AMBIGUOUS_REJECTED: " : "VERIFIER_MATH_REJECTED: ") + reason); }
   let baseProof: BaseSystemProof | undefined;
   let finalExpression = typeof parsed.expression === "string" ? parsed.expression : "";
@@ -168,7 +168,7 @@ Question: ${question}`
     const fake = rejectFakeExpression(question, parsed.expression, evaluateSafeArithmetic);
     if (fake) throw new Error("VERIFIER_MATH_REJECTED: " + fake);
   }
-  onRawExpression?.(finalExpression);
+  onRawExpression?.(finalExpression, String(parsed.answer ?? ""));
   let resolved: { answer: string; reportedAnswer: string; evaluatedValue: number };
   try { resolved = resolveVerifierExpression(finalExpression, parsed.answer); }
   catch (error) { throw new Error("VERIFIER_EXPRESSION_PARSE_FAILED: Fresh verifier expression is unsafe: " + (error instanceof Error ? error.message : String(error))); }
@@ -184,7 +184,7 @@ Question: ${question}`
 export { getGroqVerifierFallbackModels } from "./quantVerifierModels";
 
 export type VerificationStatus = "verified" | "math_rejected" | "infra_failed" | "expression_parse_failed" | "ambiguous_rejected";
-export async function verifyGeneratedQuestion(q: QuantVerificationQuestion, apiKey: string, deadlineAt = Date.now() + 30000, generatorProvider = "", onAttempt?: (provider: string, model: string) => void, onRawExpression?: (expression: string) => void): Promise<{ status: VerificationStatus; verified: boolean; reason: string; provider?: string | null; model?: string | null; expression?: string; evaluatedValue?: number; reportedAnswer?: string }> {
+export async function verifyGeneratedQuestion(q: QuantVerificationQuestion, apiKey: string, deadlineAt = Date.now() + 30000, generatorProvider = "", onAttempt?: (provider: string, model: string) => void, onRawExpression?: (expression: string, reportedAnswer?: string) => void): Promise<{ status: VerificationStatus; verified: boolean; reason: string; provider?: string | null; model?: string | null; expression?: string; evaluatedValue?: number; reportedAnswer?: string }> {
   const isBaseSystemQuestion = /\bbase\b|\bradix\b|\bpositional numeral\b|\bbase-[0-9]+\b|\(\s*[0-9a-z]+\s*\)\s*_\s*\d+/i.test(q.question);
   if (!isBaseSystemQuestion) {
     const expected = numeric(q.verification.expected);
