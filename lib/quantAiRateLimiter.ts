@@ -82,3 +82,9 @@ export function providerCooldownForFailure(provider: string, status: number, ret
   if (provider === "OpenRouter" && status === 0) return 15000;
   return 0;
 }
+
+/** Return a bounded same-model Groq retry delay for short 429 reset windows. */
+export function getGroq429RetryDelayMs(retryAfterMs: number): number | null {
+  if (!Number.isFinite(retryAfterMs) || retryAfterMs <= 0 || retryAfterMs > 12_000) return null;
+  return Math.ceil(retryAfterMs) + 500;
+}
