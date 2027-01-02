@@ -351,7 +351,7 @@ function safeJsonParse(raw: string): any {
     return JSON.parse(raw);
   } catch {
     const repaired = raw
-      .replace(/\\(?!["\\/bfnrtu])/g, "\\\\")
+      .replace(/\(?!["\\/bfnrtu])/g, "\\\\")
       .replace(/[\u0000-\u0019]+/g, " ");
     return JSON.parse(repaired);
   }
@@ -617,8 +617,8 @@ function passesDifficultyGate(
   }
 
   const conciseBaseSystemMultiStep = sectionLabel === "Number System" && (
-    ([...lower.matchAll(/\\(\\s*[0-9a-z]+\\s*\\)\\s*_\\s*(?:[a-z][a-z0-9]*|\\d+)/gi)].length >= 2 && /(?:=|\\bequals\\b|\\bsame integer\\b|\\bconversion\\b|\\bconverted\\b)/i.test(lower)) ||
-    ([...lower.matchAll(/\\(\\s*[0-9a-z]+\\s*\\)\\s*_\\s*(?:[a-z][a-z0-9]*|\\d+)/gi)].length >= 1 && /\\b(?:if|given that|such that|provided|condition|find the base|determine the base|unknown base)\\b/i.test(lower) && /(?:=|\\bequals\\b)/i.test(lower))
+    ([...lower.matchAll(/\(\s*[0-9a-z]+\s*\)\s*_\s*(?:[a-z][a-z0-9]*|\d+)/gi)].length >= 2 && /(?:=|\bequals\b|\bsame integer\b|\bconversion\b|\bconverted\b)/i.test(lower)) ||
+    ([...lower.matchAll(/\(\s*[0-9a-z]+\s*\)\s*_\s*(?:[a-z][a-z0-9]*|\d+)/gi)].length >= 1 && /\b(?:if|given that|such that|provided|condition|find the base|determine the base|unknown base)\b/i.test(lower) && /(?:=|\bequals\b)/i.test(lower))
   );
   if (!isFoundation && !conciseBaseSystemMultiStep && (words.length < 18 || text.length < 95)) {
     return {
@@ -671,7 +671,7 @@ async function generateWithGemini(
 async function generateWithGroq(prompt:string,modelName:string,apiKey:string,expectedCount:number):Promise<{content:string;usedModel:string}>{
  const groqCount=Math.min(expectedCount,2);
  const groqTitaTarget=groqCount===1?0:Math.max(1,Math.round(groqCount*0.3));
- const groqPrompt=prompt.replace(/^Create \\d+ original IIM CAT Quant questions/m,`Create ${groqCount} original IIM CAT Quant questions`).replace(/FORMAT: \\d+ TITA with clean integer answer; \\d+ MCQ\\./,`FORMAT: ${groqTitaTarget} TITA with clean integer answer; ${groqCount-groqTitaTarget} MCQ.`);
+ const groqPrompt=prompt.replace(/^Create \d+ original IIM CAT Quant questions/m,`Create ${groqCount} original IIM CAT Quant questions`).replace(/FORMAT: \d+ TITA with clean integer answer; \d+ MCQ\./,`FORMAT: ${groqTitaTarget} TITA with clean integer answer; ${groqCount-groqTitaTarget} MCQ.`);
  const response=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+apiKey},body:JSON.stringify({model:modelName,messages:[{role:"system",content:"You are a senior CAT Quant paper setter. Return only one valid JSON object with a questions array. Do not emit chain-of-thought or reasoning outside JSON."},{role:"user",content:groqPrompt}],response_format:{type:"json_object"},temperature:0.25,reasoning_effort:"low",max_completion_tokens:1800}),signal:AbortSignal.timeout(16000)});
  if(!response.ok){const details=(await response.text()).slice(0,500);const bodyRetry=details.match(/(?:try again in|retry in)\s*([\d.]+)\s*s/i);const retryAfterMs=parseRetryAfterMs(response.headers)||(bodyRetry?Number(bodyRetry[1])*1000:0);throw Object.assign(new Error("Groq ("+modelName+") failed with status "+response.status+": "+details),{status:response.status,retryAfterMs});}
  const data=await response.json(),message=data?.choices?.[0]?.message,raw=message?.content;
