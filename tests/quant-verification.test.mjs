@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { evaluateSafeArithmetic, verifyArithmeticPair } from "../lib/quantIndependentVerifier.ts";
-import { getGeminiQuotaCooldownMs } from "../lib/quantAiRateLimiter.ts";
+import { getGeminiQuotaCooldownMs, parseRetryAfterMs, providerCooldownForFailure, openProviderCircuit, providerCooldownRemaining } from "../lib/quantAiRateLimiter.ts";
 
 test("safe evaluator supports arithmetic and modulo", () => {
   assert.equal(evaluateSafeArithmetic("17 % 5"), 2);
@@ -35,4 +35,22 @@ test("opens long cooldown for Gemini daily quota and retry delays over 60 second
 test("evaluates expanded Base Systems positional polynomial with exponent operator",()=>{
  assert.equal(evaluateSafeArithmetic("3 * 8 ** 2 + 4 * 8 + 5"), 229);
  assert.equal(verifyArithmeticPair("3 * 8 ** 2 + 4 * 8 + 5", "229"), true);
+});
+
+test("parses Groq Retry-After seconds and opens provider-specific cooldowns", () => {
+  const headers = new Headers({ "retry-after": "12" });
+  assert.equal(parseRetryAfterMs(headers), 12000);
+  assert.equal(providerCooldownForFailure("Groq", 429, 12000), 12000);
+  assert.equal(providerCooldownForFailure("Groq", 429, 45000), 45000);
+  assert.equal(providerCooldownForFailure("Gemini", 503), 20000);
+  assert.equal(providerCooldownForFailure("OpenRouter", 0), 15000);
+  openProviderCircuit("Groq", "openai/gpt-oss-120b", 5000);
+  assert.ok(providerCooldownRemaining("Groq", "openai/gpt-oss-120b") > 0);
+  assert.equal(providerCooldownRemaining("Groq", "llama-3.3-70b-versatile"), 0);
+});
+test("parses HTTP-date Retry-After without inventing a delay", () => {
+  const now = Date.now();
+  const headers = new Headers({ "retry-after": new Date(now + 8000).toUTCString() });
+  assert.ok(parseRetryAfterMs(headers, now) > 0);
+  assert.equal(parseRetryAfterMs(new Headers()), 0);
 });
