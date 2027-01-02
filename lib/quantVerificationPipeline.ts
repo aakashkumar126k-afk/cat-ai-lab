@@ -66,6 +66,29 @@ Question: ${question}`
   let response: any = null;
   const failures: string[] = [];
   let responseMeta = { provider: "", model: "" };
+  const tryOpenRouter = async () => {
+    const openRouterKey = (process.env.OPENROUTER_API_KEY || "").split(",").map(value => value.trim()).find(Boolean);
+    if (!openRouterKey || response || Date.now() >= deadlineAt - 1000) return;
+    onAttempt?.("OpenRouter", "openai/gpt-oss-120b");
+    try {
+      const fallback = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + openRouterKey, "HTTP-Referer": "https://cat-ai-lab.vercel.app", "X-Title": "CAT AI LAB Quant Verifier" },
+        body: JSON.stringify({ model: "openai/gpt-oss-120b", provider: { require_parameters: true }, response_format: { type: "json_object" }, reasoning: { effort: "low" }, messages: [{ role: "system", content: "You are an independent CAT Quant verifier. Use only the question text. Return strict JSON with valid, answer, expression, reason. Do not invent values." }, { role: "user", content: prompt }], temperature: 0, max_tokens: 900 }),
+        signal: AbortSignal.timeout(Math.max(1000, Math.min(7000, deadlineAt - Date.now()))),
+      });
+      if (!fallback.ok) throw new Error("OpenRouter verifier HTTP " + fallback.status + ": " + (await fallback.text()).slice(0, 500));
+      const payload = await fallback.json();
+      const content = payload?.choices?.[0]?.message?.content;
+      if (!isCompleteJsonObject(content)) throw new Error("OpenRouter verifier returned empty, reasoning-only, or truncated JSON content.");
+      const parsed = parseVerifierJson(content);
+      if (parsed?.valid !== true) { failures.push("OpenRouter verifier marked invalid: " + String(parsed?.reason || "no reason")); return; }
+      response = { text: JSON.stringify(parsed) };
+      responseMeta = { provider: "OpenRouter", model: payload?.model || "openai/gpt-oss-120b" };
+    } catch (error) {
+      failures.push("OpenRouter fallback: " + (error instanceof Error ? error.message : String(error)));
+    }
+  };
   const generatorIsGroq = /^Groq\b/i.test(generatorProvider);
   const preferGroqVerifier = !generatorIsGroq;
   const tryGemini = async () => {
@@ -75,7 +98,9 @@ Question: ${question}`
           model, contents: prompt, config: { responseMimeType: "application/json", temperature: 0 },
         })), Math.max(1000, Math.min(7000, deadlineAt - Date.now())));
         if (!generated.text) throw new Error("Gemini verifier returned empty content.");
-        response = { text: JSON.stringify(parseVerifierJson(generated.text)) };
+        const parsed = parseVerifierJson(generated.text);
+        if (parsed?.valid !== true) { failures.push(model + " verifier marked invalid: " + String(parsed?.reason || "no reason")); return; }
+        response = { text: JSON.stringify(parsed) };
         responseMeta = { provider: "Gemini", model };
         return;
       } catch (error) {
@@ -106,7 +131,9 @@ Question: ${question}`
           const payload = await fallback.json();
           const content = payload?.choices?.[0]?.message?.content;
           if (!isCompleteJsonObject(content)) throw new Error("Groq verifier returned empty, reasoning-only, or truncated JSON content.");
-          response = { text: content.trim() };
+          const parsed = parseVerifierJson(content);
+          if (parsed?.valid !== true) { failures.push("Groq verifier " + model + " marked invalid: " + String(parsed?.reason || "no reason")); continue; }
+          response = { text: JSON.stringify(parsed) };
           responseMeta = { provider: "Groq", model: payload?.model || model };
         } catch (error) {
           failures.push("Groq verifier " + model + ": " + (error instanceof Error ? error.message : String(error)));
@@ -115,28 +142,9 @@ Question: ${question}`
     }
   }
   if (!response && preferGroqVerifier) await tryGemini();
-  if (!response) {
-    const openRouterKey = (process.env.OPENROUTER_API_KEY || "").split(",").map(value => value.trim()).find(Boolean);
-    if (openRouterKey) { onAttempt?.("OpenRouter", "openai/gpt-oss-120b");
-      try {
-        const fallback = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: "Bearer " + openRouterKey, "HTTP-Referer": "https://cat-ai-lab.vercel.app", "X-Title": "CAT AI LAB Quant Verifier" },
-          body: JSON.stringify({ model: "openai/gpt-oss-120b", provider: { require_parameters: true }, response_format: { type: "json_object" }, reasoning: { effort: "low" }, messages: [{ role: "system", content: "You are an independent CAT Quant verifier. Use only the question text. Return strict JSON with valid, answer, expression, reason. Do not invent values." }, { role: "user", content: prompt }], temperature: 0, max_tokens: 900 }),
-          signal: AbortSignal.timeout(Math.max(1000, Math.min(7000, deadlineAt - Date.now()))),
-        });
-        if (!fallback.ok) throw new Error("OpenRouter verifier HTTP " + fallback.status + ": " + (await fallback.text()).slice(0, 500));
-        const payload = await fallback.json();
-        const text = payload?.choices?.[0]?.message?.content;
-        if (!isCompleteJsonObject(text)) throw new Error("OpenRouter verifier returned empty, reasoning-only, or truncated JSON content.");
-        const cleaned = text.replace(/^```(?:json)?/i, "").replace(/```$/i, "").trim();
-        response = { text: JSON.stringify(parseVerifierJson(cleaned)) };
-        responseMeta = { provider: "OpenRouter", model: payload?.model || "openai/gpt-oss-120b" };
-      } catch (error) {
-        failures.push("OpenRouter fallback: " + (error instanceof Error ? error.message : String(error)));
-      }
-    }
-  }
+  // A Groq-generated batch is verified off-bucket first: Gemini, then OpenRouter, then Groq only as last resort.
+  if (!response && generatorIsGroq) await tryOpenRouter();
+  if (!response && !generatorIsGroq) await tryOpenRouter();
   if (!response) throw new Error("All independent verifier models/providers failed: " + failures.join(" | "));
   if (!response.text) throw new Error("Independent verifier returned an empty response.");
   let parsed: any;
