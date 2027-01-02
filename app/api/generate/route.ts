@@ -618,7 +618,7 @@ function passesDifficultyGate(
 
   const baseNumeralCount = [...lower.matchAll(/\\?\(\s*[0-9a-z\s]+\s*\\?\)\s*_\s*(?:[a-z][a-z0-9]*|\d+)/gi)].length;
   const conciseBaseSystemMultiStep = sectionLabel === "Number System" && (
-    (baseNumeralCount >= 2 && /(?:=|\bequals\b|\bsame integer\b|\bconversion\b|\bconverted\b|\bproduct\b|\bmultiply\b|\bsum\b|\badded\b|\baddition\b|\bdifference\b|\bsubtract\b)/i.test(lower)) ||
+    (baseNumeralCount >= 2 && /(?:=|\bequals\b|\bsame integer\b|\bsame decimal value\b|\bequal(?:s)?\s+to\b|\bconversion\b|\bconverted\b|\bproduct\b|\bmultiply\b|\bsum\b|\badded\b|\baddition\b|\bdifference\b|\bsubtract\b)/i.test(lower)) ||
     (baseNumeralCount >= 1 && /\b(?:if|given that|such that|provided|condition|find the base|determine the base|unknown base|what is the value of [a-z]|find the value of [a-z]|determine [a-z]|solve for [a-z]|in base [a-z])\b/i.test(lower) && /(?:=|\bequals\b)/i.test(lower))
   );
   if (!isFoundation && !conciseBaseSystemMultiStep && (words.length < 18 || text.length < 95)) {
