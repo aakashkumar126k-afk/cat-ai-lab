@@ -110,6 +110,8 @@ Question: ${question}`
     }
   };
   if (!preferGroqVerifier) await tryGemini();
+  // Groq generation and verification use the same TPM bucket; try Gemini and OpenRouter before Groq.
+  if (!response && generatorIsGroq) await tryOpenRouter();
   if (!response) {
     const groqKey = (process.env.GROQ_API_KEY || "").split(",").map(value => value.trim()).find(Boolean);
     if (groqKey) {
@@ -143,8 +145,6 @@ Question: ${question}`
     }
   }
   if (!response && preferGroqVerifier) await tryGemini();
-  // A Groq-generated batch is verified off-bucket first: Gemini, then OpenRouter, then Groq only as last resort.
-  if (!response && generatorIsGroq) await tryOpenRouter();
   if (!response && !generatorIsGroq) await tryOpenRouter();
   if (!response && invalidReasons.length) throw new Error("VERIFIER_MATH_REJECTED: " + invalidReasons[0]);
   if (!response) throw new Error("All independent verifier models/providers failed: " + failures.join(" | "));
