@@ -1004,9 +1004,10 @@ async function generateExactTopicQuestions(
       }
 
       let verifierRawExpression = "";
+      let verifierReportedAnswer = "";
       const verifierAttempts: Array<{ provider: string; model: string }> = [];
       try {
-        const verification = await verifyGeneratedQuestion(candidate, getApiKeys("GEMINI_API_KEY")[0] || "", deadlineAt - 5000, batch.provider, (provider, model) => { verifierAttempts.push({ provider, model }); recordVerifierAttempt(verifierProvidersUsed, verifierModelsUsed, provider, model); }, expression => { verifierRawExpression = expression; });
+        const verification = await verifyGeneratedQuestion(candidate, getApiKeys("GEMINI_API_KEY")[0] || "", deadlineAt - 5000, batch.provider, (provider, model) => { verifierAttempts.push({ provider, model }); recordVerifierAttempt(verifierProvidersUsed, verifierModelsUsed, provider, model); }, (expression, reportedAnswer) => { verifierRawExpression = expression; verifierReportedAnswer = reportedAnswer || ""; });
         if (verification.provider) recordVerifierAttempt(verifierProvidersUsed, verifierModelsUsed, verification.provider, verification.model || "");
         if (!verification.verified) {
           const verifierCounters = { verifierInfraFailures, verifierExpressionParseFailures, verifierMathRejections, verifierAmbiguousRejections };
@@ -1016,13 +1017,13 @@ async function generateExactTopicQuestions(
           verifierMathRejections = verifierCounters.verifierMathRejections;
           verifierAmbiguousRejections = verifierCounters.verifierAmbiguousRejections;
           console.warn("Quant verification rejected (" + sectionLabel + "):", verification.reason);
-          await logRejected(candidate, "verification", verification.reason || "Independent mathematical verification failed.", batch.provider, verification.reason || "No verifier reason returned.", verification.expression || verifierRawExpression, { evaluatedValue: verification.evaluatedValue, reportedAnswer: verification.reportedAnswer, attempts: verifierAttempts });
+          await logRejected(candidate, "verification", verification.reason || "Independent mathematical verification failed.", batch.provider, verification.reason || "No verifier reason returned.", verification.expression || verifierRawExpression, { evaluatedValue: verification.evaluatedValue, reportedAnswer: verification.reportedAnswer || verifierReportedAnswer, attempts: verifierAttempts });
           continue;
         }
       } catch (err) {
         console.error("Math verification error:", err);
         verifierInfraFailures += 1;
-        await logRejected(candidate, "verification", err instanceof Error ? err.message : "Math verification threw an unknown error.", batch.provider, err instanceof Error ? err.message : "Unknown verifier exception.", verifierRawExpression, { attempts: verifierAttempts });
+        await logRejected(candidate, "verification", err instanceof Error ? err.message : "Math verification threw an unknown error.", batch.provider, err instanceof Error ? err.message : "Unknown verifier exception.", verifierRawExpression, { reportedAnswer: verifierReportedAnswer, attempts: verifierAttempts });
         continue;
       }
 
