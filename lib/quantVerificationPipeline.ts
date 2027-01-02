@@ -1,5 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
-import { runPacedGeminiRequest } from "./quantAiRateLimiter";
+import { runPacedGeminiRequest, providerCooldownRemaining, openProviderCircuit, parseRetryAfterMs } from "./quantAiRateLimiter";
 import { evaluateSafeArithmetic, verifyArithmeticPair } from "./quantIndependentVerifier";
 
 export type QuantVerificationQuestion = {
@@ -92,10 +92,10 @@ async function independentSolve(question: string, apiKey: string, deadlineAt = D
         const fallback = await fetch("https://api.groq.com/openai/v1/chat/completions", {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: "Bearer " + groqKey },
-          body: JSON.stringify({ model: "openai/gpt-oss-120b", messages: [{ role: "system", content: "Independently verify CAT Quant. Use only the question text. Return JSON with valid, answer, expression, reason. Do not emit reasoning outside JSON." }, { role: "user", content: prompt }], response_format: { type: "json_object" }, temperature: 0, max_tokens: 900 }),
+          body: JSON.stringify({ model: "openai/gpt-oss-120b", messages: [{ role: "system", content: "Independently verify CAT Quant. Use only the question text. Return JSON with valid, answer, expression, reason. Do not emit reasoning outside JSON." }, { role: "user", content: prompt }], response_format: { type: "json_object" }, temperature: 0, max_tokens: 600 }),
           signal: AbortSignal.timeout(Math.max(1000, Math.min(7000, deadlineAt - Date.now()))),
         });
-        if (!fallback.ok) throw new Error("Groq verifier HTTP " + fallback.status);
+        if (!fallback.ok) { const retry=parseRetryAfterMs(fallback.headers); if(fallback.status===429) openProviderCircuit("Groq","openai/gpt-oss-120b",retry>15000?30000:Math.max(5000,retry)); throw new Error("Groq verifier HTTP " + fallback.status + " retry-after-ms="+retry); }
         const payload = await fallback.json();
         const content = payload?.choices?.[0]?.message?.content;
         if (typeof content !== "string" || !content.trim() || !content.includes("{")) throw new Error("Groq verifier returned empty or reasoning-only content.");
@@ -143,10 +143,11 @@ async function independentSolve(question: string, apiKey: string, deadlineAt = D
   return { answer: parsed.answer, expression: parsed.expression, ...responseMeta };
 }
 
-export async function verifyGeneratedQuestion(q: QuantVerificationQuestion, apiKey: string, deadlineAt = Date.now() + 30000, generatorProvider = ""): Promise<{ verified: boolean; reason: string; provider?: string | null; model?: string | null }> {
+export type VerificationStatus = "verified" | "math_rejected" | "infra_failed";
+export async function verifyGeneratedQuestion(q: QuantVerificationQuestion, apiKey: string, deadlineAt = Date.now() + 30000, generatorProvider = ""): Promise<{ status: VerificationStatus; verified: boolean; reason: string; provider?: string | null; model?: string | null }> {
   const expected = numeric(q.verification.expected);
   if (!expected || !pythonCheckSafe(q.verification.expression, expected.primary)) {
-    return { verified: false, reason: "Generator expression check failed." };
+    return { status: "math_rejected", verified: false, reason: "Generator expression check failed." };
   }
   const fake = rejectFakeExpression(q.question, q.verification.expression, evaluateSafeArithmetic);
   if (fake) return { verified: false, reason: fake };
@@ -165,7 +166,7 @@ export async function verifyGeneratedQuestion(q: QuantVerificationQuestion, apiK
       return { verified: false, reason: "TITA answer must be a safe integer." };
     }
     if (!equalNumeric(solved.primary, q.titaAnswer)) return { verified: false, reason: "Independent answer does not match TITA." };
-    return { verified: true, reason: "Fresh independent calculation + deterministic checks passed.", provider: independent.provider, model: independent.model };
+    return { status: "verified", verified: true, reason: "Fresh independent calculation + deterministic checks passed.", provider: independent.provider, model: independent.model };
   }
   const proposed = numeric(q.options[q.correctAnswer]);
   if (!proposed) return { verified: false, reason: "Correct MCQ option is not numeric." };
@@ -183,8 +184,8 @@ function pythonCheckSafe(expression: string, expected: string): boolean {
   return verifyArithmeticPair(expression, expected);
 }
 
-export async function verifyGeneratedBatch<T extends QuantVerificationQuestion>(questions: T[], apiKey: string, concurrency = 2): Promise<Array<{ question: T; result: { verified: boolean; reason: string } }>> {
-  const output: Array<{ question: T; result: { verified: boolean; reason: string } }> = [];
+export async function verifyGeneratedBatch<T extends QuantVerificationQuestion>(questions: T[], apiKey: string, concurrency = 2): Promise<Array<{ question: T; result: { status: VerificationStatus; verified: boolean; reason: string } }>> {
+  const output: Array<{ question: T; result: { status: VerificationStatus; verified: boolean; reason: string } }> = [];
   let cursor = 0;
   const workers = Array.from({ length: Math.max(1, Math.min(2, concurrency, questions.length)) }, async () => {
     while (true) {
@@ -192,7 +193,7 @@ export async function verifyGeneratedBatch<T extends QuantVerificationQuestion>(
       if (index >= questions.length) return;
       const question = questions[index];
       try { output[index] = { question, result: await verifyGeneratedQuestion(question, apiKey) }; }
-      catch (error) { output[index] = { question, result: { verified: false, reason: error instanceof Error ? error.message : "Verification failed; fail-closed." } }; }
+      catch (error) { output[index] = { question, result: { status: "infra_failed", verified: false, reason: error instanceof Error ? error.message : "Verification infrastructure failed." } }; }
     }
   });
   await Promise.all(workers);
