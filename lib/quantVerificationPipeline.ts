@@ -56,6 +56,7 @@ async function independentSolve(question: string, apiKey: string, deadlineAt = D
   const ai = new GoogleGenAI({ apiKey });
   const prompt = `Independently solve this CAT Quant question using question text only; ignore supplied answers and working. Check consistency, uniqueness, integer/count constraints, and every stated-base digit (0..base-1). For Averages derive weighted totals; for Base Systems convert each digit position using base powers. For a valid question return a fresh arithmetic expression using at least two distinct question values and the actual calculation path; never use constants, placeholders or invented inputs. Return valid=false for contradiction, ambiguity, impossibility or non-uniqueness. JSON only: {"valid":true,"answer":"exact numeric answer","expression":"grounded arithmetic expression","reason":"brief"}
 Question: ${question}`;
+  let response: any = null;
   const failures: string[] = [];
   let responseMeta = { provider: "", model: "" };
   const generatorIsGroq = /^Groq\b/i.test(generatorProvider);
