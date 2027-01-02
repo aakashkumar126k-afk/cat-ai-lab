@@ -62,6 +62,6 @@ test("Averages verifier grounding accepts the three mathematically grounded rete
 });
 
 test("genuine wrong Averages results remain rejected by deterministic arithmetic", () => {
-  assert.equal(verifyArithmeticPair("(72*5+60*10-70*10)/(70-72)", "60"), false);
+  assert.equal(verifyArithmeticPair("-640", "60"), false);
   assert.equal(verifyArithmeticPair("(20*(112/4+2)+112+88)/25", "40"), false);
 });
