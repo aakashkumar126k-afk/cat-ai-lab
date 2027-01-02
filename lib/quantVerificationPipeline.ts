@@ -38,6 +38,7 @@ function equalNumeric(a: string, b: string): boolean {
 }
 
 import { rejectFakeExpression } from "./quantExpressionGrounding";
+import { getGroqVerifierFallbackModels } from "./quantVerifierModels";
 export { rejectFakeExpression };
 
 
@@ -143,7 +144,7 @@ Question: ${question}`;
   return { answer: parsed.answer, expression: parsed.expression, ...responseMeta };
 }
 
-export function getGroqVerifierFallbackModels(): string[] { return ["openai/gpt-oss-120b", "llama-3.3-70b-versatile"]; }
+export { getGroqVerifierFallbackModels } from "./quantVerifierModels";
 
 export type VerificationStatus = "verified" | "math_rejected" | "infra_failed";
 export async function verifyGeneratedQuestion(q: QuantVerificationQuestion, apiKey: string, deadlineAt = Date.now() + 30000, generatorProvider = ""): Promise<{ status: VerificationStatus; verified: boolean; reason: string; provider?: string | null; model?: string | null }> {
