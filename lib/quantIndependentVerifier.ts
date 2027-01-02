@@ -46,9 +46,18 @@ export function extractSafeVerifierExpression(input: string): string {
   for (let i = segments.length - 1; i >= 0; i--) {
     const segment = segments[i];
     const equals = segment.lastIndexOf("=");
-    const candidate = (equals >= 0 ? segment.slice(equals + 1) : segment).trim().replace(/^\`+|\`+$/g, "").trim();
-    if (!candidate || candidate.length > 500) continue;
-    try { evaluateSafeArithmetic(candidate); return candidate; } catch {}
+    const left = equals >= 0 ? segment.slice(0, equals).trim() : "";
+    const right = (equals >= 0 ? segment.slice(equals + 1) : segment).trim().replace(/^\`+|\`+$/g, "").trim();
+    if (!right || right.length > 500) continue;
+    const hasOperation = (value: string) => /(?:\\d|\\))\\s*(?:\\*\\*|[+*/-])\\s*[+-]?(?:\\d|\\()/u.test(value);
+    const candidates: string[] = [];
+    if (hasOperation(right)) candidates.push(right);
+    // If the verifier shows k*x = total, recover x as total/k.
+    const coefficient = left.match(/^(\\d+(?:\\.\\d+)?)\\s*\\*\\s*(?:x|[a-z])$/i);
+    if (coefficient && hasOperation(right)) candidates.unshift("(" + right + ")/(" + coefficient[1] + ")");
+    for (const candidate of candidates) {
+      try { evaluateSafeArithmetic(candidate); return candidate; } catch {}
+    }
   }
   throw Error("Verifier returned no safe final arithmetic expression");
 }
