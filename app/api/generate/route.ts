@@ -815,7 +815,7 @@ async function generateRawBatch(
         errors.push(`${provider.name}: ${message}`);
 
         const providerError = error as Error & { status?: number; retryAfterMs?: number };
-        if (provider.name.startsWith("Groq") && providerError.status === 429 && getGroq429RetryDelayMs(Number(providerError.retryAfterMs)) !== null && attempt < provider.attempts - 1) {
+        if (fallbackTopic.toLowerCase().includes("number system") && provider.name.startsWith("Groq") && providerError.status === 429 && getGroq429RetryDelayMs(Number(providerError.retryAfterMs)) !== null && attempt < provider.attempts - 1) {
           const retryDelay = getGroq429RetryDelayMs(Number(providerError.retryAfterMs))!;
           console.warn("Groq 429 short reset window; retrying same model after", retryDelay, "ms.");
           await wait(retryDelay);
@@ -934,7 +934,8 @@ async function generateExactTopicQuestions(
     catch (error) { console.error("Could not append Quant rejection log:", error); }
   };
 
-  while (shouldContinueReplacementRounds(verified.length, targetCount, safetyRounds, 3, deadlineAt)) {
+  const maxReplacementRounds = topic.toLowerCase().includes("base system") ? 3 : 2;
+  while (shouldContinueReplacementRounds(verified.length, targetCount, safetyRounds, maxReplacementRounds, deadlineAt)) {
     safetyRounds += 1;
     const needed = targetCount - verified.length;
     const requestSize = getReplacementRequestSize(needed, 5);
