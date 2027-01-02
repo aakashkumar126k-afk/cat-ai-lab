@@ -1,4 +1,5 @@
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { evaluateSafeArithmetic, verifyArithmeticPair, resolveVerifierExpression, extractSafeVerifierExpression, questionAnswersEquivalent } from "../lib/quantIndependentVerifier.ts";
 import { rejectFakeExpression } from "../lib/quantExpressionGrounding.ts";
@@ -201,6 +202,21 @@ test("salary answers accept equivalent rupees and thousand-unit scales without r
   assert.equal(questionAnswersEquivalent("Report the final answer in lakhs.", 4400000, 44), true);
   assert.equal(questionAnswersEquivalent("The average experience of newcomers must be an integer.", 10.25, 12), false);
   assert.equal(questionAnswersEquivalent("What is the sum of 20 and 24?", 44, 44000), false);
+});
+
+test("Groq generation is capped at two questions and 1800 completion tokens; Base Systems short-gate exception is scoped", () => {
+  const route = readFileSync(new URL("../app/api/generate/route.ts", import.meta.url), "utf8");
+  assert.match(route, /Math\.min\(expectedCount,\s*2\)/);
+  assert.match(route, /max_completion_tokens:\s*1800/);
+  assert.match(route, /const conciseBaseSystemMultiStep = sectionLabel === "Number System"/);
+  assert.match(route, /!conciseBaseSystemMultiStep && \(words\.length < 18 \|\| text\.length < 95\)/);
+  const trivial = "Convert (10)_2 to decimal.";
+  const conciseEquation = "Find base b if (123)_b = 38.";
+  const numeralCount = value => [...value.toLowerCase().matchAll(/\(\s*[0-9a-z]+\s*\)\s*_\s*(?:[a-z][a-z0-9]*|\d+)/g)].length;
+  assert.equal(numeralCount(trivial), 1);
+  assert.equal(numeralCount(conciseEquation), 1);
+  assert.match(conciseEquation, /\bif\b.*=/i);
+  assert.doesNotMatch(trivial, /\bif\b.*=/i);
 });
 
 test("verifier provider token reservations stay compact", () => {
