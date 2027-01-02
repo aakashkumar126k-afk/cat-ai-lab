@@ -153,7 +153,7 @@ Question: ${question}`;
 export { getGroqVerifierFallbackModels } from "./quantVerifierModels";
 
 export type VerificationStatus = "verified" | "math_rejected" | "infra_failed" | "expression_parse_failed" | "ambiguous_rejected";
-export async function verifyGeneratedQuestion(q: QuantVerificationQuestion, apiKey: string, deadlineAt = Date.now() + 30000, generatorProvider = "", onAttempt?: (provider: string, model: string) => void): Promise<{ status: VerificationStatus; verified: boolean; reason: string; provider?: string | null; model?: string | null }> {
+export async function verifyGeneratedQuestion(q: QuantVerificationQuestion, apiKey: string, deadlineAt = Date.now() + 30000, generatorProvider = "", onAttempt?: (provider: string, model: string) => void, onRawExpression?: (expression: string) => void): Promise<{ status: VerificationStatus; verified: boolean; reason: string; provider?: string | null; model?: string | null }> {
   const expected = numeric(q.verification.expected);
   if (!expected || !pythonCheckSafe(q.verification.expression, expected.primary)) {
     let parseFailed = false; try { evaluateSafeArithmetic(q.verification.expression); } catch { parseFailed = true; }
