@@ -11,11 +11,13 @@ export function rejectFakeExpression(question: string, expression: string, evalu
     /\(\s*([0-9A-F]+)\s*\)\s*_\s*(\d+)/gi,
     /\b([0-9A-F]+)\s+(?:in\s+)?base\s+(\d+)\b/gi,
     /\bin\s+base\s+(\d+)\s+as\s+([0-9A-F]+)\b/gi,
+    /\b([0-9A-F]+)\s*_\s*(\d+)\b/gi,
+    /\b([0-9A-F]+)\s*([₀-₉]+)\b/gu,
   ];
   for (let index = 0; index < basePatterns.length; index++) {
     for (const match of question.matchAll(basePatterns[index])) {
       const digits = index === 3 ? match[2] : match[1];
-      const base = Number(index === 3 ? match[1] : match[2]);
+      const base = Number(index === 3 ? match[1] : index === 5 ? match[2].replace(/[₀-₉]/g, (c: string) => String("₀₁₂₃₄₅₆₇₈₉".indexOf(c))) : match[2]);
       if (!Number.isInteger(base) || base < 2 || base > 36) continue;
       for (const digit of digits.toUpperCase()) {
         const value = parseInt(digit, 36);
