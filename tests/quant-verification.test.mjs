@@ -162,14 +162,15 @@ test("Base Systems proof rejects unequal values, wrong target, invalid digits an
 
 test("verifier extracts only the final safe arithmetic result from equation-style working", () => {
   const cases = [
-    ["(28*68 + 4*x)/32 = 70 => x = (70*32 - 28*68)/4 = 84", 84],
-    ["(12*45 + 3*60)/15 = 48 ⇒ 3*60 = 720-540 ⇒ 60", 60],
-    ["7*240 + x = 10*250; x = 10*250 - 7*240; x", 820],
-    ["20*68 = 12*70 + 8*x ⇒ x = (20*68 - 12*70)/8 = 65", 65],
+    ["(28*68 + 4*x)/32 = 70 => x = (70*32 - 28*68)/4 = 84", "A class of 28 students has an average score of 68. Four new students join and the average becomes 70. Find their average score.", 84],
+    ["(12*45 + 3*60)/15 = 48 ⇒ 3*60 = 720-540 ⇒ 60", "A group of 12 players has an average score of 45. Three players join and the average becomes 48. Find each new player's score.", 60],
+    ["7*240 + x = 10*250; x = 10*250 - 7*240; x", "A cricket team played 7 matches at an average of 240 runs. After 3 more matches the average became 250. Find the total runs in the last 3 matches.", 820],
+    ["20*68 = 12*70 + 8*x ⇒ x = (20*68 - 12*70)/8 = 65", "Group A has 12 students averaging 70. The combined average of Group A and Group B (8 students) is 68. Find Group B's average.", 65],
   ];
-  for (const [raw, expected] of cases) {
+  for (const [raw, question, expected] of cases) {
     const expression = extractSafeVerifierExpression(raw);
     assert.equal(evaluateSafeArithmetic(expression), expected);
+    assert.equal(rejectFakeExpression(question, expression, evaluateSafeArithmetic), null);
   }
   assert.throws(() => extractSafeVerifierExpression("x = unknown + prose"));
 });
