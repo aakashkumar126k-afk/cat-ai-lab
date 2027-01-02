@@ -138,7 +138,8 @@ Question: ${question}`;
   try { parsed = parseVerifierJson(response.text); }
   catch { throw new Error("Independent verifier returned invalid JSON."); }
   if (parsed?.valid !== true) { const reason = String(parsed?.reason || "Independent verifier marked the question invalid."); throw new Error((/ambiguous|underdetermined|not uniquely|non-unique|multiple solutions/i.test(reason) ? "VERIFIER_AMBIGUOUS_REJECTED: " : "VERIFIER_MATH_REJECTED: ") + reason); }
-  if (typeof parsed.answer !== "string" || typeof parsed.expression !== "string") throw new Error("VERIFIER_EXPRESSION_PARSE_FAILED: Verifier JSON omitted answer or grounded expression.");\n  onRawExpression?.(parsed.expression);
+  if (typeof parsed.answer !== "string" || typeof parsed.expression !== "string") throw new Error("VERIFIER_EXPRESSION_PARSE_FAILED: Verifier JSON omitted answer or grounded expression.");
+  onRawExpression?.(parsed.expression);
   const fake = rejectFakeExpression(question, parsed.expression, evaluateSafeArithmetic);
   if (fake) throw new Error("VERIFIER_MATH_REJECTED: " + fake);
   let evaluated: number;
