@@ -23,7 +23,7 @@ function extractBaseTerms(question: string): BaseTerm[] {
  // followed by an explicit subscript base is interpreted as base-b digits.
  for (const match of question.matchAll(/\(\s*([0-9A-F]+)\s*\)\s*_\s*(\d+)/gi)) add(match[1],match[2]);
  for (const match of question.matchAll(/\b([0-9A-F]+)\s*_\s*(\d+)\b/gi)) add(match[1],match[2]);
- for (const match of question.matchAll(/\b([0-9A-F]+)\s*([₀-₉]+)\b/gu)) add(match[1],match[2].replace(/[₀-₉]/g,c=>String("₀₁₂₃₄₅₆₇₈₉".indexOf(c))));
+ for (const match of question.matchAll(/\b([0-9A-F]+)\s*([₀-₉]+)(?=\s|[.,;:!?)]|$)/gu)) add(match[1],match[2].replace(/[₀-₉]/g,c=>String("₀₁₂₃₄₅₆₇₈₉".indexOf(c))));
  for (const match of question.matchAll(/\b([0-9A-F]+)\s+in\s+base\s+([a-z][a-z0-9]*(?:\s*[+-]\s*\d+)?|\d+)\b/gi)) add(match[1],match[2]);
  for (const match of question.matchAll(/\b([0-9A-F]+)\s+base\s+([a-z][a-z0-9]*(?:\s*[+-]\s*\d+)?|\d+)\b/gi)) add(match[1],match[2]);
  for (const match of question.matchAll(/\bin\s+base\s*([a-z][a-z0-9]*(?:\s*[+-]\s*\d+)?|\d+)\s+as\s+([0-9A-F]+)/gi)) add(match[2],match[1]);
