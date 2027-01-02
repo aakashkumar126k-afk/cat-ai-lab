@@ -1,4 +1,4 @@
-import test from "node:test"; import assert from "node:assert/strict"; import { validateQuantQuestion, validateBaseDigits, validateTitaConstraints } from "../lib/quantQuestionValidator.ts";
+import test from "node:test"; import assert from "node:assert/strict"; import { validateQuantQuestion, validateBaseDigits, validateTitaConstraints, classifyCatRelevance } from "../lib/quantQuestionValidator.ts";
 import { rejectFakeExpression } from "../lib/quantExpressionGrounding.ts";
 const base={question:"A CAT-style problem asks you to calculate the required value using the given numerical conditions.",questionType:"MCQ",options:{A:"10",B:"12",C:"14",D:"16"},correctAnswer:"B"};
 test("blocks draft leakage",()=>{assert.equal(validateQuantQuestion({...base,question:"Wait, let us simplify the following CAT problem using the given values."}).valid,false);});
@@ -86,7 +86,6 @@ test("accepts standard Base Systems numeral formats without relaxing digit check
  assert.equal(validateBaseDigits("Convert 129_9 to decimal."), false);
 });
 test("recognizes Base Systems keywords without requiring LCM or HCF",()=>{
- const { classifyCatRelevance } = await import("../lib/quantQuestionValidator.ts");
  for (const term of ["radix","binary","octal","hexadecimal","decimal","digits","numeral","converted","subscript"]) {
   assert.notEqual(classifyCatRelevance({...base,question:`A numeral is converted using the ${term} representation in this CAT problem.`}),"Low",term);
  }
