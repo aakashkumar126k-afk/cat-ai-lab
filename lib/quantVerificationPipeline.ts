@@ -61,7 +61,7 @@ async function independentSolve(question: string, apiKey: string, deadlineAt = D
   const prompt = `Independently solve this CAT Quant question using question text only; ignore supplied answers and working. Check consistency, uniqueness, integer/count constraints, and every stated-base digit (0..base-1). Return valid=false for contradiction, ambiguity, impossibility or non-uniqueness. Never assume missing values.
 For AVERAGES: solve freely from the complete question. No prescribed ledger, labels, or explanation format is required. Return a safe deterministic arithmetic expression that independently computes the exact requested answer; the expression result must match answer exactly.
 For BASE SYSTEMS: independently verify every literal digit against its stated base, solve all constraints, and establish that exactly one valid solution exists. Return expression as a safe arithmetic calculation of the exact requested answer. A supplemental baseProof may be returned, but no custom proof JSON fields are mandatory when deterministic calculation and independent uniqueness/digit checks establish the result. Never accept invalid digits, wrong conversions, or multiple solutions.
-For non-base questions, expression must be a fresh pure arithmetic expression computing the exact answer and use at least two distinct grounded question values. JSON only. Shape: {"valid":true,"answer":"exact numeric answer","expression":"safe arithmetic expression computing the exact answer","reason":"brief"}
+For other topics (excluding Averages and Base Systems), expression must be a fresh pure arithmetic expression computing the exact answer and use at least two distinct grounded question values. JSON only. Shape: {"valid":true,"answer":"exact numeric answer","expression":"safe arithmetic expression computing the exact answer","reason":"brief"}
 Question: ${question}`
   let response: any = null;
   const failures: string[] = [];
@@ -142,6 +142,8 @@ Question: ${question}`
   let parsed: any;
   try { parsed = parseVerifierJson(response.text); }
   catch { throw new Error("Independent verifier returned invalid JSON."); }
+  const capturedExpression = typeof parsed?.expression === "string" ? parsed.expression : typeof parsed?.baseProof?.answerExpression === "string" ? parsed.baseProof.answerExpression : "";
+  if (capturedExpression) onRawExpression?.(capturedExpression);
   if (parsed?.valid !== true) { const reason = String(parsed?.reason || "Independent verifier marked the question invalid."); throw new Error((/ambiguous|underdetermined|not uniquely|non-unique|multiple solutions/i.test(reason) ? "VERIFIER_AMBIGUOUS_REJECTED: " : "VERIFIER_MATH_REJECTED: ") + reason); }
   if (typeof parsed.answer !== "string") throw new Error("VERIFIER_EXPRESSION_PARSE_FAILED: Verifier JSON omitted answer.");
   let baseProof: BaseSystemProof | undefined;
