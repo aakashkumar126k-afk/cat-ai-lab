@@ -39,7 +39,7 @@ function equalNumeric(a: string, b: string): boolean {
 
 import { rejectFakeExpression } from "./quantExpressionGrounding";
 import { getGroqVerifierFallbackModels } from "./quantVerifierModels";
-import { isCompleteJsonObject } from "./quantProviderRuntime";
+import { isCompleteJsonObject, getVerifierTokenBudget } from "./quantProviderRuntime";
 import { verifyBaseSystemProof, type BaseSystemProof } from "./quantBaseSystemProof";
 export { rejectFakeExpression };
 
@@ -74,7 +74,7 @@ Question: ${question}`
       const fallback = await fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + openRouterKey, "HTTP-Referer": "https://cat-ai-lab.vercel.app", "X-Title": "CAT AI LAB Quant Verifier" },
-        body: JSON.stringify({ model: "openai/gpt-oss-120b", provider: { require_parameters: true }, response_format: { type: "json_object" }, reasoning: { effort: "low" }, messages: [{ role: "system", content: "You are an independent CAT Quant verifier. Use only the question text. Return strict JSON with valid, answer, expression, reason. Do not invent values." }, { role: "user", content: prompt }], temperature: 0, max_tokens: 900 }),
+        body: JSON.stringify({ model: "openai/gpt-oss-120b", provider: { require_parameters: true }, response_format: { type: "json_object" }, reasoning: { effort: "low" }, messages: [{ role: "system", content: "You are an independent CAT Quant verifier. Use only the question text. Return strict JSON with valid, answer, expression, reason. Do not invent values." }, { role: "user", content: prompt }], temperature: 0, max_tokens: getVerifierTokenBudget("OpenRouter") }),
         signal: AbortSignal.timeout(Math.max(1000, Math.min(7000, deadlineAt - Date.now()))),
       });
       if (!fallback.ok) throw new Error("OpenRouter verifier HTTP " + fallback.status + ": " + (await fallback.text()).slice(0, 500));
@@ -120,7 +120,7 @@ Question: ${question}`
           const fallback = await fetch("https://api.groq.com/openai/v1/chat/completions", {
             method: "POST",
             headers: { "Content-Type": "application/json", Authorization: "Bearer " + groqKey },
-            body: JSON.stringify({ model, messages: [{ role: "system", content: "Independently verify CAT Quant. Use only the question text. Return JSON with valid, answer, expression, reason. Do not emit reasoning outside JSON." }, { role: "user", content: prompt }], response_format: { type: "json_object" }, temperature: 0, reasoning_effort: "low", max_completion_tokens: 850 }),
+            body: JSON.stringify({ model, messages: [{ role: "system", content: "Independently verify CAT Quant. Use only the question text. Return JSON with valid, answer, expression, reason. Do not emit reasoning outside JSON." }, { role: "user", content: prompt }], response_format: { type: "json_object" }, temperature: 0, reasoning_effort: "low", max_completion_tokens: getVerifierTokenBudget("Groq") }),
             signal: AbortSignal.timeout(Math.max(1000, Math.min(7000, deadlineAt - Date.now()))),
           });
           if (!fallback.ok) {
