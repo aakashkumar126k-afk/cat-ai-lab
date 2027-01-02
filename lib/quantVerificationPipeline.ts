@@ -145,7 +145,7 @@ export async function verifyGeneratedQuestion(q: QuantVerificationQuestion, apiK
   let independent: { answer: string; expression: string; provider: string; model: string } | null;
   try { independent = await independentSolve(q.question, apiKey, deadlineAt, generatorProvider); }
   catch (error) {
-    return { status: "math_rejected", verified: false, reason: error instanceof Error ? error.message : "Independent verifier failed; fail-closed." };
+    return { status: "infra_failed", verified: false, reason: error instanceof Error ? error.message : "Independent verifier infrastructure failed." };
   }
   if (!independent) return { status: "math_rejected", verified: false, reason: "Independent verifier rejected the question or returned an invalid fresh calculation." };
 
