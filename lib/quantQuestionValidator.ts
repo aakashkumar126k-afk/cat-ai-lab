@@ -80,6 +80,11 @@ function hasUniqueSymbolicBaseEquality(question: string, terms: BaseTerm[]): boo
  const odd=[...question.matchAll(/\b([a-z])\s+is\s+odd\b/gi)].map(m=>m[1].toLowerCase());
  const distinct=/\bdistinct\s+digits\b/i.test(question);
  let solutions=0;
+ // Bound exhaustive symbolic solving. If a proof cannot be completed within
+ // this deterministic budget, fail closed instead of stalling CI/API requests.
+ let visitedNodes=0;
+ let exhausted=false;
+ const MAX_SYMBOLIC_SEARCH_NODES=100000;
  const values:Record<string,number>={};
  const evaluate=(term:BaseTerm,base:number):number|null=>{
   let total=0;
@@ -96,10 +101,20 @@ function hasUniqueSymbolicBaseEquality(question: string, terms: BaseTerm[]): boo
   return total;
  };
  const visit=(index:number)=>{
-  if(solutions>1)return;
+  if(solutions>1||exhausted)return;
+  visitedNodes++;
+  if(visitedNodes>MAX_SYMBOLIC_SEARCH_NODES){exhausted=true;return;}
   if(index<names.length){
    const name=names[index],limit=variableBases.get(name) ?? 36;
-   for(let digit=0;digit<limit;digit++){values[name]=digit;visit(index+1);}
+   for(let digit=0;digit<limit&&!exhausted&&solutions<=1;digit++){
+    values[name]=digit;
+    // Reject a partial assignment as soon as a fully assigned relation fails.
+    if(relations.some(r=>(values[r.left]!==undefined&&values[r.right]!==undefined&&values[r.left]!==values[r.right]+(r.op==="+"?r.amount:-r.amount)))){
+     continue;
+    }
+    if(odd.includes(name)&&digit%2!==1)continue;
+    visit(index+1);
+   }
    return;
   }
   if(odd.some(name=>values[name]===undefined||values[name]%2!==1))return;
@@ -113,7 +128,7 @@ function hasUniqueSymbolicBaseEquality(question: string, terms: BaseTerm[]): boo
   if(converted.every(value=>value===converted[0]))solutions++;
  };
  visit(0);
- return solutions===1;
+ return !exhausted && solutions===1;
 }
 
 export function validateBaseDigits(question: string, answer?: string): boolean {
@@ -127,11 +142,22 @@ export function validateBaseDigits(question: string, answer?: string): boolean {
   return !converted.some(value => value === null) && (() => { const literal = converted.filter((value): value is number => value !== -1); return literal.length < 2 || literal.every(value => value === literal[0]); })();
  }
  const assignments: Record<string, number>[] = [];
+ let assignmentNodes=0;
+ let assignmentBudgetExceeded=false;
+ const MAX_BASE_ASSIGNMENT_NODES=100000;
  const search = (index: number, current: Record<string, number>) => {
+  if(assignmentBudgetExceeded)return;
+  assignmentNodes++;
+  if(assignmentNodes>MAX_BASE_ASSIGNMENT_NODES){assignmentBudgetExceeded=true;return;}
   if (index === vars.length) { assignments.push({...current}); return; }
-  for (let value=2; value<=36; value++) { current[vars[index]]=value; search(index+1,current); }
+  for (let value=2; value<=36&&!assignmentBudgetExceeded; value++) {
+   current[vars[index]]=value;
+   search(index+1,current);
+  }
  };
  search(0,{});
+ // Incomplete enumeration must never be treated as a valid proof.
+ if(assignmentBudgetExceeded)return false;
  const valid = assignments.filter(values => {
   const converted = terms.map(term => {
    const base = evaluateBaseExpression(term.expression,values);
