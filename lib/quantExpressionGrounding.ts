@@ -14,8 +14,8 @@ export function rejectFakeExpression(question: string, expression: string, evalu
   ];
   for (let index = 0; index < basePatterns.length; index++) {
     for (const match of question.matchAll(basePatterns[index])) {
-      const digits = index === 2 ? match[2] : match[1];
-      const base = Number(index === 2 ? match[1] : match[2]);
+      const digits = index === 3 ? match[2] : match[1];
+      const base = Number(index === 3 ? match[1] : match[2]);
       if (!Number.isInteger(base) || base < 2 || base > 36) continue;
       for (const digit of digits.toUpperCase()) {
         const value = parseInt(digit, 36);
