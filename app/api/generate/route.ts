@@ -872,7 +872,7 @@ function buildPrompt(topic: string, difficulty: string, count: number): string {
  const chapterGate=topic.toLowerCase().includes("average")
  ? "AVERAGES: Build backwards from consistent integer totals; use at least two linked conditions; recompute all totals and averages. Every question must be uniquely solvable. Never omit group/unit counts; never give a combined total when asking for one individual member score unless another condition uniquely determines it. Expression derives answer from >=2 stated values, never a constant."
  : topic.toLowerCase().includes("base system")
- ? "BASE SYSTEMS: Require >=3 linked reasoning steps; mark each numeral unambiguously (e.g. (234)_6). Every digit must be integer 0..base-1; validate digit-by-digit. Prefer concrete valid digits. Avoid symbolic digits A/B/X unless the question explicitly defines their valid ranges and constraints and proves exactly one integer solution. Ordinary decimal counts/years/options are not base numerals unless explicitly marked. Convert position-by-position; verify all equalities and constraints. For a non-decimal-base TITA answer, ask explicitly for the numeral digits in that base and store correctAnswer/titaAnswer as the clean digit string only (e.g. 5752), with notation "(5752)_9" only in explanation."
+ ? "BASE SYSTEMS: Require >=3 linked reasoning steps; mark each numeral unambiguously (e.g. (234)_6). Every digit must be integer 0..base-1; validate digit-by-digit. Prefer concrete valid digits. Avoid symbolic digits A/B/X unless the question explicitly defines their valid ranges and constraints and proves exactly one integer solution. Ordinary decimal counts/years/options are not base numerals unless explicitly marked. Convert position-by-position; verify all equalities and constraints. For a non-decimal-base TITA answer, ask explicitly for the numeral digits in that base and store correctAnswer/titaAnswer as the clean digit string only (e.g. 5752), with notation (5752)_9 only in explanation."
  : "";
  return `Create ${count} original IIM CAT Quant questions for 99+ percentile aspirants. Section ${sectionLabel}; exact topic/chapter ${topic}.
 SCOPE: ${scopeRule}
@@ -930,8 +930,7 @@ async function generateExactTopicQuestions(
     const requestSize = Math.min(needed + (safetyRounds === 1 ? 1 : 0), 2);
     const basePrompt = buildPrompt(topic, difficulty, requestSize);
     const retryContext = safetyRounds > 1 && rejectedSamples.length
-      ? "
-TARGETED RETRY: Generate only the missing " + needed + " question(s). Correct these exact prior failure modes: " + rejectedSamples.map(item => item.rejectionStage + ": " + item.reason + " | rejected expression: " + (item.verificationExpression || "(empty)")).join(" || ") + ". Do not repeat those mistakes; keep every mathematical and digit-validity rule strict."
+      ? "\nTARGETED RETRY: Generate only the missing " + needed + " question(s). Correct these exact prior failure modes: " + rejectedSamples.map(item => item.rejectionStage + ": " + item.reason + " | rejected expression: " + (item.verificationExpression || "(empty)")).join(" || ") + ". Do not repeat those mistakes; keep every mathematical and digit-validity rule strict."
       : "";
     const prompt = basePrompt + retryContext;
 
