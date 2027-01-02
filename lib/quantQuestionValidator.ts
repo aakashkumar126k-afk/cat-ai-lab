@@ -32,8 +32,9 @@ type BaseTerm = { digits: string; expression: string };
 function extractBaseTerms(question: string): BaseTerm[] {
  const terms: BaseTerm[] = [];
  const add = (digits: string, expression: string) => {
+  const cleanDigits = digits.replace(/\s+/g,"");
   const normalized = expression.replace(/\s+/g,"");
-  if (!terms.some(term => term.digits === digits && term.expression === normalized)) terms.push({digits,expression:normalized});
+  if (!terms.some(term => term.digits === cleanDigits && term.expression === normalized)) terms.push({digits:cleanDigits,expression:normalized});
  };
  for (const match of question.matchAll(/\b([0-9A-Z\s]+)\s*\(\s*base\s*([a-z][a-z0-9]*(?:\s*[+-]\s*\d+)?|\d+)\s*\)/gi)) add(match[1],match[2]);
  // Standard positional notation: (234)_6. Only the numeral immediately
