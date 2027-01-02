@@ -134,6 +134,10 @@ test("Base Systems retest arithmetic preserves valid answers and rejects wrong c
   const conversion = { lhsExpression:"1*5**3+2*5**2+3*5+4", rhsExpression:"3*7**2+5*7+2", answerExpression:"3*100+5*10+2" };
   assert.equal(verifyBaseSystemProof(conversion,"352").valid,true);
   assert.equal(verifyBaseSystemProof({...conversion,answerExpression:"3*100+6*10+5"},"352").valid,false);
+  const baseFive = { lhsExpression:"2*7**2+3*7+5", rhsExpression:"4*5**2+4*5+4", answerExpression:"4*100+4*10+4" };
+  assert.equal(verifyBaseSystemProof(baseFive,"444").valid,true);
+  const unknownBase = { lhsExpression:"1*11**2+1*11+2", rhsExpression:"3*6**2+4*6+2", answerExpression:"10+1", baseAssignments:{b:11}, digitAssignments:{x:{value:1,base:11}} };
+  assert.equal(verifyBaseSystemProof(unknownBase,"11").valid,true);
 });
 
 test("Base Systems equality proof verifies both sides and the requested target", () => {
