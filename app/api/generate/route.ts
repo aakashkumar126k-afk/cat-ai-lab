@@ -907,7 +907,7 @@ async function generateExactTopicQuestions(
   difficulty: string,
   targetCount: number,
   deadlineAt = Date.now() + 105000
-): Promise<{ questions: Question[]; providers: string[]; diagnostics: { rejectedByStage: Record<string, number>; topReasons: Array<{ reason: string; count: number }>; rejectedSamples: Array<{ questionText: string; correctAnswer: string; verificationExpression: string; rejectionStage: string; reason: string; verifierRawReason: string; verifierRawExpression: string; verifierEvaluatedValue: number | null; verifierReportedAnswer: string; rejectionReason: string; verifierAttempts: Array<{ provider: string; model: string }>; verifierOutcome: string }>; verifierInfraFailures: number; verifierExpressionParseFailures: number; verifierMathRejections: number; verifierAmbiguousRejections: number; validationFailures: number; generatorProviders: string[]; verifierProviders: string[]; verifierModels: string[]; passedCount: number } }> {
+): Promise<{ questions: Question[]; providers: string[]; diagnostics: { rejectedByStage: Record<string, number>; topReasons: Array<{ reason: string; count: number }>; rejectedSamples: Array<{ questionText: string; correctAnswer: string; verificationExpression: string; rejectionStage: string; reason: string; verifierRawReason: string; verifierRawExpression: string; verifierEvaluatedValue: number | null; verifierReportedAnswer: string; rejectionReason: string; verifierAttempts: Array<{ provider: string; model: string }>; verifierOutcome: string }>; verifierInfraFailures: number; verifierExpressionParseFailures: number; verifierMathRejections: number; verifierAmbiguousRejections: number; validationFailures: number; generatorProviders: string[]; verifierProviders: string[]; verifierModels: string[]; passedCount: number; replacementRoundsAttempted: number; retainedVerifiedCount: number; remainingSlots: number; replacementStopReason: string } }> {
   const verified: Question[] = [];
   const providersUsed = new Set<string>();
   const verifierProvidersUsed = new Set<string>();
@@ -923,6 +923,8 @@ async function generateExactTopicQuestions(
   let verifierAmbiguousRejections = 0;
   let validationFailures = 0;
   let safetyRounds = 0;
+  let replacementRoundsAttempted = 0;
+  let replacementStopReason = "not_started";
   const sectionLabel = getTopicBlueprints(topic).sectionLabel;
   const expectedPillar = classifyQuantPillar({ section: sectionLabel });
   const logRejected = async (question: Question, failureStage: "validation" | "verification" | "duplicate", reason: string, provider: string, verifierRawReason = "", verifierRawExpression = "", verifierDetails: { evaluatedValue?: number; reportedAnswer?: string; attempts?: Array<{ provider: string; model: string }> } = {}) => {
@@ -936,6 +938,7 @@ async function generateExactTopicQuestions(
 
   const maxReplacementRounds = topic.toLowerCase().includes("base system") ? 3 : 2;
   while (shouldContinueReplacementRounds(verified.length, targetCount, safetyRounds, maxReplacementRounds, deadlineAt)) {
+    if (safetyRounds > 0) replacementRoundsAttempted += 1;
     safetyRounds += 1;
     const needed = targetCount - verified.length;
     const requestSize = getReplacementRequestSize(needed, 5);
@@ -945,7 +948,13 @@ async function generateExactTopicQuestions(
       : "";
     const prompt = basePrompt + retryContext;
 
-    const batch = await generateRawBatch(prompt, requestSize, sectionLabel, deadlineAt);
+    let batch: GeneratedSet;
+    try {
+      batch = await generateRawBatch(prompt, requestSize, sectionLabel, deadlineAt);
+    } catch (error) {
+      replacementStopReason = "provider_failure: " + (error instanceof Error ? error.message : String(error));
+      break;
+    }
     providersUsed.add(batch.provider);
 
     for (const candidate of batch.questions) {
@@ -1041,10 +1050,14 @@ async function generateExactTopicQuestions(
     }
   }
 
+  if (verified.length >= targetCount) replacementStopReason = "target_filled";
+  else if (replacementStopReason === "not_started" && Date.now() >= deadlineAt - 15_000) replacementStopReason = "deadline_guard";
+  else if (replacementStopReason === "not_started" && safetyRounds > maxReplacementRounds) replacementStopReason = "max_replacement_rounds";
+  else if (replacementStopReason === "not_started") replacementStopReason = "loop_stopped";
   return {
     questions: verified,
     providers: Array.from(providersUsed),
-    diagnostics: { rejectedByStage: rejectionCounts, topReasons: Object.entries(reasonCounts).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([reason,count])=>({reason,count})), rejectedSamples, verifierInfraFailures, verifierExpressionParseFailures, verifierMathRejections, verifierAmbiguousRejections, validationFailures, generatorProviders: Array.from(providersUsed), verifierProviders: Array.from(verifierProvidersUsed), verifierModels: Array.from(verifierModelsUsed), passedCount: verified.length },
+    diagnostics: { rejectedByStage: rejectionCounts, topReasons: Object.entries(reasonCounts).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([reason,count])=>({reason,count})), rejectedSamples, verifierInfraFailures, verifierExpressionParseFailures, verifierMathRejections, verifierAmbiguousRejections, validationFailures, generatorProviders: Array.from(providersUsed), verifierProviders: Array.from(verifierProvidersUsed), verifierModels: Array.from(verifierModelsUsed), passedCount: verified.length, replacementRoundsAttempted, retainedVerifiedCount: verified.length, remainingSlots: Math.max(0, targetCount - verified.length), replacementStopReason },
   };
 }
 
