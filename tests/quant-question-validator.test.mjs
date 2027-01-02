@@ -58,9 +58,10 @@ test("accepts Base Systems positional polynomial verification grounding",()=>{
  assert.equal(rejectFakeExpression("Convert 132 in base 5 to decimal.", "1 * 25 + 3 * 5 + 2"), null);
  assert.equal(rejectFakeExpression("Convert 132 in base 5 to decimal.", "1 * 5 ** 2 + 3 * 5 + 2"), null);
 });
-test("still rejects constant and unrelated Base Systems verification cheats",()=>{
- assert.match(rejectFakeExpression("Convert 132 in base 5 to decimal.", "4") || "", /constant|empty/i);
- assert.notEqual(rejectFakeExpression("Convert 132 in base 5 to decimal.", "7 + 8 + 9"), null);
+test("rejects bare constants but accepts arithmetic expressions without over-strict question-value whitelists",()=>{
+ assert.match(rejectFakeExpression("Convert 132 in base 5 to decimal.", "4") || "", /constant|arithmetic/i);
+ assert.equal(rejectFakeExpression("Convert 132 in base 5 to decimal.", "7 + 8 + 9"), null);
+ assert.equal(rejectFakeExpression("Averages: 40 students average 68; five new students average 80; final average 70.", "2720 + 400 - 2800"), null);
 });
 test("accepts multi-step averages explanation intermediates without whitelist",()=>{
  const q={question:"The average score of 30 students is 52. Five new students join and the combined average becomes 53. Find the average score of the newcomers.",questionType:"TITA",titaAnswer:"59",explanation:"The original total is 30 * 52 = 1560. The new total is 35 * 53 = 1855. The newcomers total 295 and their average is 59. Additional working values 240, 46 and 78 may arise in intermediate steps."};
@@ -110,6 +111,12 @@ test("fails closed on symbolic base searches that exceed the deterministic work 
   assert.equal(validateBaseDigits("The numeral (abcdefgh)_36 equals (abcdefgh)_35; determine the digits."), false);
 });
 
+test("recognizes positional Base Systems notation as Number System and rejects two unknown bases", () => {
+ assert.equal(validateBaseDigits("Convert (123)_4 to decimal."), true);
+ assert.equal(validateBaseDigits("Convert (123)_4 + (21)_5 to decimal."), true);
+ assert.equal(validateBaseDigits("Find N if (123)_p = (21)_q for integer bases p and q."), false);
+ assert.equal(validateBaseDigits("The numeral (abc)_7 equals (1d2)_9 with four unknown digits; find N."), false);
+});
 test("accepts and rejects the requested variable-base equality examples", () => {
   assert.equal(validateBaseDigits("An integer N is represented as (31)_b and also as (100)_{b-1}. Find the base b.", "5"), true);
   assert.equal(validateBaseDigits("The integer represented as (132)_b equals (242)_5. Find b.", "7"), true);
