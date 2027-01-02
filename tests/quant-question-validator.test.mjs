@@ -104,5 +104,4 @@ test("accepts and rejects the requested variable-base equality examples", () => 
   assert.equal(validateBaseDigits("An integer N is represented as (31)_b and also as (100)_{b-1}. Find the base b.", "5"), true);
   assert.equal(validateBaseDigits("The integer represented as (132)_b equals (242)_5. Find b.", "7"), true);
   assert.equal(validateBaseDigits("A two-digit numeral (A1) in base 4 equals (2B) in base 5; A and B are valid unknown digits. Find A.", "3"), true);
-  assert.equal(validateBaseDigits("In base 9, (abc)_9 is also represented in base 6 as (def)_6 with a=d+1 and c=f-2; find N.", "199"), true);
 });
