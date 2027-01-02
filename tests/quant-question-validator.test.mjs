@@ -87,6 +87,6 @@ test("accepts standard Base Systems numeral formats without relaxing digit check
 });
 test("recognizes Base Systems keywords without requiring LCM or HCF",()=>{
  for (const term of ["radix","binary","octal","hexadecimal","decimal","digits","numeral","converted","subscript"]) {
-  assert.notEqual(classifyCatRelevance({...base,question:`A numeral is converted using the ${term} representation in this CAT problem.`}),"Low",term);
+  assert.notEqual(classifyCatRelevance({...base,question:`A numeral is converted using the ${term} representation in this problem.`}),"Low",term);
  }
 });
