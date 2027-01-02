@@ -63,7 +63,7 @@ export function parseRetryAfterMs(headers: Headers, now = Date.now()): number {
     const date = Date.parse(retry);
     if (Number.isFinite(date)) return Math.max(0, date - now);
   }
-  for (const name of ["x-ratelimit-reset", "x-ratelimit-reset-requests", "ratelimit-reset"]) {
+  for (const name of ["x-ratelimit-reset", "x-ratelimit-reset-requests", "x-ratelimit-reset-tokens", "ratelimit-reset"]) {
     const value = headers.get(name);
     if (!value) continue;
     const seconds = Number(value);
