@@ -55,3 +55,7 @@ export function getReplacementRequestSize(remaining: number, maxCandidates = 5):
 export function shouldContinueReplacementRounds(verifiedCount: number, targetCount: number, completedRounds: number, maxReplacementRounds = 3, deadlineAt = Number.POSITIVE_INFINITY, now = Date.now()): boolean {
   return verifiedCount < targetCount && completedRounds <= maxReplacementRounds && now < deadlineAt - 15_000;
 }
+
+export function getVerifierTokenBudget(provider: "Groq" | "OpenRouter"): number {
+  return provider === "Groq" ? 850 : 900;
+}
