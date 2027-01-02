@@ -145,7 +145,7 @@ export function validateBaseDigits(question: string, answer?: string): boolean {
   if (converted.some(value => value === null)) return false;
   // Distinct base numerals joined by addition are operands, not equivalent
   // representations; validate every digit but do not require equal values.
-  if (/\\)\\s*_\\s*\\d+\\s*\\+/.test(question) || /\\b(?:add|sum)\\b/i.test(question)) return true;
+  if (/\)\s*_\s*\d+\s*\+/.test(question) || /\b(?:add|sum)\b/i.test(question)) return true;
   const literal = converted.filter((value): value is number => value !== -1);
   return literal.length < 2 || literal.every(value => value === literal[0]);
  }
