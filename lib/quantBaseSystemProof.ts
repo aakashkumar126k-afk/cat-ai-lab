@@ -1,7 +1,7 @@
 function evaluateProofExpression(input: string): number {
  if (typeof input !== "string" || !input.trim() || input.length > 500) throw new Error("Invalid proof expression");
- const tokens = input.match(/(?:\\d+(?:\\.\\d*)?|\\.\\d+)|\\*\\*|[()+\\-*/]/g) ?? [];
- if (tokens.join("").replace(/\\s/g,"") !== input.replace(/\\s/g,"")) throw new Error("Unsupported proof token");
+ const tokens = input.match(/(?:\d+(?:\.\d*)?|\.\d+)|\*\*|[()+\-*/]/g) ?? [];
+ if (tokens.join("").replace(/\s/g,"") !== input.replace(/\s/g,"")) throw new Error("Unsupported proof token");
  let i=0;
  const peek=()=>tokens[i];
  const take=()=>tokens[i++];
