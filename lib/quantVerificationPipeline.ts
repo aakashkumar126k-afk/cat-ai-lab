@@ -54,7 +54,7 @@ async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   } finally { if (timer) clearTimeout(timer); }
 }
 
-async function independentSolve(question: string, apiKey: string, deadlineAt = Date.now() + 30000, generatorProvider = "", onAttempt?: (provider: string, model: string) => void, onRawExpression?: (expression: string) => void): Promise<{ answer: string; expression: string; provider: string; model: string; baseProof?: BaseSystemProof } | null> {
+async function independentSolve(question: string, apiKey: string, deadlineAt = Date.now() + 30000, generatorProvider = "", onAttempt?: (provider: string, model: string) => void, onRawExpression?: (expression: string) => void): Promise<{ answer: string; reportedAnswer: string; evaluatedValue: number; expression: string; provider: string; model: string; baseProof?: BaseSystemProof } | null> {
   if (!apiKey) throw new Error("Independent verifier API key is missing; fail-closed.");
   const ai = new GoogleGenAI({ apiKey });
   const isBaseSystemQuestion = /\bbase\b|\bradix\b|\bpositional numeral\b|\bbase-[0-9]+\b|\(\s*[0-9a-z]+\s*\)\s*_\s*\d+/i.test(question);
@@ -145,14 +145,11 @@ Question: ${question}`
   const capturedExpression = typeof parsed?.expression === "string" ? parsed.expression : typeof parsed?.baseProof?.answerExpression === "string" ? parsed.baseProof.answerExpression : "";
   if (capturedExpression) onRawExpression?.(capturedExpression);
   if (parsed?.valid !== true) { const reason = String(parsed?.reason || "Independent verifier marked the question invalid."); throw new Error((/ambiguous|underdetermined|not uniquely|non-unique|multiple solutions/i.test(reason) ? "VERIFIER_AMBIGUOUS_REJECTED: " : "VERIFIER_MATH_REJECTED: ") + reason); }
-  if (typeof parsed.answer !== "string") throw new Error("VERIFIER_EXPRESSION_PARSE_FAILED: Verifier JSON omitted answer.");
   let baseProof: BaseSystemProof | undefined;
   let finalExpression = typeof parsed.expression === "string" ? parsed.expression : "";
   if (isBaseSystemQuestion) {
     if (parsed.baseProof && typeof parsed.baseProof === "object") {
       baseProof = parsed.baseProof as BaseSystemProof;
-      const proof = verifyBaseSystemProof(baseProof, parsed.answer);
-      if (!proof.valid) throw new Error("VERIFIER_MATH_REJECTED: " + proof.reason);
       finalExpression = baseProof.answerExpression;
     } else {
       if (typeof parsed.expression !== "string") throw new Error("VERIFIER_EXPRESSION_PARSE_FAILED: Base Systems verifier omitted its deterministic answer calculation.");
@@ -169,9 +166,13 @@ Question: ${question}`
   let evaluated: number;
   try { evaluated = evaluateSafeArithmetic(finalExpression); }
   catch (error) { throw new Error("VERIFIER_EXPRESSION_PARSE_FAILED: Fresh verifier expression is unsafe: " + (error instanceof Error ? error.message : String(error))); }
-  const parsedAnswer = numeric(parsed.answer);
-  if (!parsedAnswer || !equalNumeric(String(evaluated), parsedAnswer.primary)) throw new Error("VERIFIER_MATH_REJECTED: Fresh verifier expression evaluates to " + String(evaluated) + " but verifier answer is " + String(parsed.answer) + ".");
-  return { answer: parsed.answer, expression: finalExpression, ...(baseProof ? { baseProof } : {}), ...responseMeta };
+  // The safe deterministic expression is authoritative. The verifier model's
+  // prose/answer field is retained for diagnostics but cannot override it.
+  if (baseProof) {
+    const proof = verifyBaseSystemProof(baseProof, String(evaluated));
+    if (!proof.valid) throw new Error("VERIFIER_MATH_REJECTED: " + proof.reason);
+  }
+  return { answer: String(evaluated), reportedAnswer: String(parsed.answer ?? ""), evaluatedValue: evaluated, expression: finalExpression, ...(baseProof ? { baseProof } : {}), ...responseMeta };
 }
 
 export { getGroqVerifierFallbackModels } from "./quantVerifierModels";
@@ -206,8 +207,8 @@ export async function verifyGeneratedQuestion(q: QuantVerificationQuestion, apiK
     if (!/^-?\d+$/.test(q.titaAnswer.trim()) || !Number.isSafeInteger(Number(q.titaAnswer))) {
       return { status: "math_rejected", verified: false, reason: "TITA answer must be a safe integer." };
     }
-    if (!equalNumeric(solved.primary, q.titaAnswer)) return { status: "math_rejected", verified: false, reason: "Independent answer does not match TITA." };
-    return { status: "verified", verified: true, reason: "Fresh independent calculation + deterministic checks passed.", provider: independent.provider, model: independent.model };
+    if (!equalNumeric(solved.primary, q.titaAnswer)) return { status: "math_rejected", verified: false, reason: "Deterministic verifier expression result does not match TITA.", expression: independent.expression, evaluatedValue: independent.evaluatedValue, reportedAnswer: independent.reportedAnswer, provider: independent.provider, model: independent.model };
+    return { status: "verified", verified: true, reason: "Fresh independent deterministic expression + checks passed.", expression: independent.expression, evaluatedValue: independent.evaluatedValue, reportedAnswer: independent.reportedAnswer, provider: independent.provider, model: independent.model };
   }
   const proposed = numeric(q.options[q.correctAnswer]);
   if (!proposed) return { status: "math_rejected", verified: false, reason: "Correct MCQ option is not numeric." };
@@ -216,9 +217,9 @@ export async function verifyGeneratedQuestion(q: QuantVerificationQuestion, apiK
     return !!value && (equalNumeric(solved.primary, value.primary) || (!!value.alternate && equalNumeric(solved.primary, value.alternate)));
   });
   if (matches.length !== 1 || (!equalNumeric(solved.primary, proposed.primary) && !(!!proposed.alternate && equalNumeric(solved.primary, proposed.alternate)))) {
-    return { status: "math_rejected", verified: false, reason: "Fresh independent answer does not match exactly one correct MCQ option." };
+    return { status: "math_rejected", verified: false, reason: "Deterministic verifier expression result does not match exactly one correct MCQ option.", expression: independent.expression, evaluatedValue: independent.evaluatedValue, reportedAnswer: independent.reportedAnswer, provider: independent.provider, model: independent.model };
   }
-  return { status: "verified", verified: true, reason: "Fresh independent calculation + unique MCQ match passed.", provider: independent.provider, model: independent.model };
+  return { status: "verified", verified: true, reason: "Fresh independent deterministic expression + unique MCQ match passed.", expression: independent.expression, evaluatedValue: independent.evaluatedValue, reportedAnswer: independent.reportedAnswer, provider: independent.provider, model: independent.model };
 }
 
 function pythonCheckSafe(expression: string, expected: string): boolean {
