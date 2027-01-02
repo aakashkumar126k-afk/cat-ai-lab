@@ -1,7 +1,15 @@
 export type QuantValidationQuestion={question:string;questionType:"MCQ"|"TITA";options?:Record<string,string>;correctAnswer?:string;titaAnswer?:string;topic?:string;chapter?:string;explanation?:string};
 export type ValidationResult={valid:boolean;reasons:string[];cat_relevance:"High"|"Medium"|"Low"};
 const DRAFT_PATTERNS=[/\bwait\b/i,/\blet us simplify\b/i,/\blet us modify\b/i,/\bactually\b/i,/\bhold on\b/i,/\bwe need to\b/i,/\bfirstly,?\s+let us\b/i,/\bnow let us\b/i,/\bsolution:\s*$/i,/\banswer is\b/i];
-function parseBaseValue(digits: string, base: number): number | null {
+function isSymbolicDigit(char: string, base: number, question: string): boolean {
+ if (/^[a-z]$/.test(char) || (base <= 10 && /^[A-Z]$/.test(char))) return true;
+ if (base > 10 && /^[A-Z]$/.test(char)) {
+  const letter=char.toLowerCase();
+  return new RegExp("\\b(?:unknown|variable)\\s+(?:base\\s+)?(?:digit\\s+)?"+letter+"\\b|\\b"+letter+"\\s+(?:is|denotes|represents)\\s+(?:an?\\s+)?(?:unknown|variable|digit)\\b|\\b(?:unknown|variable)\\s+digit\\s+"+letter+"\\b","i").test(question);
+ }
+ return false;
+}
+function parseBaseValue(digits: string, base: number, question = ""): number | null {
  if (!Number.isInteger(base) || base < 2 || base > 36) return null;
  let value = 0;
  let hasSymbolicPlaceholder = false;
@@ -16,7 +24,7 @@ function parseBaseValue(digits: string, base: number): number | null {
   // Lowercase letters denote algebraic placeholders. In bases <= 10,
   // uppercase A-Z are also treated as symbolic unknown digits (e.g. (A1)_4).
   // For bases > 10, uppercase A-F retain their conventional literal values.
-  if (/^[a-z]$/.test(rawChar) || (base <= 10 && /^[A-Z]$/.test(rawChar))) {
+  if (isSymbolicDigit(rawChar,base,question)) {
    hasSymbolicPlaceholder = true;
    continue;
   }
@@ -60,7 +68,7 @@ function hasUniqueSymbolicBaseEquality(question: string, terms: BaseTerm[]): boo
  const variableBases = new Map<string, number>();
  for (let i=0;i<terms.length;i++) {
   for (const char of terms[i].digits) {
-   if (/^[a-z]$/.test(char) || (bases[i] <= 10 && /^[A-Z]$/.test(char))) {
+   if (isSymbolicDigit(char,bases[i],question)) {
     const key=char.toLowerCase();
     variableBases.set(key,Math.min(variableBases.get(key) ?? 36,bases[i]));
    }
@@ -115,7 +123,7 @@ export function validateBaseDigits(question: string, answer?: string): boolean {
  if (symbolicEquality !== null) return symbolicEquality;
  const vars = [...new Set(terms.flatMap(term => [...term.expression.matchAll(/[a-z][a-z0-9]*/gi)].map(m => m[0].toLowerCase())))];
  if (!vars.length) {
-  const converted = terms.map(term => parseBaseValue(term.digits, Number(term.expression)));
+  const converted = terms.map(term => parseBaseValue(term.digits, Number(term.expression), question));
   return !converted.some(value => value === null) && (() => { const literal = converted.filter((value): value is number => value !== -1); return literal.length < 2 || literal.every(value => value === literal[0]); })();
  }
  const assignments: Record<string, number>[] = [];
@@ -127,7 +135,7 @@ export function validateBaseDigits(question: string, answer?: string): boolean {
  const valid = assignments.filter(values => {
   const converted = terms.map(term => {
    const base = evaluateBaseExpression(term.expression,values);
-   return base === null ? null : parseBaseValue(term.digits,base);
+   return base === null ? null : parseBaseValue(term.digits,base,question);
   });
   return !converted.some(value => value === null) && (() => { const literal = converted.filter((value): value is number => value !== -1); return literal.length < 2 || literal.every(value => value === literal[0]); })();
  });
