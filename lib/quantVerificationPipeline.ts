@@ -53,10 +53,10 @@ async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   } finally { if (timer) clearTimeout(timer); }
 }
 
-async function independentSolve(question: string, apiKey: string, deadlineAt = Date.now() + 30000, generatorProvider = "", onAttempt?: (provider: string, model: string) => void): Promise<{ answer: string; expression: string; provider: string; model: string } | null> {
+async function independentSolve(question: string, apiKey: string, deadlineAt = Date.now() + 30000, generatorProvider = "", onAttempt?: (provider: string, model: string) => void, onRawExpression?: (expression: string) => void): Promise<{ answer: string; expression: string; provider: string; model: string } | null> {
   if (!apiKey) throw new Error("Independent verifier API key is missing; fail-closed.");
   const ai = new GoogleGenAI({ apiKey });
-  const prompt = `Independently solve this CAT Quant question using question text only; ignore supplied answers and working. Check consistency, uniqueness, integer/count constraints, and every stated-base digit (0..base-1). For Averages derive weighted totals; for Base Systems convert each digit position using base powers. For a valid question return a fresh arithmetic expression using at least two distinct question values and the actual calculation path; never use constants, placeholders or invented inputs. Return valid=false for contradiction, ambiguity, impossibility or non-uniqueness. JSON only: {"valid":true,"answer":"exact numeric answer","expression":"grounded arithmetic expression","reason":"brief"}
+  const prompt = `Independently solve this CAT Quant question using question text only; ignore supplied answers and working. Check consistency, uniqueness, integer/count constraints, and every stated-base digit (0..base-1). The expression field MUST contain ONLY a pure arithmetic expression (numbers, parentheses, +, -, *, /, **, decimals and whitespace); NEVER include an equals sign, answer, backticks, LaTeX delimiters, units, prose, or code fences. For Averages derive weighted totals; for Base Systems convert each digit position using base powers. For a valid question return a fresh arithmetic expression using at least two distinct question values and the actual calculation path; never use constants, placeholders or invented inputs. Return valid=false for contradiction, ambiguity, impossibility or non-uniqueness. JSON only: {"valid":true,"answer":"exact numeric answer","expression":"grounded arithmetic expression","reason":"brief"}
 Question: ${question}`;
   let response: any = null;
   const failures: string[] = [];
@@ -137,13 +137,13 @@ Question: ${question}`;
   let parsed: any;
   try { parsed = parseVerifierJson(response.text); }
   catch { throw new Error("Independent verifier returned invalid JSON."); }
-  if (parsed?.valid !== true) throw new Error("VERIFIER_MATH_REJECTED: " + String(parsed?.reason || "Independent verifier marked the question invalid."));
+  if (parsed?.valid !== true) throw new Error("VERIFIER_AMBIGUOUS_REJECTED: " + String(parsed?.reason || "Independent verifier marked the question invalid."));
   if (typeof parsed.answer !== "string" || typeof parsed.expression !== "string") throw new Error("VERIFIER_MATH_REJECTED: Verifier JSON omitted answer or grounded expression.");
   const fake = rejectFakeExpression(question, parsed.expression, evaluateSafeArithmetic);
   if (fake) throw new Error("VERIFIER_MATH_REJECTED: " + fake);
   let evaluated: number;
   try { evaluated = evaluateSafeArithmetic(parsed.expression); }
-  catch (error) { throw new Error("VERIFIER_MATH_REJECTED: Fresh verifier expression is unsafe: " + (error instanceof Error ? error.message : String(error))); }
+  catch (error) { throw new Error("VERIFIER_EXPRESSION_PARSE_FAILED: Fresh verifier expression is unsafe: " + (error instanceof Error ? error.message : String(error))); }
   const parsedAnswer = numeric(parsed.answer);
   if (!parsedAnswer || !equalNumeric(String(evaluated), parsedAnswer.primary)) throw new Error("VERIFIER_MATH_REJECTED: Fresh verifier expression evaluates to " + String(evaluated) + " but verifier answer is " + String(parsed.answer) + ".");
   return { answer: parsed.answer, expression: parsed.expression, ...responseMeta };
@@ -162,7 +162,7 @@ export async function verifyGeneratedQuestion(q: QuantVerificationQuestion, apiK
   if (fake) return { status: "math_rejected", verified: false, reason: fake };
 
   let independent: { answer: string; expression: string; provider: string; model: string } | null;
-  try { independent = await independentSolve(q.question, apiKey, deadlineAt, generatorProvider, onAttempt); }
+  try { independent = await independentSolve(q.question, apiKey, deadlineAt, generatorProvider, onAttempt, onRawExpression); }
   catch (error) {
     return { status: "infra_failed", verified: false, reason: error instanceof Error ? error.message : "Independent verifier infrastructure failed." };
   }
