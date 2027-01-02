@@ -7,8 +7,9 @@ import { checkQuestionDuplicate } from "../../../lib/quantDuplicateChecker";
 import { verifyGeneratedQuestion } from "../../../lib/quantVerificationPipeline";
 import { validateQuantQuestion } from "../../../lib/quantQuestionValidator";
 import { appendQuantRejectedEntries, createQuantRejectedEntry } from "../../../lib/quantQualityLogger";
-import { runPacedGeminiRequest, isTransientProviderError, providerCooldownRemaining, openProviderCircuit, parseRetryAfterMs } from "../../../lib/quantAiRateLimiter";const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
-const GROQ_MODELS = ["openai/gpt-oss-120b", "llama-3.3-70b-versatile"];
+import { runPacedGeminiRequest, isTransientProviderError, providerCooldownRemaining, openProviderCircuit, parseRetryAfterMs } from "../../../lib/quantAiRateLimiter";
+import { getProviderAttemptBudgetMs, isCompleteJsonObject, extractTextContent } from "../../../lib/quantProviderRuntime";const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
+const GROQ_MODELS = ["openai/gpt-oss-120b"];
 const OPENROUTER_MODELS = ["openai/gpt-oss-120b", "qwen/qwen3.8-27b"];
 export const maxDuration = 120;
 
@@ -664,12 +665,12 @@ async function generateWithGemini(
 }
 
 async function generateWithGroq(prompt:string,modelName:string,apiKey:string):Promise<{content:string;usedModel:string}>{
- const response=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+apiKey},body:JSON.stringify({model:modelName,messages:[{role:"system",content:"You are a senior CAT Quant paper setter. Return only one valid JSON object with a questions array. Do not emit chain-of-thought or reasoning outside JSON."},{role:"user",content:prompt}],response_format:{type:"json_object"},temperature:0.25,max_tokens:4500}),signal:AbortSignal.timeout(16000)});
+ const response=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+apiKey},body:JSON.stringify({model:modelName,messages:[{role:"system",content:"You are a senior CAT Quant paper setter. Return only one valid JSON object with a questions array. Do not emit chain-of-thought or reasoning outside JSON."},{role:"user",content:prompt}],response_format:{type:"json_object"},temperature:0.25,reasoning_effort:"low",max_completion_tokens:6000}),signal:AbortSignal.timeout(16000)});
  if(!response.ok)throw new Error("Groq ("+modelName+") failed with status "+response.status+": "+(await response.text()).slice(0,300));
  const data=await response.json(),message=data?.choices?.[0]?.message,raw=message?.content;
  const content=typeof raw==="string"?raw:Array.isArray(raw)?raw.map((part:any)=>part?.text||"").join(""):"";
  const cleaned=content.replace(/<think>[\s\S]*?<\/think>/gi,"").trim();
- if(!cleaned||!cleaned.includes("{"))throw new Error("Groq ("+modelName+") returned empty or reasoning-only content.");
+ if(!isCompleteJsonObject(cleaned))throw new Error("Groq ("+modelName+") returned empty, reasoning-only, or truncated JSON content; finish_reason="+String(data?.choices?.[0]?.finish_reason||"unknown"));
  return {content:cleaned,usedModel:data.model||modelName};
 }
 
@@ -704,7 +705,8 @@ async function generateWithOpenRouter(
           },
         ],
         temperature: 0.35,
-        max_tokens: 3500,
+        reasoning: { effort: "low" },
+        max_tokens: 6000,
       }),
       signal: AbortSignal.timeout(16000),
     }
@@ -719,11 +721,12 @@ async function generateWithOpenRouter(
   }
 
   const data = await response.json();
-  const content = data.choices?.[0]?.message?.content;
+  const message = data.choices?.[0]?.message;
+  const content = extractTextContent(message);
   const usedModel = data.model || modelName;
 
-  if (!content || typeof content !== "string" || content.trim().length === 0) {
-    throw new Error(`OpenRouter (${modelName}) returned empty content.`);
+  if (!isCompleteJsonObject(content)) {
+    throw new Error(`OpenRouter (${modelName}) returned empty, reasoning-only, or truncated JSON content; finish_reason=${String(data?.choices?.[0]?.finish_reason || "unknown")}.`);
   }
 
   return { content, usedModel };
@@ -778,14 +781,15 @@ async function generateRawBatch(
   const errors: string[] = [];
 
   for (const provider of providers) {
-    if (Date.now() >= deadlineAt - 12000) break;
+    if (Date.now() >= deadlineAt - 25000) break;
     for (let attempt = 0; attempt < provider.attempts; attempt++) {
-      if (Date.now() >= deadlineAt - 12000) break;
+      if (Date.now() >= deadlineAt - 25000) break;
       try {
         console.log(`Trying ${provider.name}, attempt ${attempt + 1}.`);
 
-        const remaining = Math.max(1000, deadlineAt - Date.now() - 8000);
-        const result = await Promise.race([provider.generate(prompt), new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Provider attempt exceeded the remaining request budget.")), Math.min(16000, remaining)))]);
+        const attemptBudget = getProviderAttemptBudgetMs(deadlineAt, 20000, 25000);
+        if (attemptBudget < 1000) throw new Error("Provider attempt skipped to preserve the next provider budget.");
+        const result = await Promise.race([provider.generate(prompt), new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Provider attempt exceeded its 20-second provider budget.")), attemptBudget))]);
         const questions = parseQuestions(result.content, fallbackTopic);
 
         if (questions.length < 1) {
@@ -911,7 +915,7 @@ async function generateExactTopicQuestions(
   const logRejected = async (question: Question, failureStage: "validation" | "verification" | "duplicate", reason: string, provider: string) => {
     rejectionCounts[failureStage] = (rejectionCounts[failureStage] || 0) + 1;
     reasonCounts[reason] = (reasonCounts[reason] || 0) + 1;
-    if (rejectedSamples.length < 3) rejectedSamples.push({ questionText: String(question.question || "").slice(0, 240), correctAnswer: question.questionType === "TITA" ? String(question.titaAnswer || "") : String(question.options?.[question.correctAnswer] || ""), verificationExpression: String(question.verification?.expression || "").slice(0, 180), rejectionStage: failureStage, reason: reason.slice(0, 240), verifierOutcome: failureStage === "verification" ? (reason.toLowerCase().includes("infra") || /429|503|timeout|empty|circuit-open/i.test(reason) ? "infra_failed" : "math_rejected") : "not_run" });
+    if (rejectedSamples.length < 3) rejectedSamples.push({ questionText: String(question.question || "").slice(0, 800), correctAnswer: question.questionType === "TITA" ? String(question.titaAnswer || "") : String(question.options?.[question.correctAnswer] || ""), verificationExpression: String(question.verification?.expression || "").slice(0, 180), rejectionStage: failureStage, reason: reason.slice(0, 800), verifierOutcome: failureStage === "verification" ? (reason.toLowerCase().includes("infra") || /429|503|timeout|empty|circuit-open/i.test(reason) ? "infra_failed" : "math_rejected") : "not_run" });
     try { await appendQuantRejectedEntries([createQuantRejectedEntry({ question: question.question, failureStage, reason, topic: question.topic || topic, provider, model: provider })]); }
     catch (error) { console.error("Could not append Quant rejection log:", error); }
   };
@@ -919,7 +923,7 @@ async function generateExactTopicQuestions(
   while (verified.length < targetCount && safetyRounds < 2 && Date.now() < deadlineAt - 15000) {
     safetyRounds += 1;
     const needed = targetCount - verified.length;
-    const requestSize = Math.min(needed + (safetyRounds === 1 ? 1 : 0), 8);
+    const requestSize = Math.min(needed + (safetyRounds === 1 ? 1 : 0), 2);
     const basePrompt = buildPrompt(topic, difficulty, requestSize);
     const retryContext = safetyRounds > 1 && rejectedSamples.length
       ? "\nTARGETED RETRY: Generate only the missing " + needed + " question(s). Correct these exact prior failure modes: " + rejectedSamples.map(item => item.rejectionStage + ": " + item.reason + " | rejected expression: " + (item.verificationExpression || "(empty)")).join(" || ") + ". Do not repeat those mistakes; keep every mathematical and digit-validity rule strict."
