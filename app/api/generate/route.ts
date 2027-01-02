@@ -903,8 +903,8 @@ async function generateExactTopicQuestions(
   const rejectionCounts: Record<string, number> = {};
   const reasonCounts: Record<string, number> = {};
   const rejectedSamples: Array<{ questionText: string; correctAnswer: string; verificationExpression: string; rejectionStage: string; reason: string; verifierOutcome: string }> = [];\n  let verifierInfraFailures = 0;\n  let verifierMathRejections = 0;
-  const { sectionLabel } = getTopicBlueprints(topic);
-  const expectedPillar = classifyQuantPillar({ section: sectionLabel });
+  let verifierInfraFailures = 0;
+  let verifierMathRejections = 0;
   let safetyRounds = 0;
   const logRejected = async (question: Question, failureStage: "validation" | "verification" | "duplicate", reason: string, provider: string) => {
     rejectionCounts[failureStage] = (rejectionCounts[failureStage] || 0) + 1;
