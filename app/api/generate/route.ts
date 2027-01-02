@@ -351,7 +351,7 @@ function safeJsonParse(raw: string): any {
     return JSON.parse(raw);
   } catch {
     const repaired = raw
-      .replace(/\(?!["\\/bfnrtu])/g, "\\\\")
+      .replace(/\\(?!["\\/bfnrtu])/g, "\\\\")
       .replace(/[\u0000-\u0019]+/g, " ");
     return JSON.parse(repaired);
   }
