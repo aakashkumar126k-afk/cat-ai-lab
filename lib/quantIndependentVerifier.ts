@@ -42,6 +42,10 @@ export function verifyArithmeticPair(expression:string,expected:string):boolean{
 /** Extract the final safe arithmetic result from verifier working while rejecting prose/code. */
 export function extractSafeVerifierExpression(input: string): string {
   if (typeof input !== "string" || input.length > 1200) throw Error("Verifier expression is too long or invalid");
+  try {
+    evaluateSafeArithmetic(input);
+    return input.trim();
+  } catch {}
   const segments = input.split(/(?:⇒|=>|;|\r?\n)/).map(part => part.trim()).filter(Boolean);
   const hasOperation = (value: string) => /(?:\d|\))\s*(?:\*\*|[+*/-])\s*[+-]?(?:\d|\()/u.test(value);
   for (let i = segments.length - 1; i >= 0; i--) {
