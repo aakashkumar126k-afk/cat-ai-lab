@@ -142,7 +142,12 @@ export function validateBaseDigits(question: string, answer?: string): boolean {
  if (vars.length > 1 && terms.some(term => /[a-z]/i.test(term.expression))) return false;
  if (!vars.length) {
   const converted = terms.map(term => parseBaseValue(term.digits, Number(term.expression), question));
-  return !converted.some(value => value === null) && (() => { const literal = converted.filter((value): value is number => value !== -1); return literal.length < 2 || literal.every(value => value === literal[0]); })();
+  if (converted.some(value => value === null)) return false;
+  // Distinct base numerals joined by addition are operands, not equivalent
+  // representations; validate every digit but do not require equal values.
+  if (/\\)\\s*_\\s*\\d+\\s*\\+/.test(question) || /\\b(?:add|sum)\\b/i.test(question)) return true;
+  const literal = converted.filter((value): value is number => value !== -1);
+  return literal.length < 2 || literal.every(value => value === literal[0]);
  }
  const assignments: Record<string, number>[] = [];
  let assignmentNodes=0;
