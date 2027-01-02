@@ -20,6 +20,12 @@ function parseVerifierJson(raw:string):any{
  return JSON.parse(cleaned.slice(start,end+1));
 }
 
+/** Evaluate the verifier's safe arithmetic as the source of truth; keep its text answer only for diagnostics. */
+export function resolveVerifierExpression(expression: string, reportedAnswer: unknown): { answer: string; reportedAnswer: string; evaluatedValue: number } {
+  const evaluatedValue = evaluateSafeArithmetic(expression);
+  return { answer: String(evaluatedValue), reportedAnswer: String(reportedAnswer ?? ""), evaluatedValue };
+}
+
 function numeric(value: string): Parsed | null {
   const s = String(value ?? "").trim().replace(/^(rs\.?|inr|usd)\s*/i, "").replace(/[₹$]/g, "").replace(/,/g, "").trim();
   const pct = s.match(/^(-?\d+(?:\.\d+)?)\s*%$/);
@@ -163,16 +169,16 @@ Question: ${question}`
     if (fake) throw new Error("VERIFIER_MATH_REJECTED: " + fake);
   }
   onRawExpression?.(finalExpression);
-  let evaluated: number;
-  try { evaluated = evaluateSafeArithmetic(finalExpression); }
+  let resolved: { answer: string; reportedAnswer: string; evaluatedValue: number };
+  try { resolved = resolveVerifierExpression(finalExpression, parsed.answer); }
   catch (error) { throw new Error("VERIFIER_EXPRESSION_PARSE_FAILED: Fresh verifier expression is unsafe: " + (error instanceof Error ? error.message : String(error))); }
   // The safe deterministic expression is authoritative. The verifier model's
   // prose/answer field is retained for diagnostics but cannot override it.
   if (baseProof) {
-    const proof = verifyBaseSystemProof(baseProof, String(evaluated));
+    const proof = verifyBaseSystemProof(baseProof, resolved.answer);
     if (!proof.valid) throw new Error("VERIFIER_MATH_REJECTED: " + proof.reason);
   }
-  return { answer: String(evaluated), reportedAnswer: String(parsed.answer ?? ""), evaluatedValue: evaluated, expression: finalExpression, ...(baseProof ? { baseProof } : {}), ...responseMeta };
+  return { ...resolved, expression: finalExpression, ...(baseProof ? { baseProof } : {}), ...responseMeta };
 }
 
 export { getGroqVerifierFallbackModels } from "./quantVerifierModels";
