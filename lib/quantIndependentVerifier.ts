@@ -38,6 +38,37 @@ export function evaluateSafeArithmetic(input:string):number{
 }
 export function verifyArithmeticPair(expression:string,expected:string):boolean{try{const a=evaluateSafeArithmetic(expression),b=evaluateSafeArithmetic(expected);return Math.abs(a-b)<=1e-9*Math.max(1,Math.abs(b));}catch{return false;}}
 
+
+/** Extract the final safe arithmetic result from verifier working while rejecting prose/code. */
+export function extractSafeVerifierExpression(input: string): string {
+  if (typeof input !== "string" || input.length > 1200) throw Error("Verifier expression is too long or invalid");
+  const segments = input.split(/(?:⇒|=>|;|\\r?\\n)/).map(part => part.trim()).filter(Boolean);
+  for (let i = segments.length - 1; i >= 0; i--) {
+    const segment = segments[i];
+    const equals = segment.lastIndexOf("=");
+    const candidate = (equals >= 0 ? segment.slice(equals + 1) : segment).trim().replace(/^\`+|\`+$/g, "").trim();
+    if (!candidate || candidate.length > 500) continue;
+    try { evaluateSafeArithmetic(candidate); return candidate; } catch {}
+  }
+  throw Error("Verifier returned no safe final arithmetic expression");
+}
+
+/** Compare numeric answers while honoring only explicit question units and clearly scaled rupee salary data. */
+export function questionAnswersEquivalent(question: string, a: number, b: number): boolean {
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return false;
+  const direct = Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
+  if (direct) return true;
+  const text = String(question || "");
+  let scale = 1;
+  if (/\\b(?:in\\s+)?(?:₹\\s*)?crores?\\b|\\bcrore\\s+rupees?\\b/i.test(text)) scale = 1e7;
+  else if (/\\b(?:in\\s+)?(?:₹\\s*)?lakhs?\\b|\\blakh\\s+rupees?\\b/i.test(text)) scale = 1e5;
+  else if (/\\b(?:in\\s+)?(?:₹\\s*)?thousands?\\b|\\bthousand\\s+rupees?\\b/i.test(text)) scale = 1e3;
+  else if (/(?:₹|\\bRs\\.?|\\brupees?\\b)/i.test(text) && /\\b\\d{1,3}(?:,\\d{3})+\\b/.test(text) && /\\b(?:salary|wage|income|earning)\\b/i.test(text)) scale = 1e3;
+  if (scale === 1) return false;
+  const scaledA = a * scale;
+  return Math.abs(scaledA - b) <= 1e-9 * Math.max(1, Math.abs(b)) || Math.abs(a - b * scale) <= 1e-9 * Math.max(1, Math.abs(a));
+}
+
 /** Evaluate the verifier's safe arithmetic as the source of truth; keep its text answer only for diagnostics. */
 export function resolveVerifierExpression(expression: string, reportedAnswer: unknown): { answer: string; reportedAnswer: string; evaluatedValue: number } {
   const evaluatedValue = evaluateSafeArithmetic(expression);
