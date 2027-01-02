@@ -166,15 +166,15 @@ test("verifier accepts standalone safe arithmetic and still rejects wrong answer
     ["((28 + 4) * 70 - 28 * 68) / 4", 84],
     ["((12 * 48) - (12 * 45)) / 3", 12],
     ["(28 * 68 - 7 * 80) / 21", 64],
-    ["(20 * 68 - 12 * 70) / 8", 22.5],
+    ["(20 * 21 - 12 * 20) / 8", 22.5],
   ];
   for (const [expression, expected] of cases) {
     assert.equal(extractSafeVerifierExpression(expression), expression);
     assert.equal(evaluateSafeArithmetic(expression), expected);
     assert.equal(verifyArithmeticPair(expression, String(expected)), true);
   }
-  assert.equal(verifyArithmeticPair("((17*81)-(12*78))/5", "92"), false);
-  assert.equal(verifyArithmeticPair("(18*6-4*10+6*5.5)/6", "3"), false);
+  assert.equal(verifyArithmeticPair("(17*81-12*78)/5", "92"), false);
+  assert.equal(verifyArithmeticPair("(20*5.5-(18*6-4*10))/6", "3"), false);
   assert.throws(() => extractSafeVerifierExpression('parseInt("205", 8)'));
   assert.throws(() => extractSafeVerifierExpression("2**3 -> 8"));
   assert.throws(() => extractSafeVerifierExpression("Math.pow(2, 3)"));
