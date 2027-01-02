@@ -22,6 +22,8 @@ function extractBaseTerms(question: string): BaseTerm[] {
  // Standard positional notation: (234)_6. Only the numeral immediately
  // followed by an explicit subscript base is interpreted as base-b digits.
  for (const match of question.matchAll(/\(\s*([0-9A-F]+)\s*\)\s*_\s*(\d+)/gi)) add(match[1],match[2]);
+ for (const match of question.matchAll(/\b([0-9A-F]+)\s*_\s*(\d+)\b/gi)) add(match[1],match[2]);
+ for (const match of question.matchAll(/\b([0-9A-F]+)\s*([₀-₉]+)\b/gu)) add(match[1],match[2].replace(/[₀-₉]/g,c=>String("₀₁₂₃₄₅₆₇₈₉".indexOf(c))));
  for (const match of question.matchAll(/\b([0-9A-F]+)\s+in\s+base\s+([a-z][a-z0-9]*(?:\s*[+-]\s*\d+)?|\d+)\b/gi)) add(match[1],match[2]);
  for (const match of question.matchAll(/\b([0-9A-F]+)\s+base\s+([a-z][a-z0-9]*(?:\s*[+-]\s*\d+)?|\d+)\b/gi)) add(match[1],match[2]);
  for (const match of question.matchAll(/\bin\s+base\s*([a-z][a-z0-9]*(?:\s*[+-]\s*\d+)?|\d+)\s+as\s+([0-9A-F]+)/gi)) add(match[2],match[1]);
@@ -83,7 +85,7 @@ export function validateTitaConstraints(q:QuantValidationQuestion):string[]{
 }
 export function classifyCatRelevance(q:QuantValidationQuestion):"High"|"Medium"|"Low"{
  const text=(q.question+" "+(q.topic??"")+" "+(q.chapter??"")).toLowerCase();
- const high=/\b(cat|ratio|percentage|average|profit|loss|interest|mixture|alligation|work|speed|distance|quadratic|logarithm|modulus|function|progression|remainder|divisib|factor|hcf|lcm|base system|triangle|circle|geometry|mensuration|probability|permutation|combination|set theory)\b/.test(text);
+ const high=/\b(cat|ratio|percentage|average|profit|loss|interest|mixture|alligation|work|speed|distance|quadratic|logarithm|modulus|function|progression|remainder|divisib|factor|hcf|lcm|base|radix|binary|octal|hexadecimal|decimal|digits|numeral|converted|subscript|triangle|circle|geometry|mensuration|probability|permutation|combination|set theory)\b/.test(text);
  if(high&&q.question.trim().length>=45)return "High";
  const medium=/\b(number|equation|area|volume|integer|sequence|series|data|graph|table|algebra|arithmetic)\b/.test(text);
  return medium?"Medium":"Low";
