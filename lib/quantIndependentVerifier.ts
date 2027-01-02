@@ -14,7 +14,24 @@ function tokenize(input:string):Token[]{
  }
  out.push({type:"eof",value:""});return out;
 }
+function normalizeVerifierExpression(input: string): string {
+ if (typeof input !== "string" || input.length > 600) throw Error("Expression too long or invalid");
+ let value = input.trim().replace(/^`{1,3}(?:json|math)?\s*/i, "").replace(/`{1,3}$/i, "").trim();
+ // Some verifier models append an equality check (e.g. "12*3 = 36").
+ // Permit only a single numeric RHS and prove equality; never execute arbitrary text.
+ const equals = value.match(/^(.+?)\s*=\s*(-?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)\s*$/i);
+ if (equals) {
+   const left = equals[1].trim();
+   if (!left || left.includes("=")) throw Error("Unsupported equality syntax");
+   const leftValue = evaluateSafeArithmetic(left);
+   const rightValue = Number(equals[2]);
+   if (!Number.isFinite(rightValue) || Math.abs(leftValue-rightValue) > 1e-9*Math.max(1,Math.abs(rightValue))) throw Error("Expression equality does not hold");
+   value = left;
+ }
+ return value;
+}
 export function evaluateSafeArithmetic(input:string):number{
+ input = normalizeVerifierExpression(input);
  const ts=tokenize(input);let i=0;const peek=()=>ts[i];const take=()=>ts[i++];
  const check=(n:number)=>{if(!Number.isFinite(n)||Math.abs(n)>1e15)throw Error("Invalid/overflow result");return n;};
  const add=():number=>{let x=mul();while(peek().value==="+"||peek().value==="-"){const op=take().value,y=mul();x=check(op==="+"?x+y:x-y);}return x;};
