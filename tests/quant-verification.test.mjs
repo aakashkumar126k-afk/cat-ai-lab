@@ -131,9 +131,9 @@ test("Base Systems retest arithmetic preserves valid answers and rejects wrong c
   assert.equal(evaluateSafeArithmetic("1*4**2 + 2*4 + 3 + 2*5 + 1"), 38);
   assert.equal(evaluateSafeArithmetic("4*100 + 4*10 + 4"), 444);
   assert.equal(evaluateSafeArithmetic("10 + 1"), 11);
-  const conversion = { lhsExpression:"1*5**3+2*5**2+3*5+4", rhsExpression:"3*7**2+5*7+2", answerExpression:"3*100+5*10+2" };
-  assert.equal(verifyBaseSystemProof(conversion,"352").valid,true);
-  assert.equal(verifyBaseSystemProof({...conversion,answerExpression:"3*100+6*10+5"},"352").valid,false);
+  const conversion = { lhsExpression:"1*5**3+2*5**2+3*5+4", rhsExpression:"3*7**2+6*7+5", answerExpression:"3*100+6*10+5" };
+  assert.equal(verifyBaseSystemProof(conversion,"365").valid,true);
+  assert.equal(verifyBaseSystemProof({...conversion,answerExpression:"3*100+5*10+2"},"365").valid,false);
   const baseFive = { lhsExpression:"2*7**2+3*7+5", rhsExpression:"4*5**2+4*5+4", answerExpression:"4*100+4*10+4" };
   assert.equal(verifyBaseSystemProof(baseFive,"444").valid,true);
   const unknownBase = { lhsExpression:"1*11**2+1*11+2", rhsExpression:"3*6**2+4*6+2", answerExpression:"10+1", baseAssignments:{b:11}, digitAssignments:{x:{value:1,base:11}} };
