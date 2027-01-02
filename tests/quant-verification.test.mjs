@@ -160,6 +160,25 @@ test("Base Systems proof rejects unequal values, wrong target, invalid digits an
 
 
 
+test("verifier accepts standalone safe arithmetic and still rejects wrong answers and unsafe syntax", () => {
+  const cases = [
+    ["((28 + 4) * 70 - 28 * 68) / 4", 84],
+    ["((12 * 48) - (12 * 45)) / 3", 12],
+    ["(28 * 68 - 7 * 80) / 21", 64],
+    ["(20 * 68 - 12 * 70) / 8", 22.5],
+  ];
+  for (const [expression, expected] of cases) {
+    assert.equal(extractSafeVerifierExpression(expression), expression);
+    assert.equal(evaluateSafeArithmetic(expression), expected);
+    assert.equal(verifyArithmeticPair(expression, String(expected)), true);
+  }
+  assert.equal(verifyArithmeticPair("((17*81)-(12*78))/5", "92"), false);
+  assert.equal(verifyArithmeticPair("(18*6-4*10+6*5.5)/6", "3"), false);
+  assert.throws(() => extractSafeVerifierExpression('parseInt("205", 8)'));
+  assert.throws(() => extractSafeVerifierExpression("2**3 -> 8"));
+  assert.throws(() => extractSafeVerifierExpression("Math.pow(2, 3)"));
+});
+
 test("verifier extracts only the final safe arithmetic result from equation-style working", () => {
   const cases = [
     ["(28*68 + 4*x)/32 = 70 => x = (70*32 - 28*68)/4 = 84", "A class of 28 students has an average score of 68. Four new students join and the average becomes 70. Find their average score.", 84],
@@ -185,7 +204,7 @@ test("salary answers accept equivalent rupees and thousand-unit scales without r
 });
 
 test("verifier provider token reservations stay compact", () => {
-  assert.equal(getVerifierTokenBudget("Groq"), 850);
+  assert.equal(getVerifierTokenBudget("Groq"), 800);
   assert.equal(getVerifierTokenBudget("OpenRouter"), 900);
 });
 
