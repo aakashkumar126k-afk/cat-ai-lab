@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { evaluateSafeArithmetic, verifyArithmeticPair } from "../lib/quantIndependentVerifier.ts";
 import { rejectFakeExpression } from "../lib/quantExpressionGrounding.ts";
 import { getGroqVerifierFallbackModels } from "../lib/quantVerifierModels.ts";
-import { getProviderAttemptBudgetMs, isCompleteJsonObject, extractTextContent } from "../lib/quantProviderRuntime.ts";
+import { getProviderAttemptBudgetMs, isCompleteJsonObject, extractTextContent, incrementVerifierDiagnostic, recordVerifierAttempt } from "../lib/quantProviderRuntime.ts";
 
 test("safe evaluator supports arithmetic and modulo", () => {
   assert.equal(evaluateSafeArithmetic("17 % 5"), 2);
@@ -23,6 +23,30 @@ test("safe evaluator permits only a verified numeric equality suffix and code fe
   assert.equal(evaluateSafeArithmetic("`((12*48)-(12*45)+90)/3 = 42`"), 42);
   assert.throws(() => evaluateSafeArithmetic("12*3 = 37"));
   assert.throws(() => evaluateSafeArithmetic("12*3 = process.exit()"));
+});
+test("pure verifier expression contract rejects equals, LaTeX and explanatory text", () => {
+  assert.throws(() => evaluateSafeArithmetic("12*3 = 36"));
+  assert.throws(() => evaluateSafeArithmetic("$12*3$"));
+  assert.throws(() => evaluateSafeArithmetic("answer: 36"));
+  assert.equal(evaluateSafeArithmetic("  ((12*48) - (12*45) + 90)/3  "), 42);
+  assert.equal(evaluateSafeArithmetic("`2*8**2 + 0*8 + 5`"), 133);
+});
+test("verifier diagnostic counters classify each failure separately", () => {
+  const counters = { verifierInfraFailures: 0, verifierExpressionParseFailures: 0, verifierMathRejections: 0, verifierAmbiguousRejections: 0 };
+  incrementVerifierDiagnostic(counters, "infra_failed");
+  incrementVerifierDiagnostic(counters, "expression_parse_failed");
+  incrementVerifierDiagnostic(counters, "math_rejected");
+  incrementVerifierDiagnostic(counters, "ambiguous_rejected");
+  incrementVerifierDiagnostic(counters, "verified");
+  assert.deepEqual(counters, { verifierInfraFailures: 1, verifierExpressionParseFailures: 1, verifierMathRejections: 1, verifierAmbiguousRejections: 1 });
+});
+test("verifier provider/model attempts aggregate primary and OpenRouter fallback", () => {
+  const providers = new Set(), models = new Set();
+  recordVerifierAttempt(providers, models, "Gemini", "gemini-3.5-flash-lite");
+  recordVerifierAttempt(providers, models, "OpenRouter", "openai/gpt-oss-120b");
+  recordVerifierAttempt(providers, models, "OpenRouter", "openai/gpt-oss-120b");
+  assert.deepEqual([...providers], ["Gemini", "OpenRouter"]);
+  assert.deepEqual([...models], ["gemini-3.5-flash-lite", "openai/gpt-oss-120b"]);
 });
 test("safe evaluator supports approved math functions", () => {
   assert.equal(evaluateSafeArithmetic("sqrt(81)"), 9);
