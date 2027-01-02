@@ -941,7 +941,7 @@ async function generateExactTopicQuestions(
     if (safetyRounds > 0) replacementRoundsAttempted += 1;
     safetyRounds += 1;
     const needed = targetCount - verified.length;
-    const requestSize = getReplacementRequestSize(needed, 5);
+    const requestSize = topic.toLowerCase().includes("base system") ? getReplacementRequestSize(needed, 5) : Math.min(needed + 2, 5);
     const basePrompt = buildPrompt(topic, difficulty, requestSize);
     const retryContext = safetyRounds > 1 && rejectedSamples.length
       ? "\nTARGETED RETRY: Generate only the missing " + needed + " question(s). Correct these exact prior failure modes: " + rejectedSamples.map(item => item.rejectionStage + ": " + item.reason + " | rejected expression: " + (item.verificationExpression || "(empty)")).join(" || ") + ". Do not repeat those mistakes; keep every mathematical and digit-validity rule strict."
