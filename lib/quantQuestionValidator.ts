@@ -44,15 +44,15 @@ function extractBaseTerms(question: string): BaseTerm[] {
   const normalized = expression.replace(/\s+/g,"");
   if (!terms.some(term => term.digits === cleanDigits && term.expression === normalized)) terms.push({digits:cleanDigits,expression:normalized});
  };
- for (const match of question.matchAll(/\b([0-9A-Z\s]+)\s*\(\s*base\s*([a-z][a-z0-9]*(?:\s*[+-]\s*\d+)?|\d+)\s*\)/gi)) add(match[1],match[2]);
+ for (const match of question.matchAll(/\b([0-9A-Z]*\d[0-9A-Z]*)\s*\(\s*base\s*([a-z][a-z0-9]*(?:\s*[+-]\s*\d+)?|\d+)\s*\)/gi)) add(match[1],match[2]);
  // Standard positional notation: (234)_6. Only the numeral immediately
  // followed by an explicit subscript base is interpreted as base-b digits.
  for (const match of question.matchAll(/\(\s*([0-9A-Z\s]+)\s*\)\s*_\s*(\d+)/gi)) add(match[1],match[2]);
  for (const match of question.matchAll(/\b([0-9A-Z\s]+)\s*_\s*(\d+)\b/gi)) add(match[1],match[2]);
  for (const match of question.matchAll(/\b([0-9A-Z\s]+)\s*([₀-₉]+)(?=\s|[.,;:!?)]|$)/gu)) add(match[1],match[2].replace(/[₀-₉]/g,c=>String("₀₁₂₃₄₅₆₇₈₉".indexOf(c))));
- for (const match of question.matchAll(/\b([0-9A-Z\s]+)\s+in\s+base\s+([a-z][a-z0-9]*(?:\s*[+-]\s*\d+)?|\d+)\b/gi)) add(match[1],match[2]);
- for (const match of question.matchAll(/\b([0-9A-Z\s]+)\s+base\s+([a-z][a-z0-9]*(?:\s*[+-]\s*\d+)?|\d+)\b/gi)) add(match[1],match[2]);
- for (const match of question.matchAll(/\bin\s+base\s*([a-z][a-z0-9]*(?:\s*[+-]\s*\d+)?|\d+)\s+as\s+([0-9A-Z\s]+)/gi)) add(match[2],match[1]);
+ for (const match of question.matchAll(/\b([0-9A-Z]*\d[0-9A-Z]*)\s+in\s+base\s+([a-z][a-z0-9]*(?:\s*[+-]\s*\d+)?|\d+)\b/gi)) add(match[1],match[2]);
+ for (const match of question.matchAll(/\b([0-9A-Z]*\d[0-9A-Z]*)\s+base\s+([a-z][a-z0-9]*(?:\s*[+-]\s*\d+)?|\d+)\b/gi)) add(match[1],match[2]);
+ for (const match of question.matchAll(/\bin\s+base\s*([a-z][a-z0-9]*(?:\s*[+-]\s*\d+)?|\d+)\s+as\s+([0-9A-Z]*\d[0-9A-Z]*)/gi)) add(match[2],match[1]);
  return terms;
 }
 function evaluateBaseExpression(expression: string, variables: Record<string, number>): number | null {
