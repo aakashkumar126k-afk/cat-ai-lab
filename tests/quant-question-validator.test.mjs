@@ -104,6 +104,12 @@ test("treats symbolic Base Systems letters separately from literal numeric digit
   assert.equal(validateBaseDigits("Convert (G1)_16 to decimal."), false);
   assert.equal(validateBaseDigits("Convert (G1)_16 to decimal, where G is an unknown digit."), true);
 });
+test("fails closed on symbolic base searches that exceed the deterministic work budget", () => {
+  // These two equal-looking representations have no guaranteed unique proof;
+  // the validator must stop at its work budget rather than enumerate 35^8 tuples.
+  assert.equal(validateBaseDigits("The numeral (abcdefgh)_36 equals (abcdefgh)_35; determine the digits."), false);
+});
+
 test("accepts and rejects the requested variable-base equality examples", () => {
   assert.equal(validateBaseDigits("An integer N is represented as (31)_b and also as (100)_{b-1}. Find the base b.", "5"), true);
   assert.equal(validateBaseDigits("The integer represented as (132)_b equals (242)_5. Find b.", "7"), true);
