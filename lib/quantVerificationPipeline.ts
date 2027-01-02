@@ -155,29 +155,29 @@ export async function verifyGeneratedQuestion(q: QuantVerificationQuestion, apiK
   let independent: { answer: string; expression: string; provider: string; model: string } | null;
   try { independent = await independentSolve(q.question, apiKey, deadlineAt, generatorProvider); }
   catch (error) {
-    return { verified: false, reason: error instanceof Error ? error.message : "Independent verifier failed; fail-closed." };
+    return { status: "math_rejected", verified: false, reason: error instanceof Error ? error.message : "Independent verifier failed; fail-closed." };
   }
-  if (!independent) return { verified: false, reason: "Independent verifier rejected the question or returned an invalid fresh calculation." };
+  if (!independent) return { status: "math_rejected", verified: false, reason: "Independent verifier rejected the question or returned an invalid fresh calculation." };
 
   const solved = numeric(independent.answer);
-  if (!solved) return { verified: false, reason: "Independent answer is not numeric." };
+  if (!solved) return { status: "math_rejected", verified: false, reason: "Independent answer is not numeric." };
   if (q.questionType === "TITA") {
     if (!/^-?\d+$/.test(q.titaAnswer.trim()) || !Number.isSafeInteger(Number(q.titaAnswer))) {
-      return { verified: false, reason: "TITA answer must be a safe integer." };
+      return { status: "math_rejected", verified: false, reason: "TITA answer must be a safe integer." };
     }
-    if (!equalNumeric(solved.primary, q.titaAnswer)) return { verified: false, reason: "Independent answer does not match TITA." };
+    if (!equalNumeric(solved.primary, q.titaAnswer)) return { status: "math_rejected", verified: false, reason: "Independent answer does not match TITA." };
     return { status: "verified", verified: true, reason: "Fresh independent calculation + deterministic checks passed.", provider: independent.provider, model: independent.model };
   }
   const proposed = numeric(q.options[q.correctAnswer]);
-  if (!proposed) return { verified: false, reason: "Correct MCQ option is not numeric." };
+  if (!proposed) return { status: "math_rejected", verified: false, reason: "Correct MCQ option is not numeric." };
   const matches = (Object.values(q.options) as string[]).filter(option => {
     const value = numeric(option);
     return !!value && (equalNumeric(solved.primary, value.primary) || (!!value.alternate && equalNumeric(solved.primary, value.alternate)));
   });
   if (matches.length !== 1 || (!equalNumeric(solved.primary, proposed.primary) && !(!!proposed.alternate && equalNumeric(solved.primary, proposed.alternate)))) {
-    return { verified: false, reason: "Fresh independent answer does not match exactly one correct MCQ option." };
+    return { status: "math_rejected", verified: false, reason: "Fresh independent answer does not match exactly one correct MCQ option." };
   }
-  return { verified: true, reason: "Fresh independent calculation + unique MCQ match passed.", provider: independent.provider, model: independent.model };
+  return { status: "verified", verified: true, reason: "Fresh independent calculation + unique MCQ match passed.", provider: independent.provider, model: independent.model };
 }
 
 function pythonCheckSafe(expression: string, expected: string): boolean {
