@@ -7,8 +7,8 @@ import { checkQuestionDuplicate } from "../../../lib/quantDuplicateChecker";
 import { verifyGeneratedQuestion } from "../../../lib/quantVerificationPipeline";
 import { validateQuantQuestion } from "../../../lib/quantQuestionValidator";
 import { appendQuantRejectedEntries, createQuantRejectedEntry } from "../../../lib/quantQualityLogger";
-import { runPacedGeminiRequest, isTransientProviderError, providerCooldownRemaining, openProviderCircuit, parseRetryAfterMs } from "../../../lib/quantAiRateLimiter";
-import { getProviderAttemptBudgetMs, isCompleteJsonObject, extractTextContent, incrementVerifierDiagnostic, recordVerifierAttempt } from "../../../lib/quantProviderRuntime";const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
+import { runPacedGeminiRequest, isTransientProviderError, providerCooldownRemaining, openProviderCircuit, parseRetryAfterMs, getGroq429RetryDelayMs } from "../../../lib/quantAiRateLimiter";
+import { getProviderAttemptBudgetMs, isCompleteJsonObject, extractTextContent, incrementVerifierDiagnostic, recordVerifierAttempt, getReplacementRequestSize, shouldContinueReplacementRounds } from "../../../lib/quantProviderRuntime";const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
 const GROQ_MODELS = ["openai/gpt-oss-120b"];
 const OPENROUTER_MODELS = ["openai/gpt-oss-120b", "qwen/qwen3.8-27b"];
 export const maxDuration = 120;
@@ -815,8 +815,8 @@ async function generateRawBatch(
         errors.push(`${provider.name}: ${message}`);
 
         const providerError = error as Error & { status?: number; retryAfterMs?: number };
-        if (provider.name.startsWith("Groq") && providerError.status === 429 && Number(providerError.retryAfterMs) > 0 && Number(providerError.retryAfterMs) <= 12000 && attempt < provider.attempts - 1) {
-          const retryDelay = Number(providerError.retryAfterMs) + 500;
+        if (provider.name.startsWith("Groq") && providerError.status === 429 && getGroq429RetryDelayMs(Number(providerError.retryAfterMs)) !== null && attempt < provider.attempts - 1) {
+          const retryDelay = getGroq429RetryDelayMs(Number(providerError.retryAfterMs))!;
           console.warn("Groq 429 short reset window; retrying same model after", retryDelay, "ms.");
           await wait(retryDelay);
           continue;
@@ -934,10 +934,10 @@ async function generateExactTopicQuestions(
     catch (error) { console.error("Could not append Quant rejection log:", error); }
   };
 
-  while (verified.length < targetCount && safetyRounds < 4 && Date.now() < deadlineAt - 15000) {
+  while (shouldContinueReplacementRounds(verified.length, targetCount, safetyRounds, 3, deadlineAt)) {
     safetyRounds += 1;
     const needed = targetCount - verified.length;
-    const requestSize = Math.min(needed + 2, 5);
+    const requestSize = getReplacementRequestSize(needed, 5);
     const basePrompt = buildPrompt(topic, difficulty, requestSize);
     const retryContext = safetyRounds > 1 && rejectedSamples.length
       ? "\nTARGETED RETRY: Generate only the missing " + needed + " question(s). Correct these exact prior failure modes: " + rejectedSamples.map(item => item.rejectionStage + ": " + item.reason + " | rejected expression: " + (item.verificationExpression || "(empty)")).join(" || ") + ". Do not repeat those mistakes; keep every mathematical and digit-validity rule strict."
