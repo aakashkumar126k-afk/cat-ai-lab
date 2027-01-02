@@ -872,7 +872,7 @@ function buildPrompt(topic: string, difficulty: string, count: number): string {
  const chapterGate=topic.toLowerCase().includes("average")
  ? "AVERAGES: Build backwards from consistent integer totals; use at least two linked conditions; recompute all totals and averages. Every question must be uniquely solvable. Never omit group/unit counts; never give a combined total when asking for one individual member score unless another condition uniquely determines it. Expression derives answer from >=2 stated values, never a constant."
  : topic.toLowerCase().includes("base system")
- ? "BASE SYSTEMS: Require >=3 linked reasoning steps; mark each numeral unambiguously (e.g. (234)_6). Every digit must be integer 0..base-1; validate digit-by-digit. Prefer concrete valid digits. Avoid symbolic digits A/B/X unless the question explicitly defines their valid ranges and constraints and proves exactly one integer solution. Ordinary decimal counts/years/options are not base numerals unless explicitly marked. Convert position-by-position; verify all equalities and constraints. For a non-decimal-base TITA answer, ask explicitly for the numeral digits in that base and store correctAnswer/titaAnswer as the clean digit string only (e.g. "5752"), with notation "(5752)_9" only in explanation."
+ ? "BASE SYSTEMS: Require >=3 linked reasoning steps; mark each numeral unambiguously (e.g. (234)_6). Every digit must be integer 0..base-1; validate digit-by-digit. Prefer concrete valid digits. Avoid symbolic digits A/B/X unless the question explicitly defines their valid ranges and constraints and proves exactly one integer solution. Ordinary decimal counts/years/options are not base numerals unless explicitly marked. Convert position-by-position; verify all equalities and constraints. For a non-decimal-base TITA answer, ask explicitly for the numeral digits in that base and store correctAnswer/titaAnswer as the clean digit string only (e.g. 5752), with notation "(5752)_9" only in explanation."
  : "";
  return `Create ${count} original IIM CAT Quant questions for 99+ percentile aspirants. Section ${sectionLabel}; exact topic/chapter ${topic}.
 SCOPE: ${scopeRule}
@@ -883,10 +883,13 @@ FORMAT: ${titaTarget} TITA with clean integer answer; ${count-titaTarget} MCQ.
 REFERENCE STYLE ONLY (do not copy): ${examples}
 ACCURACY:
 - Every question stays in exact requested chapter; topic label "${sectionLabel} - <Exact Chapter Name>".
-- Every question must have exactly one mathematically valid answer from the stated information alone. Reject underdetermined/ambiguous cases, missing group counts, combined totals that cannot determine an individual item, and multi-solution digit/base puzzles.\n- Ask for one exact value. Solve in scratchpad_math.
+- Every question must have exactly one mathematically valid answer from the stated information alone. Reject underdetermined/ambiguous cases, missing group counts, combined totals that cannot determine an individual item, and multi-solution digit/base puzzles.
+- Ask for one exact value. Solve in scratchpad_math.
 - verification.expression uses only numbers and + - * / ** ( ); no variables/functions. expected equals its evaluated result.
 - MCQ: exactly one option equals expected; correctAnswer identifies it; other options distinct wrong values. TITA: titaAnswer equals expected and is a safe integer; options are four distinct placeholders.
-- Multi-step CAT reasoning, coherent constraints, plausible distractors, no duplicates or invented assumptions. Independently recompute; reject contradictions and non-unique solutions.\n- Verification expression must show a non-trivial calculation path using at least two distinct grounded question values; do not use a shortcut such as "7**2" alone when the question requires deriving the base first.\n- Verifier must independently test uniqueness and reject underdetermined/ambiguous questions with reason code question_ambiguous.
+- Multi-step CAT reasoning, coherent constraints, plausible distractors, no duplicates or invented assumptions. Independently recompute; reject contradictions and non-unique solutions.
+- Verification expression must show a non-trivial calculation path using at least two distinct grounded question values; do not use a shortcut such as "7**2" alone when the question requires deriving the base first.
+- Verifier must independently test uniqueness and reject underdetermined/ambiguous questions with reason code question_ambiguous.
 - Output strict JSON only matching schema: {"questions":[{"topic":"...","questionType":"MCQ|TITA","question":"...","scratchpad_math":"...","verification":{"expression":"...","expected":"..."},"options":{"A":"...","B":"...","C":"...","D":"..."},"correctAnswer":"A|B|C|D","titaAnswer":"...","explanation":"...","cat_relevance":"High|Medium|Low"}]}.
 `;
 }
@@ -913,7 +916,8 @@ async function generateExactTopicQuestions(
   const sectionLabel = getTopicBlueprints(topic).sectionLabel;
   const expectedPillar = classifyQuantPillar({ section: sectionLabel });
   const logRejected = async (question: Question, failureStage: "validation" | "verification" | "duplicate", reason: string, provider: string, verifierRawReason = "") => {
-    rejectionCounts[failureStage] = (rejectionCounts[failureStage] || 0) + 1;\n    if (failureStage === "validation") validationFailures += 1;
+    rejectionCounts[failureStage] = (rejectionCounts[failureStage] || 0) + 1;
+    if (failureStage === "validation") validationFailures += 1;
     reasonCounts[reason] = (reasonCounts[reason] || 0) + 1;
     if (rejectedSamples.length < 3) rejectedSamples.push({ questionText: String(question.question || "").slice(0, 800), correctAnswer: question.questionType === "TITA" ? String(question.titaAnswer || "") : String(question.options?.[question.correctAnswer] || ""), verificationExpression: String(question.verification?.expression || "").slice(0, 180), rejectionStage: failureStage, reason: reason.slice(0, 800), verifierRawReason: String(verifierRawReason || reason).slice(0, 1200), verifierOutcome: failureStage === "verification" ? (reason.toLowerCase().includes("infra") || /429|503|timeout|empty|circuit-open/i.test(reason) ? "infra_failed" : "math_rejected") : "not_run" });
     try { await appendQuantRejectedEntries([createQuantRejectedEntry({ question: question.question, failureStage, reason, topic: question.topic || topic, provider, model: provider })]); }
@@ -926,7 +930,8 @@ async function generateExactTopicQuestions(
     const requestSize = Math.min(needed + (safetyRounds === 1 ? 1 : 0), 2);
     const basePrompt = buildPrompt(topic, difficulty, requestSize);
     const retryContext = safetyRounds > 1 && rejectedSamples.length
-      ? "\nTARGETED RETRY: Generate only the missing " + needed + " question(s). Correct these exact prior failure modes: " + rejectedSamples.map(item => item.rejectionStage + ": " + item.reason + " | rejected expression: " + (item.verificationExpression || "(empty)")).join(" || ") + ". Do not repeat those mistakes; keep every mathematical and digit-validity rule strict."
+      ? "
+TARGETED RETRY: Generate only the missing " + needed + " question(s). Correct these exact prior failure modes: " + rejectedSamples.map(item => item.rejectionStage + ": " + item.reason + " | rejected expression: " + (item.verificationExpression || "(empty)")).join(" || ") + ". Do not repeat those mistakes; keep every mathematical and digit-validity rule strict."
       : "";
     const prompt = basePrompt + retryContext;
 
