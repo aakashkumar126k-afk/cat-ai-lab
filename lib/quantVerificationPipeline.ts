@@ -150,7 +150,7 @@ export async function verifyGeneratedQuestion(q: QuantVerificationQuestion, apiK
     return { status: "math_rejected", verified: false, reason: "Generator expression check failed." };
   }
   const fake = rejectFakeExpression(q.question, q.verification.expression, evaluateSafeArithmetic);
-  if (fake) return { verified: false, reason: fake };
+  if (fake) return { status: "math_rejected", verified: false, reason: fake };
 
   let independent: { answer: string; expression: string; provider: string; model: string } | null;
   try { independent = await independentSolve(q.question, apiKey, deadlineAt, generatorProvider); }
