@@ -35,15 +35,15 @@ function extractBaseTerms(question: string): BaseTerm[] {
   const normalized = expression.replace(/\s+/g,"");
   if (!terms.some(term => term.digits === digits && term.expression === normalized)) terms.push({digits,expression:normalized});
  };
- for (const match of question.matchAll(/\b([0-9A-Z\\s]+)\s*\(\s*base\s*([a-z][a-z0-9]*(?:\s*[+-]\s*\d+)?|\d+)\s*\)/gi)) add(match[1],match[2]);
+ for (const match of question.matchAll(/\b([0-9A-Z\s]+)\s*\(\s*base\s*([a-z][a-z0-9]*(?:\s*[+-]\s*\d+)?|\d+)\s*\)/gi)) add(match[1],match[2]);
  // Standard positional notation: (234)_6. Only the numeral immediately
  // followed by an explicit subscript base is interpreted as base-b digits.
- for (const match of question.matchAll(/\(\s*([0-9A-Z\\s]+)\s*\)\s*_\s*(\d+)/gi)) add(match[1],match[2]);
- for (const match of question.matchAll(/\b([0-9A-Z\\s]+)\s*_\s*(\d+)\b/gi)) add(match[1],match[2]);
- for (const match of question.matchAll(/\b([0-9A-Z\\s]+)\s*([₀-₉]+)(?=\s|[.,;:!?)]|$)/gu)) add(match[1],match[2].replace(/[₀-₉]/g,c=>String("₀₁₂₃₄₅₆₇₈₉".indexOf(c))));
- for (const match of question.matchAll(/\b([0-9A-Z\\s]+)\s+in\s+base\s+([a-z][a-z0-9]*(?:\s*[+-]\s*\d+)?|\d+)\b/gi)) add(match[1],match[2]);
- for (const match of question.matchAll(/\b([0-9A-Z\\s]+)\s+base\s+([a-z][a-z0-9]*(?:\s*[+-]\s*\d+)?|\d+)\b/gi)) add(match[1],match[2]);
- for (const match of question.matchAll(/\bin\s+base\s*([a-z][a-z0-9]*(?:\s*[+-]\s*\d+)?|\d+)\s+as\s+([0-9A-Z\\s]+)/gi)) add(match[2],match[1]);
+ for (const match of question.matchAll(/\(\s*([0-9A-Z\s]+)\s*\)\s*_\s*(\d+)/gi)) add(match[1],match[2]);
+ for (const match of question.matchAll(/\b([0-9A-Z\s]+)\s*_\s*(\d+)\b/gi)) add(match[1],match[2]);
+ for (const match of question.matchAll(/\b([0-9A-Z\s]+)\s*([₀-₉]+)(?=\s|[.,;:!?)]|$)/gu)) add(match[1],match[2].replace(/[₀-₉]/g,c=>String("₀₁₂₃₄₅₆₇₈₉".indexOf(c))));
+ for (const match of question.matchAll(/\b([0-9A-Z\s]+)\s+in\s+base\s+([a-z][a-z0-9]*(?:\s*[+-]\s*\d+)?|\d+)\b/gi)) add(match[1],match[2]);
+ for (const match of question.matchAll(/\b([0-9A-Z\s]+)\s+base\s+([a-z][a-z0-9]*(?:\s*[+-]\s*\d+)?|\d+)\b/gi)) add(match[1],match[2]);
+ for (const match of question.matchAll(/\bin\s+base\s*([a-z][a-z0-9]*(?:\s*[+-]\s*\d+)?|\d+)\s+as\s+([0-9A-Z\s]+)/gi)) add(match[2],match[1]);
  return terms;
 }
 function evaluateBaseExpression(expression: string, variables: Record<string, number>): number | null {
@@ -54,7 +54,7 @@ function evaluateBaseExpression(expression: string, variables: Record<string, nu
  return base + (match[2] === "+" ? Number(match[3]) : match[2] === "-" ? -Number(match[3]) : 0);
 }
 function hasUniqueSymbolicBaseEquality(question: string, terms: BaseTerm[]): boolean | null {
- if (terms.length < 2 || terms.some(term => !/^\\d+$/.test(term.expression))) return null;
+ if (terms.length < 2 || terms.some(term => !/^\d+$/.test(term.expression))) return null;
  const bases = terms.map(term => Number(term.expression));
  const variableBases = new Map<string, number>();
  for (let i=0;i<terms.length;i++) {
@@ -67,9 +67,9 @@ function hasUniqueSymbolicBaseEquality(question: string, terms: BaseTerm[]): boo
  }
  if (!variableBases.size) return null;
  const names=[...variableBases.keys()];
- const relations=[...question.matchAll(/\\b([a-z])\\s*=\\s*([a-z])\\s*([+-])\\s*(\\d+)\\b/gi)].map(m=>({left:m[1].toLowerCase(),right:m[2].toLowerCase(),op:m[3],amount:Number(m[4])}));
- const odd=[...question.matchAll(/\\b([a-z])\\s+is\\s+odd\\b/gi)].map(m=>m[1].toLowerCase());
- const distinct=/\\bdistinct\\s+digits\\b/i.test(question);
+ const relations=[...question.matchAll(/\b([a-z])\s*=\s*([a-z])\s*([+-])\s*(\d+)\b/gi)].map(m=>({left:m[1].toLowerCase(),right:m[2].toLowerCase(),op:m[3],amount:Number(m[4])}));
+ const odd=[...question.matchAll(/\b([a-z])\s+is\s+odd\b/gi)].map(m=>m[1].toLowerCase());
+ const distinct=/\bdistinct\s+digits\b/i.test(question);
  let solutions=0;
  const values:Record<string,number>={};
  const evaluate=(term:BaseTerm,base:number):number|null=>{
