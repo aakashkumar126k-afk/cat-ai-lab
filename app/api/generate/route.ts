@@ -748,7 +748,7 @@ async function generateRawBatch(
     attempts: number;
   }> = [];
 
-  for(let k=0;k<groqKeys.length;k++)for(const model of GROQ_MODELS){providers.push({name:`Groq (${model} #${k+1})`,generate:async(p:string)=>{const res=await generateWithGroq(p,model,groqKeys[k]);return {content:res.content,actualName:`Groq (${res.usedModel} #${k+1})`};},attempts:2});}
+  for(let k=0;k<groqKeys.length;k++)for(const model of GROQ_MODELS){providers.push({name:`Groq (${model} #${k+1})`,generate:async(p:string)=>{const res=await generateWithGroq(p,model,groqKeys[k]);return {content:res.content,actualName:`Groq (${res.usedModel} #${k+1})`};},attempts:fallbackTopic.toLowerCase().includes("number system")?2:1});}
 
   for (let k = 0; k < geminiKeys.length; k++) {
     for (const model of GEMINI_MODELS) {
