@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { evaluateSafeArithmetic, verifyArithmeticPair, resolveVerifierExpression } from "../lib/quantIndependentVerifier.ts";
+import { evaluateSafeArithmetic, verifyArithmeticPair, resolveVerifierExpression, extractSafeVerifierExpression, questionAnswersEquivalent } from "../lib/quantIndependentVerifier.ts";
 import { rejectFakeExpression } from "../lib/quantExpressionGrounding.ts";
 import { getGroqVerifierFallbackModels } from "../lib/quantVerifierModels.ts";
 import { verifyBaseSystemProof } from "../lib/quantBaseSystemProof.ts";
 import { getGroq429RetryDelayMs } from "../lib/quantAiRateLimiter.ts";
-import { getProviderAttemptBudgetMs, isCompleteJsonObject, extractTextContent, incrementVerifierDiagnostic, recordVerifierAttempt, getReplacementRequestSize, shouldContinueReplacementRounds } from "../lib/quantProviderRuntime.ts";
+import { getProviderAttemptBudgetMs, isCompleteJsonObject, extractTextContent, incrementVerifierDiagnostic, recordVerifierAttempt, getReplacementRequestSize, shouldContinueReplacementRounds, getVerifierTokenBudget } from "../lib/quantProviderRuntime.ts";
 
 test("safe evaluator supports arithmetic and modulo", () => {
   assert.equal(evaluateSafeArithmetic("17 % 5"), 2);
@@ -159,6 +159,35 @@ test("Base Systems proof rejects unequal values, wrong target, invalid digits an
 });
 
 
+
+test("verifier extracts only the final safe arithmetic result from equation-style working", () => {
+  const cases = [
+    ["(28*68 + 4*x)/32 = 70 => x = (70*32 - 28*68)/4 = 84", 84],
+    ["(12*45 + 3*60)/15 = 48 ⇒ 3*60 = 720-540 ⇒ 60", 60],
+    ["7*240 + x = 10*250; x = 10*250 - 7*240; x", 820],
+    ["20*68 = 12*70 + 8*x ⇒ x = (20*68 - 12*70)/8 = 65", 65],
+  ];
+  for (const [raw, expected] of cases) {
+    const expression = extractSafeVerifierExpression(raw);
+    assert.equal(evaluateSafeArithmetic(expression), expected);
+  }
+  assert.throws(() => extractSafeVerifierExpression("x = unknown + prose"));
+});
+
+test("salary answers accept equivalent rupees and thousand-unit scales without relaxing arithmetic", () => {
+  const salaryQuestion = "In a firm, the average salary of 14 employees is Rs 50,000. If 4 employees each earning an average of Rs 65,000 leave the firm, what is the new average salary of the remaining employees?";
+  assert.equal(questionAnswersEquivalent(salaryQuestion, 44000, 44), true);
+  assert.equal(questionAnswersEquivalent("Report the final answer in ₹ thousands.", 44000, 44), true);
+  assert.equal(questionAnswersEquivalent("Report the final answer in lakhs.", 4400000, 44), true);
+  assert.equal(questionAnswersEquivalent("The average experience of newcomers must be an integer.", 10.25, 12), false);
+  assert.equal(questionAnswersEquivalent("What is the sum of 20 and 24?", 44, 44000), false);
+});
+
+test("verifier provider token reservations stay compact", () => {
+  assert.equal(getVerifierTokenBudget("Groq"), 850);
+  assert.equal(getVerifierTokenBudget("OpenRouter"), 900);
+});
+
 test("Cricket verifier expression wins over a slipped LLM answer field", () => {
   const resolved = resolveVerifierExpression("52*5 - (48*3 + 70)", "70");
   assert.equal(resolved.evaluatedValue, 46);
@@ -189,6 +218,8 @@ test("bounded replacement rounds complete a 2-of-3 batch without discarding veri
   }
   assert.equal(verified, 3);
   assert.equal(rounds, 1);
-  assert.deepEqual(requestSizes, [3]);
+  assert.deepEqual(requestSizes, [2]);
   assert.equal(shouldContinueReplacementRounds(2, 3, 4, 3, 100000, 0), false);
+  assert.equal(getReplacementRequestSize(1, 5), 2);
+  assert.equal(getReplacementRequestSize(2, 5), 4);
 });
