@@ -909,7 +909,7 @@ async function generateExactTopicQuestions(
   const existingQuestions = await readExistingQuantQuestions();
   const rejectionCounts: Record<string, number> = {};
   const reasonCounts: Record<string, number> = {};
-  const rejectedSamples: Array<{ questionText: string; correctAnswer: string; verificationExpression: string; rejectionStage: string; reason: string; verifierRawReason: string; verifierOutcome: string }> = [];
+  const rejectedSamples: Array<{ questionText: string; correctAnswer: string; verificationExpression: string; rejectionStage: string; reason: string; verifierRawReason: string; verifierRawExpression: string; verifierOutcome: string }> = [];
   let verifierInfraFailures = 0;
   let verifierExpressionParseFailures = 0;
   let verifierMathRejections = 0;
@@ -918,11 +918,11 @@ async function generateExactTopicQuestions(
   let safetyRounds = 0;
   const sectionLabel = getTopicBlueprints(topic).sectionLabel;
   const expectedPillar = classifyQuantPillar({ section: sectionLabel });
-  const logRejected = async (question: Question, failureStage: "validation" | "verification" | "duplicate", reason: string, provider: string, verifierRawReason = "") => {
+  const logRejected = async (question: Question, failureStage: "validation" | "verification" | "duplicate", reason: string, provider: string, verifierRawReason = "", verifierRawExpression = "") => {
     rejectionCounts[failureStage] = (rejectionCounts[failureStage] || 0) + 1;
     if (failureStage === "validation") validationFailures += 1;
     reasonCounts[reason] = (reasonCounts[reason] || 0) + 1;
-    if (rejectedSamples.length < 3) rejectedSamples.push({ questionText: String(question.question || "").slice(0, 800), correctAnswer: question.questionType === "TITA" ? String(question.titaAnswer || "") : String(question.options?.[question.correctAnswer] || ""), verificationExpression: String(question.verification?.expression || "").slice(0, 180), rejectionStage: failureStage, reason: reason.slice(0, 800), verifierRawReason: String(verifierRawReason || reason).slice(0, 1200), verifierOutcome: failureStage === "verification" ? (reason.toLowerCase().includes("infra") || /429|503|timeout|empty|circuit-open/i.test(reason) ? "infra_failed" : "math_rejected") : "not_run" });
+    if (rejectedSamples.length < 3) rejectedSamples.push({ questionText: String(question.question || "").slice(0, 800), correctAnswer: question.questionType === "TITA" ? String(question.titaAnswer || "") : String(question.options?.[question.correctAnswer] || ""), verificationExpression: String(question.verification?.expression || "").slice(0, 180), rejectionStage: failureStage, reason: reason.slice(0, 800), verifierRawReason: String(verifierRawReason || reason).slice(0, 1200), verifierRawExpression: String(verifierRawExpression || "").slice(0, 600), verifierOutcome: failureStage === "verification" ? (reason.toLowerCase().includes("infra") || /429|503|timeout|empty|circuit-open/i.test(reason) ? "infra_failed" : "math_rejected") : "not_run" });
     try { await appendQuantRejectedEntries([createQuantRejectedEntry({ question: question.question, failureStage, reason, topic: question.topic || topic, provider, model: provider })]); }
     catch (error) { console.error("Could not append Quant rejection log:", error); }
   };
@@ -997,20 +997,20 @@ async function generateExactTopicQuestions(
       }
 
       try {
-        const verification = await verifyGeneratedQuestion(candidate, getApiKeys("GEMINI_API_KEY")[0] || "", deadlineAt - 5000, batch.provider, (provider, model) => { verifierProvidersUsed.add(provider); verifierModelsUsed.add(model); });
+        let verifierRawExpression = "";\n        const verification = await verifyGeneratedQuestion(candidate, getApiKeys("GEMINI_API_KEY")[0] || "", deadlineAt - 5000, batch.provider, (provider, model) => { verifierProvidersUsed.add(provider); verifierModelsUsed.add(model); }, expression => { verifierRawExpression = expression; });
         if (verification.provider) verifierProvidersUsed.add(verification.provider);
         if (verification.model) verifierModelsUsed.add(verification.model);
         if (!verification.verified) {
           if (verification.status === "infra_failed") verifierInfraFailures += 1;
           else verifierMathRejections += 1;
           console.warn("Quant verification rejected (" + sectionLabel + "):", verification.reason);
-          await logRejected(candidate, "verification", verification.reason || "Independent mathematical verification failed.", batch.provider, verification.reason || "No verifier reason returned.");
+          await logRejected(candidate, "verification", verification.reason || "Independent mathematical verification failed.", batch.provider, verification.reason || "No verifier reason returned.", verifierRawExpression);
           continue;
         }
       } catch (err) {
         console.error("Math verification error:", err);
         verifierInfraFailures += 1;
-        await logRejected(candidate, "verification", err instanceof Error ? err.message : "Math verification threw an unknown error.", batch.provider, err instanceof Error ? err.message : "Unknown verifier exception.");
+        await logRejected(candidate, "verification", err instanceof Error ? err.message : "Math verification threw an unknown error.", batch.provider, err instanceof Error ? err.message : "Unknown verifier exception.", verifierRawExpression);
         continue;
       }
 
