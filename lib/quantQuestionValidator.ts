@@ -137,6 +137,9 @@ export function validateBaseDigits(question: string, answer?: string): boolean {
  const symbolicEquality = hasUniqueSymbolicBaseEquality(question,terms);
  if (symbolicEquality !== null) return symbolicEquality;
  const vars = [...new Set(terms.flatMap(term => [...term.expression.matchAll(/[a-z][a-z0-9]*/gi)].map(m => m[0].toLowerCase())))];
+ // Open-ended equalities with two unknown bases are underdetermined by design.
+ // Keep these out of the bank even if one sampled assignment happens to fit.
+ if (vars.length > 1 && terms.some(term => /[a-z]/i.test(term.expression))) return false;
  if (!vars.length) {
   const converted = terms.map(term => parseBaseValue(term.digits, Number(term.expression), question));
   return !converted.some(value => value === null) && (() => { const literal = converted.filter((value): value is number => value !== -1); return literal.length < 2 || literal.every(value => value === literal[0]); })();
