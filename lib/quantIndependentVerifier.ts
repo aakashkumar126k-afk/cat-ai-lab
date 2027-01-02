@@ -37,3 +37,9 @@ export function evaluateSafeArithmetic(input:string):number{
  const value=add();if(peek().type!=="eof")throw Error("Trailing tokens");return check(value);
 }
 export function verifyArithmeticPair(expression:string,expected:string):boolean{try{const a=evaluateSafeArithmetic(expression),b=evaluateSafeArithmetic(expected);return Math.abs(a-b)<=1e-9*Math.max(1,Math.abs(b));}catch{return false;}}
+
+/** Evaluate the verifier's safe arithmetic as the source of truth; keep its text answer only for diagnostics. */
+export function resolveVerifierExpression(expression: string, reportedAnswer: unknown): { answer: string; reportedAnswer: string; evaluatedValue: number } {
+  const evaluatedValue = evaluateSafeArithmetic(expression);
+  return { answer: String(evaluatedValue), reportedAnswer: String(reportedAnswer ?? ""), evaluatedValue };
+}
