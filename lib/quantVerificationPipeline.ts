@@ -65,6 +65,7 @@ For other topics (excluding Averages and Base Systems), expression must be a fre
 Question: ${question}`
   let response: any = null;
   const failures: string[] = [];
+  const invalidReasons: string[] = [];
   let responseMeta = { provider: "", model: "" };
   const tryOpenRouter = async () => {
     const openRouterKey = (process.env.OPENROUTER_API_KEY || "").split(",").map(value => value.trim()).find(Boolean);
@@ -82,7 +83,7 @@ Question: ${question}`
       const content = payload?.choices?.[0]?.message?.content;
       if (!isCompleteJsonObject(content)) throw new Error("OpenRouter verifier returned empty, reasoning-only, or truncated JSON content.");
       const parsed = parseVerifierJson(content);
-      if (parsed?.valid !== true) { failures.push("OpenRouter verifier marked invalid: " + String(parsed?.reason || "no reason")); return; }
+      if (parsed?.valid !== true) { const reason = String(parsed?.reason || "no reason"); invalidReasons.push(reason); failures.push("OpenRouter verifier marked invalid: " + reason); return; }
       response = { text: JSON.stringify(parsed) };
       responseMeta = { provider: "OpenRouter", model: payload?.model || "openai/gpt-oss-120b" };
     } catch (error) {
@@ -99,7 +100,7 @@ Question: ${question}`
         })), Math.max(1000, Math.min(7000, deadlineAt - Date.now())));
         if (!generated.text) throw new Error("Gemini verifier returned empty content.");
         const parsed = parseVerifierJson(generated.text);
-        if (parsed?.valid !== true) { failures.push(model + " verifier marked invalid: " + String(parsed?.reason || "no reason")); return; }
+        if (parsed?.valid !== true) { const reason = String(parsed?.reason || "no reason"); invalidReasons.push(reason); failures.push(model + " verifier marked invalid: " + reason); return; }
         response = { text: JSON.stringify(parsed) };
         responseMeta = { provider: "Gemini", model };
         return;
@@ -132,7 +133,7 @@ Question: ${question}`
           const content = payload?.choices?.[0]?.message?.content;
           if (!isCompleteJsonObject(content)) throw new Error("Groq verifier returned empty, reasoning-only, or truncated JSON content.");
           const parsed = parseVerifierJson(content);
-          if (parsed?.valid !== true) { failures.push("Groq verifier " + model + " marked invalid: " + String(parsed?.reason || "no reason")); continue; }
+          if (parsed?.valid !== true) { const reason = String(parsed?.reason || "no reason"); invalidReasons.push(reason); failures.push("Groq verifier " + model + " marked invalid: " + reason); continue; }
           response = { text: JSON.stringify(parsed) };
           responseMeta = { provider: "Groq", model: payload?.model || model };
         } catch (error) {
@@ -145,6 +146,7 @@ Question: ${question}`
   // A Groq-generated batch is verified off-bucket first: Gemini, then OpenRouter, then Groq only as last resort.
   if (!response && generatorIsGroq) await tryOpenRouter();
   if (!response && !generatorIsGroq) await tryOpenRouter();
+  if (!response && invalidReasons.length) throw new Error("VERIFIER_MATH_REJECTED: " + invalidReasons[0]);
   if (!response) throw new Error("All independent verifier models/providers failed: " + failures.join(" | "));
   if (!response.text) throw new Error("Independent verifier returned an empty response.");
   let parsed: any;
