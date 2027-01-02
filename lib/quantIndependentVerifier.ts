@@ -42,17 +42,17 @@ export function verifyArithmeticPair(expression:string,expected:string):boolean{
 /** Extract the final safe arithmetic result from verifier working while rejecting prose/code. */
 export function extractSafeVerifierExpression(input: string): string {
   if (typeof input !== "string" || input.length > 1200) throw Error("Verifier expression is too long or invalid");
-  const segments = input.split(/(?:⇒|=>|;|\\r?\\n)/).map(part => part.trim()).filter(Boolean);
-  const hasOperation = (value: string) => /(?:\\d|\\))\\s*(?:\\*\\*|[+*/-])\\s*[+-]?(?:\\d|\\()/u.test(value);
+  const segments = input.split(/(?:⇒|=>|;|\r?\n)/).map(part => part.trim()).filter(Boolean);
+  const hasOperation = (value: string) => /(?:\d|\))\s*(?:\*\*|[+*/-])\s*[+-]?(?:\d|\()/u.test(value);
   for (let i = segments.length - 1; i >= 0; i--) {
     const parts = segments[i].split("=").map(part => part.trim());
     for (let j = parts.length - 1; j > 0; j--) {
       const left = parts[j - 1];
-      const right = parts[j].replace(/^\`+|\`+$/g, "").trim();
+      const right = parts[j].trim();
       if (!right || right.length > 500 || !hasOperation(right)) continue;
       const candidates = [right];
       // If the verifier shows k*x = total (or k*answer = total), recover x as total/k.
-      const coefficient = left.match(/^(\\d+(?:\\.\\d+)?)\\s*\\*\\s*(?:x|[a-z]|\\d+(?:\\.\\d+)?)$/i);
+      const coefficient = left.match(/^(\d+(?:\.\d+)?)\s*\*\s*(?:x|[a-z]|\d+(?:\.\d+)?)$/i);
       if (coefficient) candidates.unshift("(" + right + ")/(" + coefficient[1] + ")");
       for (const candidate of candidates) {
         try { evaluateSafeArithmetic(candidate); return candidate; } catch {}
