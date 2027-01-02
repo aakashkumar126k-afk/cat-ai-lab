@@ -996,13 +996,17 @@ async function generateExactTopicQuestions(
         continue;
       }
 
+      let verifierRawExpression = "";
       try {
-        let verifierRawExpression = "";\n        const verification = await verifyGeneratedQuestion(candidate, getApiKeys("GEMINI_API_KEY")[0] || "", deadlineAt - 5000, batch.provider, (provider, model) => { recordVerifierAttempt(verifierProvidersUsed, verifierModelsUsed, provider, model); }, expression => { verifierRawExpression = expression; });
-        if (verification.provider) verifierProvidersUsed.add(verification.provider);
-        if (verification.model) verifierModelsUsed.add(verification.model);
+        const verification = await verifyGeneratedQuestion(candidate, getApiKeys("GEMINI_API_KEY")[0] || "", deadlineAt - 5000, batch.provider, (provider, model) => { recordVerifierAttempt(verifierProvidersUsed, verifierModelsUsed, provider, model); }, expression => { verifierRawExpression = expression; });
+        if (verification.provider) recordVerifierAttempt(verifierProvidersUsed, verifierModelsUsed, verification.provider, verification.model || "");
         if (!verification.verified) {
-          if (verification.status === "infra_failed") verifierInfraFailures += 1;
-          else verifierMathRejections += 1;
+          const verifierCounters = { verifierInfraFailures, verifierExpressionParseFailures, verifierMathRejections, verifierAmbiguousRejections };
+          incrementVerifierDiagnostic(verifierCounters, verification.status);
+          verifierInfraFailures = verifierCounters.verifierInfraFailures;
+          verifierExpressionParseFailures = verifierCounters.verifierExpressionParseFailures;
+          verifierMathRejections = verifierCounters.verifierMathRejections;
+          verifierAmbiguousRejections = verifierCounters.verifierAmbiguousRejections;
           console.warn("Quant verification rejected (" + sectionLabel + "):", verification.reason);
           await logRejected(candidate, "verification", verification.reason || "Independent mathematical verification failed.", batch.provider, verification.reason || "No verifier reason returned.", verifierRawExpression);
           continue;
