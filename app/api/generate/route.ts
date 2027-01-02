@@ -911,7 +911,10 @@ async function generateExactTopicQuestions(
   const reasonCounts: Record<string, number> = {};
   const rejectedSamples: Array<{ questionText: string; correctAnswer: string; verificationExpression: string; rejectionStage: string; reason: string; verifierRawReason: string; verifierOutcome: string }> = [];
   let verifierInfraFailures = 0;
+  let verifierExpressionParseFailures = 0;
   let verifierMathRejections = 0;
+  let verifierAmbiguousRejections = 0;
+  let validationFailures = 0;
   let safetyRounds = 0;
   const sectionLabel = getTopicBlueprints(topic).sectionLabel;
   const expectedPillar = classifyQuantPillar({ section: sectionLabel });
