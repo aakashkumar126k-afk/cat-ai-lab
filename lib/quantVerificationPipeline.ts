@@ -57,8 +57,8 @@ async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 async function independentSolve(question: string, apiKey: string, deadlineAt = Date.now() + 30000, generatorProvider = "", onAttempt?: (provider: string, model: string) => void, onRawExpression?: (expression: string) => void): Promise<{ answer: string; expression: string; provider: string; model: string; baseProof?: BaseSystemProof } | null> {
   if (!apiKey) throw new Error("Independent verifier API key is missing; fail-closed.");
   const ai = new GoogleGenAI({ apiKey });
-  const isBaseSystemQuestion = /\\bbase\\b|\\bradix\\b|\\bpositional numeral\\b|\\bbase-[0-9]+\\b/i.test(question);
-  const isAveragesQuestion = /\\baverage\\b|\\baverages\\b/i.test(question);
+  const isBaseSystemQuestion = /\bbase\b|\bradix\b|\bpositional numeral\b|\bbase-[0-9]+\b/i.test(question);
+  const isAveragesQuestion = /\baverage\b|\baverages\b/i.test(question);
   const prompt = `Independently solve this CAT Quant question using question text only; ignore supplied answers and working. Check consistency, uniqueness, integer/count constraints, and every stated-base digit (0..base-1). Return valid=false for contradiction, ambiguity, impossibility or non-uniqueness. Never assume missing values.
 For AVERAGES: before writing freshExpression, provide stepWorking with three explicitly labelled states: Initial (count and total), After leave/transfer (updated count and updated total), Final (final count and final total). Derive the requested answer only from the final state; never reuse the initial total as the final total. The fresh expression must independently calculate the target answer using the correct final count and total.
 For BASE SYSTEMS: return baseProof with lhsExpression and rhsExpression after substituting all solved bases/digits, answerExpression for the exact requested target (which may be a base, a symbolic digit, or a decimal numeral value), baseAssignments as a map of solved base variables to integers, and digitAssignments as a map of solved digit variables to objects {value,base,leading}. Every expression must contain only safe arithmetic. Deterministically verify lhsExpression equals rhsExpression. Every solved base must be an integer 2..36; every solved digit must satisfy 0 <= value < base; leading digits must be nonzero. answerExpression must evaluate exactly to answer. Do not return a proof if equality, validity, or uniqueness is not established.
@@ -68,7 +68,7 @@ Question: ${question}`
   const failures: string[] = [];
   let responseMeta = { provider: "", model: "" };
   const generatorIsGroq = /^Groq\b/i.test(generatorProvider);
-  const preferGroqVerifier = !generatorIsGroq;
+  const preferGroqVerifier = true;
   const tryGemini = async () => {
     for (const model of ["gemini-3.5-flash-lite"]) { onAttempt?.("Gemini", model);
       try {
@@ -157,7 +157,7 @@ Question: ${question}`
     if (typeof parsed.expression !== "string") throw new Error("VERIFIER_EXPRESSION_PARSE_FAILED: Verifier JSON omitted grounded expression.");
     if (isAveragesQuestion) {
       const working = String(parsed.stepWorking || "");
-      if (working.length < 40 || !/initial/i.test(working) || !/after\\s+(?:leave|transfer)/i.test(working) || !/final/i.test(working) || !/count/i.test(working) || !/total/i.test(working)) {
+      if (working.length < 40 || !/initial/i.test(working) || !/after\s+(?:leave|transfer)/i.test(working) || !/final/i.test(working) || !/count/i.test(working) || !/total/i.test(working)) {
         throw new Error("VERIFIER_EXPRESSION_PARSE_FAILED: Averages verifier omitted the required Initial -> After leave/transfer -> Final count-and-total state ledger.");
       }
     }
