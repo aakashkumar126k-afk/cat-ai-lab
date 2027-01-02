@@ -62,3 +62,8 @@ test("verifier distinguishes a deterministic math rejection from provider infras
   assert.equal(result.status, "math_rejected");
   assert.equal(result.verified, false);
 });
+
+test("Groq verifier fallback tries 120B before the 70B fallback", async () => {
+  const { getGroqVerifierFallbackModels } = await import("../lib/quantVerificationPipeline.ts");
+  assert.deepEqual(getGroqVerifierFallbackModels(), ["openai/gpt-oss-120b", "llama-3.3-70b-versatile"]);
+});
