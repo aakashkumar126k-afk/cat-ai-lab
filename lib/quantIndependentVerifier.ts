@@ -16,18 +16,11 @@ function tokenize(input:string):Token[]{
 }
 function normalizeVerifierExpression(input: string): string {
  if (typeof input !== "string" || input.length > 600) throw Error("Expression too long or invalid");
- let value = input.trim().replace(/^`{1,3}(?:json|math)?\s*/i, "").replace(/`{1,3}$/i, "").trim();
- // Some verifier models append an equality check (e.g. "12*3 = 36").
- // Permit only a single numeric RHS and prove equality; never execute arbitrary text.
- const equals = value.match(/^(.+?)\s*=\s*(-?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)\s*$/i);
- if (equals) {
-   const left = equals[1].trim();
-   if (!left || left.includes("=")) throw Error("Unsupported equality syntax");
-   const leftValue = evaluateSafeArithmetic(left);
-   const rightValue = Number(equals[2]);
-   if (!Number.isFinite(rightValue) || Math.abs(leftValue-rightValue) > 1e-9*Math.max(1,Math.abs(rightValue))) throw Error("Expression equality does not hold");
-   value = left;
- }
+ // Only harmless outer whitespace and matching Markdown backtick fences are trimmed.
+ // Equality suffixes, LaTeX delimiters, prose and all other symbols remain invalid.
+ let value = input.trim();
+ const fence = value.match(/^`{1,3}([\s\S]*?)`{1,3}$/);
+ if (fence) value = fence[1].trim();
  return value;
 }
 export function evaluateSafeArithmetic(input:string):number{
