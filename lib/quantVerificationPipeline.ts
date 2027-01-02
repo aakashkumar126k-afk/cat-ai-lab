@@ -196,7 +196,7 @@ export async function verifyGeneratedQuestion(q: QuantVerificationQuestion, apiK
     if (fake) return { status: "math_rejected", verified: false, reason: fake };
   }
 
-  let independent: { answer: string; expression: string; provider: string; model: string } | null;
+  let independent: { answer: string; reportedAnswer: string; evaluatedValue: number; expression: string; provider: string; model: string; baseProof?: BaseSystemProof } | null;
   try { independent = await independentSolve(q.question, apiKey, deadlineAt, generatorProvider, onAttempt, onRawExpression); }
   catch (error) {
     const reason = error instanceof Error ? error.message : "Independent verifier infrastructure failed.";
