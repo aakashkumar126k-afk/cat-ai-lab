@@ -4,7 +4,9 @@ import { evaluateSafeArithmetic, verifyArithmeticPair } from "../lib/quantIndepe
 import { rejectFakeExpression } from "../lib/quantExpressionGrounding.ts";
 import { getGroqVerifierFallbackModels } from "../lib/quantVerifierModels.ts";
 import { verifyBaseSystemProof } from "../lib/quantBaseSystemProof.ts";
-import { getProviderAttemptBudgetMs, isCompleteJsonObject, extractTextContent, incrementVerifierDiagnostic, recordVerifierAttempt } from "../lib/quantProviderRuntime.ts";
+import { resolveVerifierExpression } from "../lib/quantVerificationPipeline.ts";
+import { getGroq429RetryDelayMs } from "../lib/quantAiRateLimiter.ts";
+import { getProviderAttemptBudgetMs, isCompleteJsonObject, extractTextContent, incrementVerifierDiagnostic, recordVerifierAttempt, getReplacementRequestSize, shouldContinueReplacementRounds } from "../lib/quantProviderRuntime.ts";
 
 test("safe evaluator supports arithmetic and modulo", () => {
   assert.equal(evaluateSafeArithmetic("17 % 5"), 2);
@@ -155,4 +157,39 @@ test("Base Systems proof rejects unequal values, wrong target, invalid digits an
   assert.equal(verifyBaseSystemProof({lhsExpression:"3*4+1",rhsExpression:"2*5+3",answerExpression:"13",digitAssignments:{A:{value:3,base:4,leading:true},B:{value:3,base:5}}},"3").valid,false);
   assert.equal(verifyBaseSystemProof({lhsExpression:"1*9**2+9*9+0",rhsExpression:"1*6**2+3*6+1",answerExpression:"199",digitAssignments:{a:{value:9,base:9,leading:true}}},"199").valid,false);
   assert.equal(verifyBaseSystemProof({lhsExpression:"1*4+1",rhsExpression:"2*5+3",answerExpression:"1",digitAssignments:{A:{value:0,base:4,leading:true}}},"1").valid,false);
+});
+
+
+test("Cricket verifier expression wins over a slipped LLM answer field", () => {
+  const resolved = resolveVerifierExpression("52*5 - (48*3 + 70)", "70");
+  assert.equal(resolved.evaluatedValue, 46);
+  assert.equal(resolved.answer, "46");
+  assert.equal(resolved.reportedAnswer, "70");
+  assert.equal(verifyArithmeticPair("52*5 - (48*3 + 70)", "46"), true);
+  assert.equal(verifyArithmeticPair("52*5 - (48*3 + 70)", "70"), false);
+  assert.throws(() => resolveVerifierExpression("process.exit()", "46"));
+});
+
+test("Groq 429 retries only short reset windows with a 500ms buffer", () => {
+  assert.equal(getGroq429RetryDelayMs(5955), 6455);
+  assert.equal(getGroq429RetryDelayMs(12000), 12500);
+  assert.equal(getGroq429RetryDelayMs(12001), null);
+  assert.equal(getGroq429RetryDelayMs(0), null);
+});
+
+test("bounded replacement rounds complete a 2-of-3 batch without discarding verified questions", () => {
+  let verified = 2;
+  let rounds = 0;
+  const requestSizes = [];
+  while (shouldContinueReplacementRounds(verified, 3, rounds, 3, 100000, 0)) {
+    rounds += 1;
+    const remaining = 3 - verified;
+    requestSizes.push(getReplacementRequestSize(remaining, 5));
+    const candidates = rounds === 1 ? ["replacement-valid"] : [];
+    for (const candidate of candidates) if (candidate === "replacement-valid") verified += 1;
+  }
+  assert.equal(verified, 3);
+  assert.equal(rounds, 1);
+  assert.deepEqual(requestSizes, [3]);
+  assert.equal(shouldContinueReplacementRounds(2, 3, 4, 3, 100000, 0), false);
 });
