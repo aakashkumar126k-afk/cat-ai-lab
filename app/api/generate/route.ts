@@ -585,7 +585,7 @@ function passesDifficultyGate(
   }
 
   if (sectionLabel === "Number System") {
-    const numCues = /(remainder|divisible|divided by|factorial|!|digit|digits|factor|factors|multiple|hcf|lcm|prime|co-prime|coprime|base|cyclicity|unit digit)/i;
+    const numCues = /(remainder|divisible|divided by|factorial|!|digit|digits|factor|factors|multiple|hcf|lcm|prime|co-prime|coprime|base|radix|cyclicity|unit digit|positional numeral|\\(\\s*[0-9a-z]+\\s*\\)\\s*_\\s*\\d+|base[- ]\\d+)/i;
     if (!numCues.test(lower)) {
       return {
         passed: false,
@@ -872,7 +872,7 @@ function buildPrompt(topic: string, difficulty: string, count: number): string {
  const chapterGate=topic.toLowerCase().includes("average")
  ? "AVERAGES: Build backwards from consistent integer totals; use at least two linked conditions; recompute all totals and averages. Every question must be uniquely solvable. Never omit group/unit counts; never give a combined total when asking for one individual member score unless another condition uniquely determines it. Expression derives answer from >=2 stated values, never a constant."
  : topic.toLowerCase().includes("base system")
- ? "BASE SYSTEMS: Require >=3 linked reasoning steps; mark each numeral unambiguously (e.g. (234)_6). Every digit must be integer 0..base-1; validate digit-by-digit. Prefer concrete valid digits. Avoid symbolic digits A/B/X unless the question explicitly defines their valid ranges and constraints and proves exactly one integer solution. Ordinary decimal counts/years/options are not base numerals unless explicitly marked. Convert position-by-position; verify all equalities and constraints. Explanation must contain 3-4 clear steps: (1) set up the equality of positional-value expressions, (2) state each base and digit validity constraint including nonzero leading digits, (3) solve the equation step by step and establish uniqueness, and (4) substitute back to confirm both representations and the requested answer. Never weaken digit or uniqueness checks. For a non-decimal-base TITA answer, ask explicitly for the numeral digits in that base and store correctAnswer/titaAnswer as the clean digit string only (e.g. 5752), with notation (5752)_9 only in explanation."
+ ? "BASE SYSTEMS: Prefer concrete base conversions and base arithmetic. Mark every numeral unambiguously (e.g. (234)_6). Every literal digit must be valid for its base; never loosen digit checks. For variable puzzles, allow at most ONE unknown base or ONE unknown digit and require exactly one valid integer solution. Do NOT generate two unknown bases such as (123)_p = (21)_q, or three/four unknown digits such as (abc)_7 = (1d2)_9. Do not rely on a long custom proof format; independently verify the arithmetic, digit constraints and uniqueness. Ordinary decimal counts/years/options are not base numerals unless explicitly marked. For a non-decimal-base TITA answer, store the clean target-base digit string only (e.g. 444), with base notation only in the explanation."
  : "";
  return `Create ${count} original IIM CAT Quant questions for 99+ percentile aspirants. Section ${sectionLabel}; exact topic/chapter ${topic}.
 SCOPE: ${scopeRule}
@@ -927,10 +927,10 @@ async function generateExactTopicQuestions(
     catch (error) { console.error("Could not append Quant rejection log:", error); }
   };
 
-  while (verified.length < targetCount && safetyRounds < 2 && Date.now() < deadlineAt - 15000) {
+  while (verified.length < targetCount && safetyRounds < 3 && Date.now() < deadlineAt - 15000) {
     safetyRounds += 1;
     const needed = targetCount - verified.length;
-    const requestSize = Math.min(needed + (safetyRounds === 1 ? 1 : 0), 2);
+    const requestSize = Math.min(needed + 2, 5);
     const basePrompt = buildPrompt(topic, difficulty, requestSize);
     const retryContext = safetyRounds > 1 && rejectedSamples.length
       ? "\nTARGETED RETRY: Generate only the missing " + needed + " question(s). Correct these exact prior failure modes: " + rejectedSamples.map(item => item.rejectionStage + ": " + item.reason + " | rejected expression: " + (item.verificationExpression || "(empty)")).join(" || ") + ". Do not repeat those mistakes; keep every mathematical and digit-validity rule strict."
