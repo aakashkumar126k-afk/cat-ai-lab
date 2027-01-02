@@ -137,6 +137,12 @@ export function validateBaseDigits(question: string, answer?: string): boolean {
  const symbolicEquality = hasUniqueSymbolicBaseEquality(question,terms);
  if (symbolicEquality !== null) return symbolicEquality;
  const vars = [...new Set(terms.flatMap(term => [...term.expression.matchAll(/[a-z][a-z0-9]*/gi)].map(m => m[0].toLowerCase())))];
+ // A symbol used as both the base and a literal digit in that same numeral
+ // is invalid unless the question explicitly defines it as a separate unknown digit.
+ for (const term of terms) {
+  const baseName = term.expression.toLowerCase();
+  if (vars.includes(baseName) && term.digits.toLowerCase().includes(baseName) && !isSymbolicDigit(baseName, 36, question)) return false;
+ }
  // Open-ended equalities with two unknown bases are underdetermined by design.
  // Keep these out of the bank even if one sampled assignment happens to fit.
  if (vars.length > 1 && terms.some(term => /[a-z]/i.test(term.expression)) && !/\b(?:minimum|maximum|least|greatest)\b/i.test(question)) return false;
