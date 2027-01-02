@@ -80,21 +80,29 @@ Question: ${question}`;
   if (!response) {
     const groqKey = (process.env.GROQ_API_KEY || "").split(",").map(value => value.trim()).find(Boolean);
     if (groqKey) {
-      try {
-        const fallback = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: "Bearer " + groqKey },
-          body: JSON.stringify({ model: "openai/gpt-oss-120b", messages: [{ role: "system", content: "Independently verify CAT Quant. Use only the question text. Return JSON with valid, answer, expression, reason. Do not emit reasoning outside JSON." }, { role: "user", content: prompt }], response_format: { type: "json_object" }, temperature: 0, max_tokens: 600 }),
-          signal: AbortSignal.timeout(Math.max(1000, Math.min(7000, deadlineAt - Date.now()))),
-        });
-        if (!fallback.ok) { const retry=parseRetryAfterMs(fallback.headers); if(fallback.status===429) openProviderCircuit("Groq","openai/gpt-oss-120b",retry>15000?30000:Math.max(5000,retry)); throw new Error("Groq verifier HTTP " + fallback.status + " retry-after-ms="+retry); }
-        const payload = await fallback.json();
-        const content = payload?.choices?.[0]?.message?.content;
-        if (typeof content !== "string" || !content.trim() || !content.includes("{")) throw new Error("Groq verifier returned empty or reasoning-only content.");
-        response = { text: content.replace(/<think>[\s\S]*?<\/think>/gi, "").trim() };
-        responseMeta = { provider: "Groq", model: payload?.model || "openai/gpt-oss-120b" };
-      } catch (error) {
-        failures.push("Groq verifier: " + (error instanceof Error ? error.message : String(error)));
+      for (const model of ["openai/gpt-oss-120b", "llama-3.3-70b-versatile"]) {
+        if (response || Date.now() >= deadlineAt - 1000) break;
+        if (providerCooldownRemaining("Groq", model) > 0) { failures.push("Groq " + model + ": circuit-open"); continue; }
+        try {
+          const fallback = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: "Bearer " + groqKey },
+            body: JSON.stringify({ model, messages: [{ role: "system", content: "Independently verify CAT Quant. Use only the question text. Return JSON with valid, answer, expression, reason. Do not emit reasoning outside JSON." }, { role: "user", content: prompt }], response_format: { type: "json_object" }, temperature: 0, max_tokens: 600 }),
+            signal: AbortSignal.timeout(Math.max(1000, Math.min(7000, deadlineAt - Date.now()))),
+          });
+          if (!fallback.ok) {
+            const retry = parseRetryAfterMs(fallback.headers);
+            if (fallback.status === 429) openProviderCircuit("Groq", model, retry > 15000 ? 30000 : Math.max(5000, retry));
+            throw new Error("Groq verifier " + model + " HTTP " + fallback.status + " retry-after-ms=" + retry);
+          }
+          const payload = await fallback.json();
+          const content = payload?.choices?.[0]?.message?.content;
+          if (typeof content !== "string" || !content.trim() || !content.includes("{")) throw new Error("Groq verifier returned empty or reasoning-only content.");
+          response = { text: content.replace(/<think>[\\s\\S]*?<\\/think>/gi, "").trim() };
+          responseMeta = { provider: "Groq", model: payload?.model || model };
+        } catch (error) {
+          failures.push("Groq verifier " + model + ": " + (error instanceof Error ? error.message : String(error)));
+        }
       }
     }
   }
