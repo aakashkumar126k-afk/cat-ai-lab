@@ -1,10 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { evaluateSafeArithmetic, verifyArithmeticPair } from "../lib/quantIndependentVerifier.ts";
+import { evaluateSafeArithmetic, verifyArithmeticPair, resolveVerifierExpression } from "../lib/quantIndependentVerifier.ts";
 import { rejectFakeExpression } from "../lib/quantExpressionGrounding.ts";
 import { getGroqVerifierFallbackModels } from "../lib/quantVerifierModels.ts";
 import { verifyBaseSystemProof } from "../lib/quantBaseSystemProof.ts";
-import { resolveVerifierExpression } from "../lib/quantVerificationPipeline.ts";
 import { getGroq429RetryDelayMs } from "../lib/quantAiRateLimiter.ts";
 import { getProviderAttemptBudgetMs, isCompleteJsonObject, extractTextContent, incrementVerifierDiagnostic, recordVerifierAttempt, getReplacementRequestSize, shouldContinueReplacementRounds } from "../lib/quantProviderRuntime.ts";
 
