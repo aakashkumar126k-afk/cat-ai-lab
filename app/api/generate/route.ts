@@ -8,7 +8,7 @@ import { verifyGeneratedQuestion } from "../../../lib/quantVerificationPipeline"
 import { validateQuantQuestion } from "../../../lib/quantQuestionValidator";
 import { appendQuantRejectedEntries, createQuantRejectedEntry } from "../../../lib/quantQualityLogger";
 import { runPacedGeminiRequest, isTransientProviderError, providerCooldownRemaining, openProviderCircuit, parseRetryAfterMs } from "../../../lib/quantAiRateLimiter";
-import { getProviderAttemptBudgetMs, isCompleteJsonObject, extractTextContent } from "../../../lib/quantProviderRuntime";const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
+import { getProviderAttemptBudgetMs, isCompleteJsonObject, extractTextContent, incrementVerifierDiagnostic, recordVerifierAttempt } from "../../../lib/quantProviderRuntime";const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
 const GROQ_MODELS = ["openai/gpt-oss-120b"];
 const OPENROUTER_MODELS = ["openai/gpt-oss-120b", "qwen/qwen3.8-27b"];
 export const maxDuration = 120;
@@ -997,7 +997,7 @@ async function generateExactTopicQuestions(
       }
 
       try {
-        let verifierRawExpression = "";\n        const verification = await verifyGeneratedQuestion(candidate, getApiKeys("GEMINI_API_KEY")[0] || "", deadlineAt - 5000, batch.provider, (provider, model) => { verifierProvidersUsed.add(provider); verifierModelsUsed.add(model); }, expression => { verifierRawExpression = expression; });
+        let verifierRawExpression = "";\n        const verification = await verifyGeneratedQuestion(candidate, getApiKeys("GEMINI_API_KEY")[0] || "", deadlineAt - 5000, batch.provider, (provider, model) => { recordVerifierAttempt(verifierProvidersUsed, verifierModelsUsed, provider, model); }, expression => { verifierRawExpression = expression; });
         if (verification.provider) verifierProvidersUsed.add(verification.provider);
         if (verification.model) verifierModelsUsed.add(verification.model);
         if (!verification.verified) {
