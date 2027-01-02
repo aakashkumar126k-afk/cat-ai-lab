@@ -57,5 +57,5 @@ export function shouldContinueReplacementRounds(verifiedCount: number, targetCou
 }
 
 export function getVerifierTokenBudget(provider: "Groq" | "OpenRouter"): number {
-  return provider === "Groq" ? 850 : 900;
+  return provider === "Groq" ? 800 : 900;
 }
