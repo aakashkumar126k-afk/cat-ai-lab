@@ -39,6 +39,7 @@ function equalNumeric(a: string, b: string): boolean {
 
 import { rejectFakeExpression } from "./quantExpressionGrounding";
 import { getGroqVerifierFallbackModels } from "./quantVerifierModels";
+import { isCompleteJsonObject } from "./quantProviderRuntime";
 export { rejectFakeExpression };
 
 
@@ -88,7 +89,7 @@ Question: ${question}`;
           const fallback = await fetch("https://api.groq.com/openai/v1/chat/completions", {
             method: "POST",
             headers: { "Content-Type": "application/json", Authorization: "Bearer " + groqKey },
-            body: JSON.stringify({ model, messages: [{ role: "system", content: "Independently verify CAT Quant. Use only the question text. Return JSON with valid, answer, expression, reason. Do not emit reasoning outside JSON." }, { role: "user", content: prompt }], response_format: { type: "json_object" }, temperature: 0, max_tokens: 600 }),
+            body: JSON.stringify({ model, messages: [{ role: "system", content: "Independently verify CAT Quant. Use only the question text. Return JSON with valid, answer, expression, reason. Do not emit reasoning outside JSON." }, { role: "user", content: prompt }], response_format: { type: "json_object" }, temperature: 0, reasoning_effort: "low", max_completion_tokens: 2000 }),
             signal: AbortSignal.timeout(Math.max(1000, Math.min(7000, deadlineAt - Date.now()))),
           });
           if (!fallback.ok) {
@@ -98,7 +99,7 @@ Question: ${question}`;
           }
           const payload = await fallback.json();
           const content = payload?.choices?.[0]?.message?.content;
-          if (typeof content !== "string" || !content.trim() || !content.includes("{")) throw new Error("Groq verifier returned empty or reasoning-only content.");
+          if (!isCompleteJsonObject(content)) throw new Error("Groq verifier returned empty, reasoning-only, or truncated JSON content.");
           response = { text: content.trim() };
           responseMeta = { provider: "Groq", model: payload?.model || model };
         } catch (error) {
@@ -115,13 +116,13 @@ Question: ${question}`;
         const fallback = await fetch("https://openrouter.ai/api/v1/chat/completions", {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: "Bearer " + openRouterKey, "HTTP-Referer": "https://cat-ai-lab.vercel.app", "X-Title": "CAT AI LAB Quant Verifier" },
-          body: JSON.stringify({ model: "openai/gpt-oss-120b", provider: { require_parameters: true }, response_format: { type: "json_object" }, messages: [{ role: "system", content: "You are an independent CAT Quant verifier. Use only the question text. Return strict JSON with valid, answer, expression, reason. Do not invent values." }, { role: "user", content: prompt }], temperature: 0, max_tokens: 700 }),
+          body: JSON.stringify({ model: "openai/gpt-oss-120b", provider: { require_parameters: true }, response_format: { type: "json_object" }, reasoning: { effort: "low" }, messages: [{ role: "system", content: "You are an independent CAT Quant verifier. Use only the question text. Return strict JSON with valid, answer, expression, reason. Do not invent values." }, { role: "user", content: prompt }], temperature: 0, max_tokens: 2000 }),
           signal: AbortSignal.timeout(Math.max(1000, Math.min(7000, deadlineAt - Date.now()))),
         });
         if (!fallback.ok) throw new Error("OpenRouter verifier HTTP " + fallback.status + ": " + (await fallback.text()).slice(0, 500));
         const payload = await fallback.json();
         const text = payload?.choices?.[0]?.message?.content;
-        if (typeof text !== "string" || !text.trim()) throw new Error("OpenRouter verifier returned empty content.");
+        if (!isCompleteJsonObject(text)) throw new Error("OpenRouter verifier returned empty, reasoning-only, or truncated JSON content.");
         const cleaned = text.replace(/^```(?:json)?/i, "").replace(/```$/i, "").trim();
         response = { text: JSON.stringify(parseVerifierJson(cleaned)) };
         responseMeta = { provider: "OpenRouter", model: payload?.model || "openai/gpt-oss-120b" };
@@ -135,12 +136,15 @@ Question: ${question}`;
   let parsed: any;
   try { parsed = parseVerifierJson(response.text); }
   catch { throw new Error("Independent verifier returned invalid JSON."); }
-  if (parsed?.valid !== true || typeof parsed.answer !== "string" || typeof parsed.expression !== "string") return null;
+  if (parsed?.valid !== true) throw new Error("VERIFIER_MATH_REJECTED: " + String(parsed?.reason || "Independent verifier marked the question invalid."));
+  if (typeof parsed.answer !== "string" || typeof parsed.expression !== "string") throw new Error("VERIFIER_MATH_REJECTED: Verifier JSON omitted answer or grounded expression.");
   const fake = rejectFakeExpression(question, parsed.expression, evaluateSafeArithmetic);
-  if (fake) return null;
-  const evaluated = evaluateSafeArithmetic(parsed.expression);
+  if (fake) throw new Error("VERIFIER_MATH_REJECTED: " + fake);
+  let evaluated: number;
+  try { evaluated = evaluateSafeArithmetic(parsed.expression); }
+  catch (error) { throw new Error("VERIFIER_MATH_REJECTED: Fresh verifier expression is unsafe: " + (error instanceof Error ? error.message : String(error))); }
   const parsedAnswer = numeric(parsed.answer);
-  if (!parsedAnswer || !equalNumeric(String(evaluated), parsedAnswer.primary)) return null;
+  if (!parsedAnswer || !equalNumeric(String(evaluated), parsedAnswer.primary)) throw new Error("VERIFIER_MATH_REJECTED: Fresh verifier expression evaluates to " + String(evaluated) + " but verifier answer is " + String(parsed.answer) + ".");
   return { answer: parsed.answer, expression: parsed.expression, ...responseMeta };
 }
 
