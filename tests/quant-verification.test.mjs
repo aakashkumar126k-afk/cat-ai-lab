@@ -19,10 +19,11 @@ test("safe evaluator supports the exact nested Averages and Base Systems retest 
   ];
   for (const [expression, expected] of cases) assert.equal(evaluateSafeArithmetic(expression), expected, expression);
 });
-test("safe evaluator permits only a verified numeric equality suffix and code fences", () => {
-  assert.equal(evaluateSafeArithmetic("`((12*48)-(12*45)+90)/3 = 42`"), 42);
-  assert.throws(() => evaluateSafeArithmetic("12*3 = 37"));
-  assert.throws(() => evaluateSafeArithmetic("12*3 = process.exit()"));
+test("safe evaluator trims only outer whitespace and harmless backtick fences", () => {
+  assert.equal(evaluateSafeArithmetic("  `((12*48)-(12*45)+90)/3`  "), 42);
+  assert.throws(() => evaluateSafeArithmetic("12*3 = 36"));
+  assert.throws(() => evaluateSafeArithmetic("$12*3$"));
+  assert.throws(() => evaluateSafeArithmetic("answer: 36"));
 });
 test("pure verifier expression contract rejects equals, LaTeX and explanatory text", () => {
   assert.throws(() => evaluateSafeArithmetic("12*3 = 36"));
