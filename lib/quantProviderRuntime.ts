@@ -20,3 +20,24 @@ export function extractTextContent(message: any): string {
   if (Array.isArray(content)) return content.map((part: any) => typeof part?.text === "string" ? part.text : "").join("\n").trim();
   return "";
 }
+
+export type VerifierDiagnosticCounters = {
+  verifierInfraFailures: number;
+  verifierExpressionParseFailures: number;
+  verifierMathRejections: number;
+  verifierAmbiguousRejections: number;
+};
+export function incrementVerifierDiagnostic(
+  counters: VerifierDiagnosticCounters,
+  status: "infra_failed" | "expression_parse_failed" | "math_rejected" | "ambiguous_rejected" | "verified",
+): VerifierDiagnosticCounters {
+  if (status === "infra_failed") counters.verifierInfraFailures += 1;
+  else if (status === "expression_parse_failed") counters.verifierExpressionParseFailures += 1;
+  else if (status === "math_rejected") counters.verifierMathRejections += 1;
+  else if (status === "ambiguous_rejected") counters.verifierAmbiguousRejections += 1;
+  return counters;
+}
+export function recordVerifierAttempt(providers: Set<string>, models: Set<string>, provider: string, model: string): void {
+  if (provider.trim()) providers.add(provider.trim());
+  if (model.trim()) models.add(model.trim());
+}
