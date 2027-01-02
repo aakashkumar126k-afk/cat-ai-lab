@@ -139,7 +139,7 @@ export function validateBaseDigits(question: string, answer?: string): boolean {
  const vars = [...new Set(terms.flatMap(term => [...term.expression.matchAll(/[a-z][a-z0-9]*/gi)].map(m => m[0].toLowerCase())))];
  // Open-ended equalities with two unknown bases are underdetermined by design.
  // Keep these out of the bank even if one sampled assignment happens to fit.
- if (vars.length > 1 && terms.some(term => /[a-z]/i.test(term.expression))) return false;
+ if (vars.length > 1 && terms.some(term => /[a-z]/i.test(term.expression)) && !/\\b(?:minimum|maximum|least|greatest)\\b/i.test(question)) return false;
  if (!vars.length) {
   const converted = terms.map(term => parseBaseValue(term.digits, Number(term.expression), question));
   if (converted.some(value => value === null)) return false;
