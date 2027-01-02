@@ -219,7 +219,7 @@ export async function verifyGeneratedQuestion(q: QuantVerificationQuestion, apiK
     if (!/^-?\d+$/.test(q.titaAnswer.trim()) || !Number.isSafeInteger(Number(q.titaAnswer))) {
       return { status: "math_rejected", verified: false, reason: "TITA answer must be a safe integer." };
     }
-    if (!questionAnswersEquivalent(q.question, solved.primary, Number(numeric(q.titaAnswer)?.primary))) return { status: "math_rejected", verified: false, reason: "Deterministic verifier expression result does not match TITA.", expression: independent.expression, evaluatedValue: independent.evaluatedValue, reportedAnswer: independent.reportedAnswer, provider: independent.provider, model: independent.model };
+    if (!questionAnswersEquivalent(q.question, Number(solved.primary), Number(numeric(q.titaAnswer)?.primary))) return { status: "math_rejected", verified: false, reason: "Deterministic verifier expression result does not match TITA.", expression: independent.expression, evaluatedValue: independent.evaluatedValue, reportedAnswer: independent.reportedAnswer, provider: independent.provider, model: independent.model };
     return { status: "verified", verified: true, reason: "Fresh independent deterministic expression + checks passed.", expression: independent.expression, evaluatedValue: independent.evaluatedValue, reportedAnswer: independent.reportedAnswer, provider: independent.provider, model: independent.model };
   }
   const proposed = numeric(q.options[q.correctAnswer]);
