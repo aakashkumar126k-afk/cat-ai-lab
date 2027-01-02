@@ -178,7 +178,7 @@ Question: ${question}`
 export { getGroqVerifierFallbackModels } from "./quantVerifierModels";
 
 export type VerificationStatus = "verified" | "math_rejected" | "infra_failed" | "expression_parse_failed" | "ambiguous_rejected";
-export async function verifyGeneratedQuestion(q: QuantVerificationQuestion, apiKey: string, deadlineAt = Date.now() + 30000, generatorProvider = "", onAttempt?: (provider: string, model: string) => void, onRawExpression?: (expression: string) => void): Promise<{ status: VerificationStatus; verified: boolean; reason: string; provider?: string | null; model?: string | null }> {
+export async function verifyGeneratedQuestion(q: QuantVerificationQuestion, apiKey: string, deadlineAt = Date.now() + 30000, generatorProvider = "", onAttempt?: (provider: string, model: string) => void, onRawExpression?: (expression: string) => void): Promise<{ status: VerificationStatus; verified: boolean; reason: string; provider?: string | null; model?: string | null; expression?: string; evaluatedValue?: number; reportedAnswer?: string }> {
   const isBaseSystemQuestion = /\bbase\b|\bradix\b|\bpositional numeral\b|\bbase-[0-9]+\b|\(\s*[0-9a-z]+\s*\)\s*_\s*\d+/i.test(q.question);
   if (!isBaseSystemQuestion) {
     const expected = numeric(q.verification.expected);
