@@ -53,7 +53,7 @@ async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   } finally { if (timer) clearTimeout(timer); }
 }
 
-async function independentSolve(question: string, apiKey: string, deadlineAt = Date.now() + 30000, generatorProvider = ""): Promise<{ answer: string; expression: string; provider: string; model: string } | null> {
+async function independentSolve(question: string, apiKey: string, deadlineAt = Date.now() + 30000, generatorProvider = "", onAttempt?: (provider: string, model: string) => void): Promise<{ answer: string; expression: string; provider: string; model: string } | null> {
   if (!apiKey) throw new Error("Independent verifier API key is missing; fail-closed.");
   const ai = new GoogleGenAI({ apiKey });
   const prompt = `Independently solve this CAT Quant question using question text only; ignore supplied answers and working. Check consistency, uniqueness, integer/count constraints, and every stated-base digit (0..base-1). For Averages derive weighted totals; for Base Systems convert each digit position using base powers. For a valid question return a fresh arithmetic expression using at least two distinct question values and the actual calculation path; never use constants, placeholders or invented inputs. Return valid=false for contradiction, ambiguity, impossibility or non-uniqueness. JSON only: {"valid":true,"answer":"exact numeric answer","expression":"grounded arithmetic expression","reason":"brief"}
@@ -84,7 +84,7 @@ Question: ${question}`;
     if (groqKey) {
       for (const model of getGroqVerifierFallbackModels()) {
         if (response || Date.now() >= deadlineAt - 1000) break;
-        if (providerCooldownRemaining("Groq", model) > 0) { failures.push("Groq " + model + ": circuit-open"); continue; }
+        onAttempt?.("Groq", model);\n        if (providerCooldownRemaining("Groq", model) > 0) { failures.push("Groq " + model + ": circuit-open"); continue; }
         try {
           const fallback = await fetch("https://api.groq.com/openai/v1/chat/completions", {
             method: "POST",
@@ -150,17 +150,17 @@ Question: ${question}`;
 
 export { getGroqVerifierFallbackModels } from "./quantVerifierModels";
 
-export type VerificationStatus = "verified" | "math_rejected" | "infra_failed";
-export async function verifyGeneratedQuestion(q: QuantVerificationQuestion, apiKey: string, deadlineAt = Date.now() + 30000, generatorProvider = ""): Promise<{ status: VerificationStatus; verified: boolean; reason: string; provider?: string | null; model?: string | null }> {
+export type VerificationStatus = "verified" | "math_rejected" | "infra_failed" | "expression_parse_failed" | "ambiguous_rejected";
+export async function verifyGeneratedQuestion(q: QuantVerificationQuestion, apiKey: string, deadlineAt = Date.now() + 30000, generatorProvider = "", onAttempt?: (provider: string, model: string) => void): Promise<{ status: VerificationStatus; verified: boolean; reason: string; provider?: string | null; model?: string | null }> {
   const expected = numeric(q.verification.expected);
   if (!expected || !pythonCheckSafe(q.verification.expression, expected.primary)) {
-    return { status: "math_rejected", verified: false, reason: "Generator expression check failed." };
+    let parseFailed = false; try { evaluateSafeArithmetic(q.verification.expression); } catch { parseFailed = true; }\n    return { status: parseFailed ? "expression_parse_failed" : "math_rejected", verified: false, reason: "Generator expression check failed." };
   }
   const fake = rejectFakeExpression(q.question, q.verification.expression, evaluateSafeArithmetic);
   if (fake) return { status: "math_rejected", verified: false, reason: fake };
 
   let independent: { answer: string; expression: string; provider: string; model: string } | null;
-  try { independent = await independentSolve(q.question, apiKey, deadlineAt, generatorProvider); }
+  try { independent = await independentSolve(q.question, apiKey, deadlineAt, generatorProvider, onAttempt); }
   catch (error) {
     return { status: "infra_failed", verified: false, reason: error instanceof Error ? error.message : "Independent verifier infrastructure failed." };
   }
