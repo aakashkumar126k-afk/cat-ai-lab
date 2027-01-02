@@ -54,3 +54,11 @@ test("parses HTTP-date Retry-After without inventing a delay", () => {
   assert.ok(parseRetryAfterMs(headers, now) > 0);
   assert.equal(parseRetryAfterMs(new Headers()), 0);
 });
+
+test("verifier distinguishes a deterministic math rejection from provider infrastructure", async () => {
+  const { verifyGeneratedQuestion } = await import("../lib/quantVerificationPipeline.ts");
+  const q = { question:"The value is 2 plus 3. Find the result.", questionType:"TITA", options:{A:"1",B:"2",C:"3",D:"4"}, correctAnswer:"A", titaAnswer:"5", explanation:"2 plus 3 equals 5.", verification:{expression:"2 + 3",expected:"6"} };
+  const result = await verifyGeneratedQuestion(q, "");
+  assert.equal(result.status, "math_rejected");
+  assert.equal(result.verified, false);
+});
