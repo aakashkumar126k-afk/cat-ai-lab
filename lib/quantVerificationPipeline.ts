@@ -58,7 +58,6 @@ async function independentSolve(question: string, apiKey: string, deadlineAt = D
   if (!apiKey) throw new Error("Independent verifier API key is missing; fail-closed.");
   const ai = new GoogleGenAI({ apiKey });
   const isBaseSystemQuestion = /\bbase\b|\bradix\b|\bpositional numeral\b|\bbase-[0-9]+\b|\(\s*[0-9a-z]+\s*\)\s*_\s*\d+/i.test(question);
-  const isAveragesQuestion = /\baverage\b|\baverages\b/i.test(question);
   const prompt = `Independently solve this CAT Quant question using question text only; ignore supplied answers and working. Check consistency, uniqueness, integer/count constraints, and every stated-base digit (0..base-1). Return valid=false for contradiction, ambiguity, impossibility or non-uniqueness. Never assume missing values.
 For AVERAGES: solve freely from the complete question. No prescribed ledger, labels, or explanation format is required. Return a safe deterministic arithmetic expression that independently computes the exact requested answer; the expression result must match answer exactly.
 For BASE SYSTEMS: independently verify every literal digit against its stated base, solve all constraints, and establish that exactly one valid solution exists. Return expression as a safe arithmetic calculation of the exact requested answer. A supplemental baseProof may be returned, but no custom proof JSON fields are mandatory when deterministic calculation and independent uniqueness/digit checks establish the result. Never accept invalid digits, wrong conversions, or multiple solutions.
