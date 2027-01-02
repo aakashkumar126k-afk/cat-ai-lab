@@ -893,7 +893,7 @@ async function generateExactTopicQuestions(
   difficulty: string,
   targetCount: number,
   deadlineAt = Date.now() + 105000
-): Promise<{ questions: Question[]; providers: string[]; diagnostics: { rejectedByStage: Record<string, number>; topReasons: Array<{ reason: string; count: number }>; rejectedSamples: Array<{ rejectionStage: string; reason: string; verificationExpression: string }>; generatorProviders: string[]; verifierProviders: string[]; verifierModels: string[]; passedCount: number } }> {
+): Promise<{ questions: Question[]; providers: string[]; diagnostics: { rejectedByStage: Record<string, number>; topReasons: Array<{ reason: string; count: number }>; rejectedSamples: Array<{ questionText: string; correctAnswer: string; verificationExpression: string; rejectionStage: string; reason: string; verifierOutcome: string }>; verifierInfraFailures: number; verifierMathRejections: number; generatorProviders: string[]; verifierProviders: string[]; verifierModels: string[]; passedCount: number } }> {
   const verified: Question[] = [];
   const providersUsed = new Set<string>();
   const verifierProvidersUsed = new Set<string>();
