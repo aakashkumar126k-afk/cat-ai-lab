@@ -616,7 +616,11 @@ function passesDifficultyGate(
     }
   }
 
-  if (!isFoundation && (words.length < 18 || text.length < 95)) {
+  const conciseBaseSystemMultiStep = sectionLabel === "Number System" && (
+    ([...lower.matchAll(/\\(\\s*[0-9a-z]+\\s*\\)\\s*_\\s*(?:[a-z][a-z0-9]*|\\d+)/gi)].length >= 2 && /(?:=|\\bequals\\b|\\bsame integer\\b|\\bconversion\\b|\\bconverted\\b)/i.test(lower)) ||
+    ([...lower.matchAll(/\\(\\s*[0-9a-z]+\\s*\\)\\s*_\\s*(?:[a-z][a-z0-9]*|\\d+)/gi)].length >= 1 && /\\b(?:if|given that|such that|provided|condition|find the base|determine the base|unknown base)\\b/i.test(lower) && /(?:=|\\bequals\\b)/i.test(lower))
+  );
+  if (!isFoundation && !conciseBaseSystemMultiStep && (words.length < 18 || text.length < 95)) {
     return {
       passed: false,
       reason: "Question is too short/simple for CAT level.",
@@ -664,8 +668,11 @@ async function generateWithGemini(
   return response.text;
 }
 
-async function generateWithGroq(prompt:string,modelName:string,apiKey:string):Promise<{content:string;usedModel:string}>{
- const response=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+apiKey},body:JSON.stringify({model:modelName,messages:[{role:"system",content:"You are a senior CAT Quant paper setter. Return only one valid JSON object with a questions array. Do not emit chain-of-thought or reasoning outside JSON."},{role:"user",content:prompt}],response_format:{type:"json_object"},temperature:0.25,reasoning_effort:"low",max_completion_tokens:6000}),signal:AbortSignal.timeout(16000)});
+async function generateWithGroq(prompt:string,modelName:string,apiKey:string,expectedCount:number):Promise<{content:string;usedModel:string}>{
+ const groqCount=Math.min(expectedCount,2);
+ const groqTitaTarget=groqCount===1?0:Math.max(1,Math.round(groqCount*0.3));
+ const groqPrompt=prompt.replace(/^Create \\d+ original IIM CAT Quant questions/m,`Create ${groqCount} original IIM CAT Quant questions`).replace(/FORMAT: \\d+ TITA with clean integer answer; \\d+ MCQ\\./,`FORMAT: ${groqTitaTarget} TITA with clean integer answer; ${groqCount-groqTitaTarget} MCQ.`);
+ const response=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+apiKey},body:JSON.stringify({model:modelName,messages:[{role:"system",content:"You are a senior CAT Quant paper setter. Return only one valid JSON object with a questions array. Do not emit chain-of-thought or reasoning outside JSON."},{role:"user",content:groqPrompt}],response_format:{type:"json_object"},temperature:0.25,reasoning_effort:"low",max_completion_tokens:1800}),signal:AbortSignal.timeout(16000)});
  if(!response.ok){const details=(await response.text()).slice(0,500);const bodyRetry=details.match(/(?:try again in|retry in)\s*([\d.]+)\s*s/i);const retryAfterMs=parseRetryAfterMs(response.headers)||(bodyRetry?Number(bodyRetry[1])*1000:0);throw Object.assign(new Error("Groq ("+modelName+") failed with status "+response.status+": "+details),{status:response.status,retryAfterMs});}
  const data=await response.json(),message=data?.choices?.[0]?.message,raw=message?.content;
  const content=typeof raw==="string"?raw:Array.isArray(raw)?raw.map((part:any)=>part?.text||"").join(""):"";
@@ -748,7 +755,7 @@ async function generateRawBatch(
     attempts: number;
   }> = [];
 
-  for(let k=0;k<groqKeys.length;k++)for(const model of GROQ_MODELS){providers.push({name:`Groq (${model} #${k+1})`,generate:async(p:string)=>{const res=await generateWithGroq(p,model,groqKeys[k]);return {content:res.content,actualName:`Groq (${res.usedModel} #${k+1})`};},attempts:fallbackTopic.toLowerCase().includes("number system")?2:1});}
+  for(let k=0;k<groqKeys.length;k++)for(const model of GROQ_MODELS){providers.push({name:`Groq (${model} #${k+1})`,generate:async(p:string)=>{const res=await generateWithGroq(p,model,groqKeys[k],expectedCount);return {content:res.content,actualName:`Groq (${res.usedModel} #${k+1})`};},attempts:fallbackTopic.toLowerCase().includes("number system")?2:1});}
 
   for (let k = 0; k < geminiKeys.length; k++) {
     for (const model of GEMINI_MODELS) {
