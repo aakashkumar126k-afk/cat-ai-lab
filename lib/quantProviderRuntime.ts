@@ -1,0 +1,22 @@
+export function getProviderAttemptBudgetMs(deadlineAt: number, maxAttemptMs = 20_000, reserveMs = 25_000, now = Date.now()): number {
+  const remaining = deadlineAt - now - reserveMs;
+  return Math.max(0, Math.min(maxAttemptMs, remaining));
+}
+
+export function isCompleteJsonObject(value: unknown): value is string {
+  if (typeof value !== "string" || !value.trim()) return false;
+  const text = value.trim().replace(/^```(?:json)?/i, "").replace(/```$/i, "").trim();
+  try {
+    const parsed: unknown = JSON.parse(text);
+    return !!parsed && typeof parsed === "object" && !Array.isArray(parsed);
+  } catch {
+    return false;
+  }
+}
+
+export function extractTextContent(message: any): string {
+  const content = message?.content;
+  if (typeof content === "string") return content.trim();
+  if (Array.isArray(content)) return content.map((part: any) => typeof part?.text === "string" ? part.text : "").join("\n").trim();
+  return "";
+}
