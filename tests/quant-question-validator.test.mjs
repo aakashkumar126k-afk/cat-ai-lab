@@ -93,8 +93,11 @@ test("recognizes Base Systems keywords without requiring LCM or HCF",()=>{
 
 test("treats symbolic Base Systems letters separately from literal numeric digits", () => {
   assert.equal(validateBaseDigits("Find the decimal value of (abc)_9.", "140"), true);
-  assert.equal(validateBaseDigits("The numeral (1x)_7 equals (y2)_5; x and y are unknown digits.", "12"), true);
-  assert.equal(validateBaseDigits("The numeral (A1)_4 equals (2B)_5; A and B are unknown digits.", "3"), true);
+  assert.equal(validateBaseDigits("The numeral (1x)_7 equals (y2)_5; x and y are unknown digits, and x is odd.", "12"), true);
+  assert.equal(validateBaseDigits("The numeral (A1) in base 4 equals (2B) in base 5; A and B are unknown digits. Find A.", "3"), true);
+  assert.equal(validateBaseDigits("An integer N is represented as (31)_b and also as (100)_{b-1}. Find the base b.", "5"), true);
+  assert.equal(validateBaseDigits("The integer represented as (132)_b equals (242)_5. Find b.", "7"), true);
+  assert.equal(validateBaseDigits("In base 9, the numeral (a b c)_9 equals (d e f)_6; digits are distinct, a=d+1 and c=f-2. Find N.", "199"), false);
   assert.equal(validateBaseDigits("Convert (192)_9 to decimal."), false);
   assert.equal(validateBaseDigits("Convert (190)_9 to decimal."), false);
   assert.equal(validateBaseDigits("Convert (25)_5 to decimal."), false);
