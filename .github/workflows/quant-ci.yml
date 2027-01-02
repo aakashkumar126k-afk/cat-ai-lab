@@ -4,8 +4,13 @@ on:
     branches: [quant-vault-quality-rebuild]
   pull_request:
     branches: [quant-vault-quality-rebuild]
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   quant-checks:
+    timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
