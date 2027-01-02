@@ -111,6 +111,11 @@ test("fails closed on symbolic base searches that exceed the deterministic work 
   assert.equal(validateBaseDigits("The numeral (abcdefgh)_36 equals (abcdefgh)_35; determine the digits."), false);
 });
 
+test("retains strict literal digit validation for Base Systems operands", () => {
+ assert.equal(validateBaseDigits("Convert (235)_7 to base 5."), true);
+ assert.equal(validateBaseDigits("Convert (237)_7 to base 5."), false);
+ assert.equal(validateBaseDigits("Convert (123)_4 + (21)_5 to decimal."), true);
+});
 test("recognizes positional Base Systems notation as Number System and rejects two unknown bases", () => {
  assert.equal(validateBaseDigits("Convert (123)_4 to decimal."), true);
  assert.equal(validateBaseDigits("Convert (123)_4 + (21)_5 to decimal."), true);
