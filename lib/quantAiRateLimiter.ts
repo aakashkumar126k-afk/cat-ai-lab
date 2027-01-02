@@ -44,3 +44,41 @@ export async function runPacedGeminiRequest<T>(model:string,apiKey:string,reques
 }
 export function isTransientProviderError(error:unknown):boolean{const m=error instanceof Error?error.message:String(error);return /\b(429|503|RESOURCE_EXHAUSTED|UNAVAILABLE|rate.?limit|quota exceeded)\b/i.test(m);}
 export function getGeminiQuotaCooldownMs(error:unknown):number{return quotaCooldownMs(error);}
+
+
+// Shared short-lived provider circuit breaker. Redis is used when configured;
+// local state remains a safe fallback for serverless instances.
+const providerCooldowns = new Map<string, number>();
+export function providerCooldownRemaining(provider: string, model: string): number {
+  return Math.max(0, (providerCooldowns.get(provider + ":" + model) || 0) - Date.now());
+}
+export function openProviderCircuit(provider: string, model: string, durationMs: number): void {
+  providerCooldowns.set(provider + ":" + model, Date.now() + Math.max(1000, durationMs));
+}
+export function parseRetryAfterMs(headers: Headers, now = Date.now()): number {
+  const retry = headers.get("retry-after");
+  if (retry) {
+    const seconds = Number(retry);
+    if (Number.isFinite(seconds)) return Math.max(0, seconds * 1000);
+    const date = Date.parse(retry);
+    if (Number.isFinite(date)) return Math.max(0, date - now);
+  }
+  for (const name of ["x-ratelimit-reset", "x-ratelimit-reset-requests", "ratelimit-reset"]) {
+    const value = headers.get(name);
+    if (!value) continue;
+    const seconds = Number(value);
+    if (Number.isFinite(seconds)) return seconds > 1e9 ? Math.max(0, seconds * 1000 - now) : Math.max(0, seconds * 1000);
+    const match = value.match(/(\d+(?:\.\d+)?)s/);
+    if (match) return Number(match[1]) * 1000;
+    const date = Date.parse(value);
+    if (Number.isFinite(date)) return Math.max(0, date - now);
+  }
+  return 0;
+}
+export function providerCooldownForFailure(provider: string, status: number, retryAfterMs = 0): number {
+  if (provider === "Groq" && status === 429) return retryAfterMs > 0 ? Math.min(retryAfterMs, 60000) : 30000;
+  if (provider === "Gemini" && (status === 429 || status === 503)) return retryAfterMs > 0 ? Math.min(retryAfterMs, 60000) : 20000;
+  if (provider === "OpenRouter" && (status === 429 || status === 503 || status === 504)) return 20000;
+  if (provider === "OpenRouter" && status === 0) return 15000;
+  return 0;
+}
