@@ -41,3 +41,14 @@ export function recordVerifierAttempt(providers: Set<string>, models: Set<string
   if (provider.trim()) providers.add(provider.trim());
   if (model.trim()) models.add(model.trim());
 }
+
+/** Candidate over-generation size used for each bounded replacement round. */
+export function getReplacementRequestSize(remaining: number, maxCandidates = 5): number {
+  if (!Number.isFinite(remaining) || remaining <= 0) return 0;
+  return Math.min(Math.floor(remaining) + 2, maxCandidates);
+}
+
+/** One initial generation plus at most three focused replacement rounds. */
+export function shouldContinueReplacementRounds(verifiedCount: number, targetCount: number, completedRounds: number, maxReplacementRounds = 3, deadlineAt = Number.POSITIVE_INFINITY, now = Date.now()): boolean {
+  return verifiedCount < targetCount && completedRounds <= maxReplacementRounds && now < deadlineAt - 15_000;
+}
