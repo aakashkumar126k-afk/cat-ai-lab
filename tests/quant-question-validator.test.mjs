@@ -76,3 +76,18 @@ test("grounds expanded base notation and positional powers without treating ordi
  assert.equal(rejectFakeExpression("There are 234 candidates. Convert (132)_5 to decimal.", "1 * 5 ** 2 + 3 * 5 + 2"), null);
  assert.notEqual(rejectFakeExpression("There are 234 candidates. Convert (132)_5 to decimal.", "900 + 901 + 902"), null);
 });
+
+test("accepts standard Base Systems numeral formats without relaxing digit checks",()=>{
+ for (const numeral of ["121_9","(121)_9","121₉","121 (base 9)"]) {
+  const question = numeral === "121 (base 9)" ? "Convert 121 (base 9) to decimal." : `Convert ${numeral} to decimal.`;
+  assert.equal(validateBaseDigits(question), true, numeral);
+  assert.equal(rejectFakeExpression(question,"1 * 9 ** 2 + 2 * 9 + 1"), null, numeral);
+ }
+ assert.equal(validateBaseDigits("Convert 129_9 to decimal."), false);
+});
+test("recognizes Base Systems keywords without requiring LCM or HCF",()=>{
+ const { classifyCatRelevance } = await import("../lib/quantQuestionValidator.ts");
+ for (const term of ["radix","binary","octal","hexadecimal","decimal","digits","numeral","converted","subscript"]) {
+  assert.notEqual(classifyCatRelevance({...base,question:`A numeral is converted using the ${term} representation in this CAT problem.`}),"Low",term);
+ }
+});
