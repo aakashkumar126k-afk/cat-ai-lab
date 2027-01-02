@@ -45,7 +45,10 @@ export function recordVerifierAttempt(providers: Set<string>, models: Set<string
 /** Candidate over-generation size used for each bounded replacement round. */
 export function getReplacementRequestSize(remaining: number, maxCandidates = 5): number {
   if (!Number.isFinite(remaining) || remaining <= 0) return 0;
-  return Math.min(Math.floor(remaining) + 2, maxCandidates);
+  const slots = Math.floor(remaining);
+  // Keep the original initial-batch headroom, but cap a one-slot repair at two candidates.
+  const headroom = slots === 1 ? 1 : 2;
+  return Math.min(slots + headroom, maxCandidates);
 }
 
 /** One initial generation plus at most three focused replacement rounds. */
