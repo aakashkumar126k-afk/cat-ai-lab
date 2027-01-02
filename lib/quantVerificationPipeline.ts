@@ -1,6 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 import { runPacedGeminiRequest, providerCooldownRemaining, openProviderCircuit, parseRetryAfterMs } from "./quantAiRateLimiter";
-import { evaluateSafeArithmetic, verifyArithmeticPair, resolveVerifierExpression } from "./quantIndependentVerifier";
+import { evaluateSafeArithmetic, verifyArithmeticPair, resolveVerifierExpression, extractSafeVerifierExpression, questionAnswersEquivalent } from "./quantIndependentVerifier";
 
 export type QuantVerificationQuestion = {
   question: string;
@@ -67,7 +67,7 @@ Question: ${question}`
   const failures: string[] = [];
   let responseMeta = { provider: "", model: "" };
   const generatorIsGroq = /^Groq\b/i.test(generatorProvider);
-  const preferGroqVerifier = true;
+  const preferGroqVerifier = !generatorIsGroq;
   const tryGemini = async () => {
     for (const model of ["gemini-3.5-flash-lite"]) { onAttempt?.("Gemini", model);
       try {
@@ -95,7 +95,7 @@ Question: ${question}`
           const fallback = await fetch("https://api.groq.com/openai/v1/chat/completions", {
             method: "POST",
             headers: { "Content-Type": "application/json", Authorization: "Bearer " + groqKey },
-            body: JSON.stringify({ model, messages: [{ role: "system", content: "Independently verify CAT Quant. Use only the question text. Return JSON with valid, answer, expression, reason. Do not emit reasoning outside JSON." }, { role: "user", content: prompt }], response_format: { type: "json_object" }, temperature: 0, reasoning_effort: "low", max_completion_tokens: 2000 }),
+            body: JSON.stringify({ model, messages: [{ role: "system", content: "Independently verify CAT Quant. Use only the question text. Return JSON with valid, answer, expression, reason. Do not emit reasoning outside JSON." }, { role: "user", content: prompt }], response_format: { type: "json_object" }, temperature: 0, reasoning_effort: "low", max_completion_tokens: 850 }),
             signal: AbortSignal.timeout(Math.max(1000, Math.min(7000, deadlineAt - Date.now()))),
           });
           if (!fallback.ok) {
@@ -122,7 +122,7 @@ Question: ${question}`
         const fallback = await fetch("https://openrouter.ai/api/v1/chat/completions", {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: "Bearer " + openRouterKey, "HTTP-Referer": "https://cat-ai-lab.vercel.app", "X-Title": "CAT AI LAB Quant Verifier" },
-          body: JSON.stringify({ model: "openai/gpt-oss-120b", provider: { require_parameters: true }, response_format: { type: "json_object" }, reasoning: { effort: "low" }, messages: [{ role: "system", content: "You are an independent CAT Quant verifier. Use only the question text. Return strict JSON with valid, answer, expression, reason. Do not invent values." }, { role: "user", content: prompt }], temperature: 0, max_tokens: 2000 }),
+          body: JSON.stringify({ model: "openai/gpt-oss-120b", provider: { require_parameters: true }, response_format: { type: "json_object" }, reasoning: { effort: "low" }, messages: [{ role: "system", content: "You are an independent CAT Quant verifier. Use only the question text. Return strict JSON with valid, answer, expression, reason. Do not invent values." }, { role: "user", content: prompt }], temperature: 0, max_tokens: 900 }),
           signal: AbortSignal.timeout(Math.max(1000, Math.min(7000, deadlineAt - Date.now()))),
         });
         if (!fallback.ok) throw new Error("OpenRouter verifier HTTP " + fallback.status + ": " + (await fallback.text()).slice(0, 500));
@@ -159,7 +159,9 @@ Question: ${question}`
     }
   } else {
     if (typeof parsed.expression !== "string") throw new Error("VERIFIER_EXPRESSION_PARSE_FAILED: Verifier JSON omitted grounded expression.");
-    const fake = rejectFakeExpression(question, parsed.expression, evaluateSafeArithmetic);
+    try { finalExpression = extractSafeVerifierExpression(parsed.expression); }
+    catch (error) { throw new Error("VERIFIER_EXPRESSION_PARSE_FAILED: " + (error instanceof Error ? error.message : String(error))); }
+    const fake = rejectFakeExpression(question, finalExpression, evaluateSafeArithmetic);
     if (fake) throw new Error("VERIFIER_MATH_REJECTED: " + fake);
   }
   onRawExpression?.(finalExpression, String(parsed.answer ?? ""));
@@ -207,16 +209,16 @@ export async function verifyGeneratedQuestion(q: QuantVerificationQuestion, apiK
     if (!/^-?\d+$/.test(q.titaAnswer.trim()) || !Number.isSafeInteger(Number(q.titaAnswer))) {
       return { status: "math_rejected", verified: false, reason: "TITA answer must be a safe integer." };
     }
-    if (!equalNumeric(solved.primary, q.titaAnswer)) return { status: "math_rejected", verified: false, reason: "Deterministic verifier expression result does not match TITA.", expression: independent.expression, evaluatedValue: independent.evaluatedValue, reportedAnswer: independent.reportedAnswer, provider: independent.provider, model: independent.model };
+    if (!questionAnswersEquivalent(q.question, solved.primary, Number(numeric(q.titaAnswer)?.primary))) return { status: "math_rejected", verified: false, reason: "Deterministic verifier expression result does not match TITA.", expression: independent.expression, evaluatedValue: independent.evaluatedValue, reportedAnswer: independent.reportedAnswer, provider: independent.provider, model: independent.model };
     return { status: "verified", verified: true, reason: "Fresh independent deterministic expression + checks passed.", expression: independent.expression, evaluatedValue: independent.evaluatedValue, reportedAnswer: independent.reportedAnswer, provider: independent.provider, model: independent.model };
   }
   const proposed = numeric(q.options[q.correctAnswer]);
   if (!proposed) return { status: "math_rejected", verified: false, reason: "Correct MCQ option is not numeric." };
   const matches = (Object.values(q.options) as string[]).filter(option => {
     const value = numeric(option);
-    return !!value && (equalNumeric(solved.primary, value.primary) || (!!value.alternate && equalNumeric(solved.primary, value.alternate)));
+    return !!value && (questionAnswersEquivalent(q.question, solved.primary, Number(value.primary)) || (!!value.alternate && questionAnswersEquivalent(q.question, solved.primary, Number(value.alternate))));
   });
-  if (matches.length !== 1 || (!equalNumeric(solved.primary, proposed.primary) && !(!!proposed.alternate && equalNumeric(solved.primary, proposed.alternate)))) {
+  if (matches.length !== 1 || (!questionAnswersEquivalent(q.question, solved.primary, Number(proposed.primary)) && !(!!proposed.alternate && questionAnswersEquivalent(q.question, solved.primary, Number(proposed.alternate))))) {
     return { status: "math_rejected", verified: false, reason: "Deterministic verifier expression result does not match exactly one correct MCQ option.", expression: independent.expression, evaluatedValue: independent.evaluatedValue, reportedAnswer: independent.reportedAnswer, provider: independent.provider, model: independent.model };
   }
   return { status: "verified", verified: true, reason: "Fresh independent deterministic expression + unique MCQ match passed.", expression: independent.expression, evaluatedValue: independent.evaluatedValue, reportedAnswer: independent.reportedAnswer, provider: independent.provider, model: independent.model };
