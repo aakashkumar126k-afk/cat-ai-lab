@@ -64,7 +64,7 @@ Question: ${question}`;
   const generatorIsGroq = /^Groq\b/i.test(generatorProvider);
   const preferGroqVerifier = !generatorIsGroq;
   const tryGemini = async () => {
-    for (const model of ["gemini-3.5-flash-lite"]) {
+    for (const model of ["gemini-3.5-flash-lite"]) { onAttempt?.("Gemini", model);
       try {
         const generated = await withTimeout(runPacedGeminiRequest(model, apiKey, () => ai.models.generateContent({
           model, contents: prompt, config: { responseMimeType: "application/json", temperature: 0 },
@@ -112,7 +112,7 @@ Question: ${question}`;
   if (!response && preferGroqVerifier) await tryGemini();
   if (!response) {
     const openRouterKey = (process.env.OPENROUTER_API_KEY || "").split(",").map(value => value.trim()).find(Boolean);
-    if (openRouterKey) {
+    if (openRouterKey) { onAttempt?.("OpenRouter", "openai/gpt-oss-120b");
       try {
         const fallback = await fetch("https://openrouter.ai/api/v1/chat/completions", {
           method: "POST",
@@ -138,7 +138,7 @@ Question: ${question}`;
   try { parsed = parseVerifierJson(response.text); }
   catch { throw new Error("Independent verifier returned invalid JSON."); }
   if (parsed?.valid !== true) { const reason = String(parsed?.reason || "Independent verifier marked the question invalid."); throw new Error((/ambiguous|underdetermined|not uniquely|non-unique|multiple solutions/i.test(reason) ? "VERIFIER_AMBIGUOUS_REJECTED: " : "VERIFIER_MATH_REJECTED: ") + reason); }
-  if (typeof parsed.answer !== "string" || typeof parsed.expression !== "string") throw new Error("VERIFIER_MATH_REJECTED: Verifier JSON omitted answer or grounded expression.");
+  if (typeof parsed.answer !== "string" || typeof parsed.expression !== "string") throw new Error("VERIFIER_EXPRESSION_PARSE_FAILED: Verifier JSON omitted answer or grounded expression.");\n  onRawExpression?.(parsed.expression);
   const fake = rejectFakeExpression(question, parsed.expression, evaluateSafeArithmetic);
   if (fake) throw new Error("VERIFIER_MATH_REJECTED: " + fake);
   let evaluated: number;
