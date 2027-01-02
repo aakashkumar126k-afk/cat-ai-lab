@@ -98,7 +98,7 @@ Question: ${question}`;
           const payload = await fallback.json();
           const content = payload?.choices?.[0]?.message?.content;
           if (typeof content !== "string" || !content.trim() || !content.includes("{")) throw new Error("Groq verifier returned empty or reasoning-only content.");
-          response = { text: content.replace(/<think>[\\s\\S]*?<\\/think>/gi, "").trim() };
+          response = { text: content.trim() };
           responseMeta = { provider: "Groq", model: payload?.model || model };
         } catch (error) {
           failures.push("Groq verifier " + model + ": " + (error instanceof Error ? error.message : String(error)));
