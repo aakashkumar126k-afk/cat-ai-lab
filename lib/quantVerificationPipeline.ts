@@ -226,9 +226,9 @@ export async function verifyGeneratedQuestion(q: QuantVerificationQuestion, apiK
   if (!proposed) return { status: "math_rejected", verified: false, reason: "Correct MCQ option is not numeric." };
   const matches = (Object.values(q.options) as string[]).filter(option => {
     const value = numeric(option);
-    return !!value && (questionAnswersEquivalent(q.question, solved.primary, Number(value.primary)) || (!!value.alternate && questionAnswersEquivalent(q.question, solved.primary, Number(value.alternate))));
+    return !!value && (questionAnswersEquivalent(q.question, Number(solved.primary), Number(value.primary)) || (!!value.alternate && questionAnswersEquivalent(q.question, Number(solved.primary), Number(value.alternate))));
   });
-  if (matches.length !== 1 || (!questionAnswersEquivalent(q.question, solved.primary, Number(proposed.primary)) && !(!!proposed.alternate && questionAnswersEquivalent(q.question, solved.primary, Number(proposed.alternate))))) {
+  if (matches.length !== 1 || (!questionAnswersEquivalent(q.question, Number(solved.primary), Number(proposed.primary)) && !(!!proposed.alternate && questionAnswersEquivalent(q.question, Number(solved.primary), Number(proposed.alternate))))) {
     return { status: "math_rejected", verified: false, reason: "Deterministic verifier expression result does not match exactly one correct MCQ option.", expression: independent.expression, evaluatedValue: independent.evaluatedValue, reportedAnswer: independent.reportedAnswer, provider: independent.provider, model: independent.model };
   }
   return { status: "verified", verified: true, reason: "Fresh independent deterministic expression + unique MCQ match passed.", expression: independent.expression, evaluatedValue: independent.evaluatedValue, reportedAnswer: independent.reportedAnswer, provider: independent.provider, model: independent.model };
