@@ -80,7 +80,7 @@ Question: ${question}`;
   if (!response) {
     const groqKey = (process.env.GROQ_API_KEY || "").split(",").map(value => value.trim()).find(Boolean);
     if (groqKey) {
-      for (const model of ["openai/gpt-oss-120b", "llama-3.3-70b-versatile"]) {
+      for (const model of getGroqVerifierFallbackModels()) {
         if (response || Date.now() >= deadlineAt - 1000) break;
         if (providerCooldownRemaining("Groq", model) > 0) { failures.push("Groq " + model + ": circuit-open"); continue; }
         try {
@@ -142,6 +142,8 @@ Question: ${question}`;
   if (!parsedAnswer || !equalNumeric(String(evaluated), parsedAnswer.primary)) return null;
   return { answer: parsed.answer, expression: parsed.expression, ...responseMeta };
 }
+
+export function getGroqVerifierFallbackModels(): string[] { return ["openai/gpt-oss-120b", "llama-3.3-70b-versatile"]; }
 
 export type VerificationStatus = "verified" | "math_rejected" | "infra_failed";
 export async function verifyGeneratedQuestion(q: QuantVerificationQuestion, apiKey: string, deadlineAt = Date.now() + 30000, generatorProvider = ""): Promise<{ status: VerificationStatus; verified: boolean; reason: string; provider?: string | null; model?: string | null }> {
