@@ -1,6 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 import { runPacedGeminiRequest, providerCooldownRemaining, openProviderCircuit, parseRetryAfterMs } from "./quantAiRateLimiter";
-import { evaluateSafeArithmetic, verifyArithmeticPair } from "./quantIndependentVerifier";
+import { evaluateSafeArithmetic, verifyArithmeticPair, resolveVerifierExpression } from "./quantIndependentVerifier";
 
 export type QuantVerificationQuestion = {
   question: string;
@@ -18,12 +18,6 @@ function parseVerifierJson(raw:string):any{
  const start=cleaned.indexOf("{"),end=cleaned.lastIndexOf("}");
  if(start<0||end<=start)throw new Error("Provider returned reasoning-only or empty verifier content.");
  return JSON.parse(cleaned.slice(start,end+1));
-}
-
-/** Evaluate the verifier's safe arithmetic as the source of truth; keep its text answer only for diagnostics. */
-export function resolveVerifierExpression(expression: string, reportedAnswer: unknown): { answer: string; reportedAnswer: string; evaluatedValue: number } {
-  const evaluatedValue = evaluateSafeArithmetic(expression);
-  return { answer: String(evaluatedValue), reportedAnswer: String(reportedAnswer ?? ""), evaluatedValue };
 }
 
 function numeric(value: string): Parsed | null {
