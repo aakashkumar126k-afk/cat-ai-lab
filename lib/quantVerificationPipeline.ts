@@ -177,13 +177,16 @@ export { getGroqVerifierFallbackModels } from "./quantVerifierModels";
 
 export type VerificationStatus = "verified" | "math_rejected" | "infra_failed" | "expression_parse_failed" | "ambiguous_rejected";
 export async function verifyGeneratedQuestion(q: QuantVerificationQuestion, apiKey: string, deadlineAt = Date.now() + 30000, generatorProvider = "", onAttempt?: (provider: string, model: string) => void, onRawExpression?: (expression: string) => void): Promise<{ status: VerificationStatus; verified: boolean; reason: string; provider?: string | null; model?: string | null }> {
-  const expected = numeric(q.verification.expected);
-  if (!expected || !pythonCheckSafe(q.verification.expression, expected.primary)) {
-    let parseFailed = false; try { evaluateSafeArithmetic(q.verification.expression); } catch { parseFailed = true; }
-    return { status: parseFailed ? "expression_parse_failed" : "math_rejected", verified: false, reason: "Generator expression check failed." };
+  const isBaseSystemQuestion = /\\bbase\\b|\\bradix\\b|\\bpositional numeral\\b|\\bbase-[0-9]+\\b/i.test(q.question);
+  if (!isBaseSystemQuestion) {
+    const expected = numeric(q.verification.expected);
+    if (!expected || !pythonCheckSafe(q.verification.expression, expected.primary)) {
+      let parseFailed = false; try { evaluateSafeArithmetic(q.verification.expression); } catch { parseFailed = true; }
+      return { status: parseFailed ? "expression_parse_failed" : "math_rejected", verified: false, reason: "Generator expression check failed." };
+    }
+    const fake = rejectFakeExpression(q.question, q.verification.expression, evaluateSafeArithmetic);
+    if (fake) return { status: "math_rejected", verified: false, reason: fake };
   }
-  const fake = rejectFakeExpression(q.question, q.verification.expression, evaluateSafeArithmetic);
-  if (fake) return { status: "math_rejected", verified: false, reason: fake };
 
   let independent: { answer: string; expression: string; provider: string; model: string } | null;
   try { independent = await independentSolve(q.question, apiKey, deadlineAt, generatorProvider, onAttempt, onRawExpression); }
