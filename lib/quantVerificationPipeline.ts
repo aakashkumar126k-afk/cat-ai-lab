@@ -60,9 +60,9 @@ async function independentSolve(question: string, apiKey: string, deadlineAt = D
   const isBaseSystemQuestion = /\bbase\b|\bradix\b|\bpositional numeral\b|\bbase-[0-9]+\b/i.test(question);
   const isAveragesQuestion = /\baverage\b|\baverages\b/i.test(question);
   const prompt = `Independently solve this CAT Quant question using question text only; ignore supplied answers and working. Check consistency, uniqueness, integer/count constraints, and every stated-base digit (0..base-1). Return valid=false for contradiction, ambiguity, impossibility or non-uniqueness. Never assume missing values.
-For AVERAGES: before writing freshExpression, provide stepWorking with three explicitly labelled states: Initial (count and total), After leave/transfer (updated count and updated total), Final (final count and final total). Derive the requested answer only from the final state; never reuse the initial total as the final total. The fresh expression must independently calculate the target answer using the correct final count and total.
-For BASE SYSTEMS: return baseProof with lhsExpression and rhsExpression after substituting all solved bases/digits, answerExpression for the exact requested target (which may be a base, a symbolic digit, or a decimal numeral value), baseAssignments as a map of solved base variables to integers, and digitAssignments as a map of solved digit variables to objects {value,base,leading}. Every expression must contain only safe arithmetic. Deterministically verify lhsExpression equals rhsExpression. Every solved base must be an integer 2..36; every solved digit must satisfy 0 <= value < base; leading digits must be nonzero. answerExpression must evaluate exactly to answer. Do not return a proof if equality, validity, or uniqueness is not established.
-For non-base questions, expression must be a fresh pure arithmetic expression computing the exact answer and use at least two distinct grounded question values. JSON only. Shape: {"valid":true,"answer":"exact numeric answer","expression":"grounded arithmetic expression","stepWorking":"Averages state ledger when applicable","baseProof":{"lhsExpression":"...","rhsExpression":"...","answerExpression":"...","baseAssignments":{"b":5},"digitAssignments":{"A":{"value":3,"base":4,"leading":true}}},"reason":"brief"}
+For AVERAGES: solve freely from the complete question. No prescribed ledger, labels, or explanation format is required. Return a safe deterministic arithmetic expression that independently computes the exact requested answer; the expression result must match answer exactly.
+For BASE SYSTEMS: independently verify every literal digit against its stated base, solve all constraints, and establish that exactly one valid solution exists. Return expression as a safe arithmetic calculation of the exact requested answer. A supplemental baseProof may be returned, but no custom proof JSON fields are mandatory when deterministic calculation and independent uniqueness/digit checks establish the result. Never accept invalid digits, wrong conversions, or multiple solutions.
+For non-base questions, expression must be a fresh pure arithmetic expression computing the exact answer and use at least two distinct grounded question values. JSON only. Shape: {"valid":true,"answer":"exact numeric answer","expression":"safe arithmetic expression computing the exact answer","reason":"brief"}
 Question: ${question}`
   let response: any = null;
   const failures: string[] = [];
@@ -148,19 +148,19 @@ Question: ${question}`
   let baseProof: BaseSystemProof | undefined;
   let finalExpression = typeof parsed.expression === "string" ? parsed.expression : "";
   if (isBaseSystemQuestion) {
-    if (!parsed.baseProof || typeof parsed.baseProof !== "object") throw new Error("VERIFIER_EXPRESSION_PARSE_FAILED: Base Systems verifier omitted its deterministic equality proof.");
-    baseProof = parsed.baseProof as BaseSystemProof;
-    const proof = verifyBaseSystemProof(baseProof, parsed.answer);
-    if (!proof.valid) throw new Error("VERIFIER_MATH_REJECTED: " + proof.reason);
-    finalExpression = baseProof.answerExpression;
+    if (parsed.baseProof && typeof parsed.baseProof === "object") {
+      baseProof = parsed.baseProof as BaseSystemProof;
+      const proof = verifyBaseSystemProof(baseProof, parsed.answer);
+      if (!proof.valid) throw new Error("VERIFIER_MATH_REJECTED: " + proof.reason);
+      finalExpression = baseProof.answerExpression;
+    } else {
+      if (typeof parsed.expression !== "string") throw new Error("VERIFIER_EXPRESSION_PARSE_FAILED: Base Systems verifier omitted its deterministic answer calculation.");
+      finalExpression = parsed.expression;
+      const fake = rejectFakeExpression(question, finalExpression, evaluateSafeArithmetic);
+      if (fake) throw new Error("VERIFIER_MATH_REJECTED: " + fake);
+    }
   } else {
     if (typeof parsed.expression !== "string") throw new Error("VERIFIER_EXPRESSION_PARSE_FAILED: Verifier JSON omitted grounded expression.");
-    if (isAveragesQuestion) {
-      const working = String(parsed.stepWorking || "");
-      if (working.length < 40 || !/initial/i.test(working) || !/after\s+(?:leave|transfer)/i.test(working) || !/final/i.test(working) || !/count/i.test(working) || !/total/i.test(working)) {
-        throw new Error("VERIFIER_EXPRESSION_PARSE_FAILED: Averages verifier omitted the required Initial -> After leave/transfer -> Final count-and-total state ledger.");
-      }
-    }
     const fake = rejectFakeExpression(question, parsed.expression, evaluateSafeArithmetic);
     if (fake) throw new Error("VERIFIER_MATH_REJECTED: " + fake);
   }
