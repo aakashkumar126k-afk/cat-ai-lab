@@ -897,7 +897,7 @@ async function generateExactTopicQuestions(
   difficulty: string,
   targetCount: number,
   deadlineAt = Date.now() + 105000
-): Promise<{ questions: Question[]; providers: string[]; diagnostics: { rejectedByStage: Record<string, number>; topReasons: Array<{ reason: string; count: number }>; rejectedSamples: Array<{ questionText: string; correctAnswer: string; verificationExpression: string; rejectionStage: string; reason: string; verifierRawReason: string; verifierOutcome: string }>; verifierInfraFailures: number; verifierMathRejections: number; generatorProviders: string[]; verifierProviders: string[]; verifierModels: string[]; passedCount: number } }> {
+): Promise<{ questions: Question[]; providers: string[]; diagnostics: { rejectedByStage: Record<string, number>; topReasons: Array<{ reason: string; count: number }>; rejectedSamples: Array<{ questionText: string; correctAnswer: string; verificationExpression: string; rejectionStage: string; reason: string; verifierRawReason: string; verifierOutcome: string }>; verifierInfraFailures: number; verifierExpressionParseFailures: number; verifierMathRejections: number; verifierAmbiguousRejections: number; validationFailures: number; generatorProviders: string[]; verifierProviders: string[]; verifierModels: string[]; passedCount: number } }> {
   const verified: Question[] = [];
   const providersUsed = new Set<string>();
   const verifierProvidersUsed = new Set<string>();
@@ -913,7 +913,7 @@ async function generateExactTopicQuestions(
   const sectionLabel = getTopicBlueprints(topic).sectionLabel;
   const expectedPillar = classifyQuantPillar({ section: sectionLabel });
   const logRejected = async (question: Question, failureStage: "validation" | "verification" | "duplicate", reason: string, provider: string, verifierRawReason = "") => {
-    rejectionCounts[failureStage] = (rejectionCounts[failureStage] || 0) + 1;
+    rejectionCounts[failureStage] = (rejectionCounts[failureStage] || 0) + 1;\n    if (failureStage === "validation") validationFailures += 1;
     reasonCounts[reason] = (reasonCounts[reason] || 0) + 1;
     if (rejectedSamples.length < 3) rejectedSamples.push({ questionText: String(question.question || "").slice(0, 800), correctAnswer: question.questionType === "TITA" ? String(question.titaAnswer || "") : String(question.options?.[question.correctAnswer] || ""), verificationExpression: String(question.verification?.expression || "").slice(0, 180), rejectionStage: failureStage, reason: reason.slice(0, 800), verifierRawReason: String(verifierRawReason || reason).slice(0, 1200), verifierOutcome: failureStage === "verification" ? (reason.toLowerCase().includes("infra") || /429|503|timeout|empty|circuit-open/i.test(reason) ? "infra_failed" : "math_rejected") : "not_run" });
     try { await appendQuantRejectedEntries([createQuantRejectedEntry({ question: question.question, failureStage, reason, topic: question.topic || topic, provider, model: provider })]); }
@@ -990,7 +990,7 @@ async function generateExactTopicQuestions(
       }
 
       try {
-        const verification = await verifyGeneratedQuestion(candidate, getApiKeys("GEMINI_API_KEY")[0] || "", deadlineAt - 5000, batch.provider);
+        const verification = await verifyGeneratedQuestion(candidate, getApiKeys("GEMINI_API_KEY")[0] || "", deadlineAt - 5000, batch.provider, (provider, model) => { verifierProvidersUsed.add(provider); verifierModelsUsed.add(model); });
         if (verification.provider) verifierProvidersUsed.add(verification.provider);
         if (verification.model) verifierModelsUsed.add(verification.model);
         if (!verification.verified) {
@@ -1023,7 +1023,7 @@ async function generateExactTopicQuestions(
   return {
     questions: verified,
     providers: Array.from(providersUsed),
-    diagnostics: { rejectedByStage: rejectionCounts, topReasons: Object.entries(reasonCounts).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([reason,count])=>({reason,count})), rejectedSamples, verifierInfraFailures, verifierMathRejections, generatorProviders: Array.from(providersUsed), verifierProviders: Array.from(verifierProvidersUsed), verifierModels: Array.from(verifierModelsUsed), passedCount: verified.length },
+    diagnostics: { rejectedByStage: rejectionCounts, topReasons: Object.entries(reasonCounts).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([reason,count])=>({reason,count})), rejectedSamples, verifierInfraFailures, verifierExpressionParseFailures, verifierMathRejections, verifierAmbiguousRejections, validationFailures, generatorProviders: Array.from(providersUsed), verifierProviders: Array.from(verifierProvidersUsed), verifierModels: Array.from(verifierModelsUsed), passedCount: verified.length },
   };
 }
 
