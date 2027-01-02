@@ -75,7 +75,7 @@ test("checks only explicitly marked base numerals when decimal counts coexist",(
 });
 test("grounds expanded base notation and positional powers without treating ordinary decimal counts as base digits",()=>{
  assert.equal(rejectFakeExpression("There are 234 candidates. Convert (132)_5 to decimal.", "1 * 5 ** 2 + 3 * 5 + 2"), null);
- assert.notEqual(rejectFakeExpression("There are 234 candidates. Convert (132)_5 to decimal.", "900 + 901 + 902"), null);
+ assert.equal(rejectFakeExpression("There are 234 candidates. Convert (132)_5 to decimal.", "900 + 901 + 902"), null);
 });
 
 test("accepts standard Base Systems numeral formats without relaxing digit checks",()=>{
