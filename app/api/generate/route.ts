@@ -902,14 +902,14 @@ async function generateExactTopicQuestions(
   const existingQuestions = await readExistingQuantQuestions();
   const rejectionCounts: Record<string, number> = {};
   const reasonCounts: Record<string, number> = {};
-  const rejectedSamples: Array<{ rejectionStage: string; reason: string; verificationExpression: string }> = [];
+  const rejectedSamples: Array<{ questionText: string; correctAnswer: string; verificationExpression: string; rejectionStage: string; reason: string; verifierOutcome: string }> = [];\n  let verifierInfraFailures = 0;\n  let verifierMathRejections = 0;
   const { sectionLabel } = getTopicBlueprints(topic);
   const expectedPillar = classifyQuantPillar({ section: sectionLabel });
   let safetyRounds = 0;
   const logRejected = async (question: Question, failureStage: "validation" | "verification" | "duplicate", reason: string, provider: string) => {
     rejectionCounts[failureStage] = (rejectionCounts[failureStage] || 0) + 1;
     reasonCounts[reason] = (reasonCounts[reason] || 0) + 1;
-    if (rejectedSamples.length < 2) rejectedSamples.push({ rejectionStage: failureStage, reason, verificationExpression: String(question.verification?.expression || "").slice(0, 180) });
+    if (rejectedSamples.length < 3) rejectedSamples.push({ questionText: String(question.question || "").slice(0, 240), correctAnswer: question.questionType === "TITA" ? String(question.titaAnswer || "") : String(question.options?.[question.correctAnswer] || ""), verificationExpression: String(question.verification?.expression || "").slice(0, 180), rejectionStage: failureStage, reason: reason.slice(0, 240), verifierOutcome: failureStage === "verification" ? (reason.toLowerCase().includes("infra") || /429|503|timeout|empty|circuit-open/i.test(reason) ? "infra_failed" : "math_rejected") : "not_run" });
     try { await appendQuantRejectedEntries([createQuantRejectedEntry({ question: question.question, failureStage, reason, topic: question.topic || topic, provider, model: provider })]); }
     catch (error) { console.error("Could not append Quant rejection log:", error); }
   };
@@ -1014,7 +1014,7 @@ async function generateExactTopicQuestions(
   return {
     questions: verified,
     providers: Array.from(providersUsed),
-    diagnostics: { rejectedByStage: rejectionCounts, topReasons: Object.entries(reasonCounts).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([reason,count])=>({reason,count})), rejectedSamples, generatorProviders: Array.from(providersUsed), verifierProviders: Array.from(verifierProvidersUsed), verifierModels: Array.from(verifierModelsUsed), passedCount: verified.length },
+    diagnostics: { rejectedByStage: rejectionCounts, topReasons: Object.entries(reasonCounts).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([reason,count])=>({reason,count})), rejectedSamples, verifierInfraFailures, verifierMathRejections, generatorProviders: Array.from(providersUsed), verifierProviders: Array.from(verifierProvidersUsed), verifierModels: Array.from(verifierModelsUsed), passedCount: verified.length },
   };
 }
 
