@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { evaluateSafeArithmetic, verifyArithmeticPair } from "../lib/quantIndependentVerifier.ts";
+import { rejectFakeExpression } from "../lib/quantExpressionGrounding.ts";
 import { getGroqVerifierFallbackModels } from "../lib/quantVerifierModels.ts";
 import { getProviderAttemptBudgetMs, isCompleteJsonObject, extractTextContent } from "../lib/quantProviderRuntime.ts";
 
@@ -46,4 +47,21 @@ test("truncated or reasoning-only JSON is never accepted as complete", () => {
 test("provider text extraction ignores reasoning-only payloads", () => {
   assert.equal(extractTextContent({ content: null, reasoning: "hidden reasoning" }), "");
   assert.equal(extractTextContent({ content: [{ text: "{\"questions\":[]}" }] }), "{\"questions\":[]}");
+});
+
+test("Averages verifier grounding accepts the three mathematically grounded retest calculations", () => {
+  const cases = [
+    ["A class has 24 students with an average score of 78. Three students leave with average 70. Five join and the final average is 82. Find the new students average.", "((26*82)-(24*78-3*70))/5", 94],
+    ["A team played four matches. First two average 45, third score 60, and overall average 50. Find fourth score.", "4*50-(2*45+60)", 50],
+    ["Group A has 12 workers averaging 30 units. Group B workers average 45 units. Combined average is 36. Find number in Group B.", "(12*36-12*30)/(45-36)", 8]
+  ];
+  for (const [question, expression, expected] of cases) {
+    assert.equal(rejectFakeExpression(question, expression, evaluateSafeArithmetic), null);
+    assert.equal(evaluateSafeArithmetic(expression), expected);
+  }
+});
+
+test("genuine wrong Averages results remain rejected by deterministic arithmetic", () => {
+  assert.equal(verifyArithmeticPair("(72*5+60*10-70*10)/(70-72)", "60"), false);
+  assert.equal(verifyArithmeticPair("(20*(112/4+2)+112+88)/25", "40"), false);
 });
