@@ -1,4 +1,4 @@
-import { evaluateSafeArithmetic } from "./quantIndependentVerifier";
+import { evaluateSafeArithmetic } from "./quantIndependentVerifier.ts";
 
 export type BaseSystemProof = {
   lhsExpression: string;
