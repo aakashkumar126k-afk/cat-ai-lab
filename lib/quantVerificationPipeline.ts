@@ -84,7 +84,8 @@ Question: ${question}`;
     if (groqKey) {
       for (const model of getGroqVerifierFallbackModels()) {
         if (response || Date.now() >= deadlineAt - 1000) break;
-        onAttempt?.("Groq", model);\n        if (providerCooldownRemaining("Groq", model) > 0) { failures.push("Groq " + model + ": circuit-open"); continue; }
+        onAttempt?.("Groq", model);
+        if (providerCooldownRemaining("Groq", model) > 0) { failures.push("Groq " + model + ": circuit-open"); continue; }
         try {
           const fallback = await fetch("https://api.groq.com/openai/v1/chat/completions", {
             method: "POST",
@@ -154,7 +155,8 @@ export type VerificationStatus = "verified" | "math_rejected" | "infra_failed" |
 export async function verifyGeneratedQuestion(q: QuantVerificationQuestion, apiKey: string, deadlineAt = Date.now() + 30000, generatorProvider = "", onAttempt?: (provider: string, model: string) => void): Promise<{ status: VerificationStatus; verified: boolean; reason: string; provider?: string | null; model?: string | null }> {
   const expected = numeric(q.verification.expected);
   if (!expected || !pythonCheckSafe(q.verification.expression, expected.primary)) {
-    let parseFailed = false; try { evaluateSafeArithmetic(q.verification.expression); } catch { parseFailed = true; }\n    return { status: parseFailed ? "expression_parse_failed" : "math_rejected", verified: false, reason: "Generator expression check failed." };
+    let parseFailed = false; try { evaluateSafeArithmetic(q.verification.expression); } catch { parseFailed = true; }
+    return { status: parseFailed ? "expression_parse_failed" : "math_rejected", verified: false, reason: "Generator expression check failed." };
   }
   const fake = rejectFakeExpression(q.question, q.verification.expression, evaluateSafeArithmetic);
   if (fake) return { status: "math_rejected", verified: false, reason: fake };
