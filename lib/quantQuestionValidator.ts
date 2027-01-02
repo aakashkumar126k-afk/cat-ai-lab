@@ -87,7 +87,7 @@ function hasUniqueSymbolicBaseEquality(question: string, terms: BaseTerm[]): boo
    const ch=term.digits[i];
    let digit:number;
    if(/^[0-9]$/.test(ch)) digit=Number(ch);
-   else if(/^[a-z]$/.test(ch)||(base<=10&&/^[A-Z]$/.test(ch))) {
+   else if(isSymbolicDigit(ch,base,question)) {
     const found=values[ch.toLowerCase()]; if(found===undefined)return null; digit=found;
    } else digit=parseInt(ch,36);
    if(!Number.isInteger(digit)||digit<0||digit>=base||(i===0&&digit===0))return null;
