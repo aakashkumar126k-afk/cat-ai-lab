@@ -137,7 +137,7 @@ Question: ${question}`;
   let parsed: any;
   try { parsed = parseVerifierJson(response.text); }
   catch { throw new Error("Independent verifier returned invalid JSON."); }
-  if (parsed?.valid !== true) throw new Error("VERIFIER_AMBIGUOUS_REJECTED: " + String(parsed?.reason || "Independent verifier marked the question invalid."));
+  if (parsed?.valid !== true) { const reason = String(parsed?.reason || "Independent verifier marked the question invalid."); throw new Error((/ambiguous|underdetermined|not uniquely|non-unique|multiple solutions/i.test(reason) ? "VERIFIER_AMBIGUOUS_REJECTED: " : "VERIFIER_MATH_REJECTED: ") + reason); }
   if (typeof parsed.answer !== "string" || typeof parsed.expression !== "string") throw new Error("VERIFIER_MATH_REJECTED: Verifier JSON omitted answer or grounded expression.");
   const fake = rejectFakeExpression(question, parsed.expression, evaluateSafeArithmetic);
   if (fake) throw new Error("VERIFIER_MATH_REJECTED: " + fake);
@@ -164,7 +164,11 @@ export async function verifyGeneratedQuestion(q: QuantVerificationQuestion, apiK
   let independent: { answer: string; expression: string; provider: string; model: string } | null;
   try { independent = await independentSolve(q.question, apiKey, deadlineAt, generatorProvider, onAttempt, onRawExpression); }
   catch (error) {
-    return { status: "infra_failed", verified: false, reason: error instanceof Error ? error.message : "Independent verifier infrastructure failed." };
+    const reason = error instanceof Error ? error.message : "Independent verifier infrastructure failed.";
+    if (reason.startsWith("VERIFIER_EXPRESSION_PARSE_FAILED:")) return { status: "expression_parse_failed", verified: false, reason };
+    if (reason.startsWith("VERIFIER_AMBIGUOUS_REJECTED:")) return { status: "ambiguous_rejected", verified: false, reason };
+    if (reason.startsWith("VERIFIER_MATH_REJECTED:")) return { status: "math_rejected", verified: false, reason };
+    return { status: "infra_failed", verified: false, reason };
   }
   if (!independent) return { status: "math_rejected", verified: false, reason: "Independent verifier rejected the question or returned an invalid fresh calculation." };
 
