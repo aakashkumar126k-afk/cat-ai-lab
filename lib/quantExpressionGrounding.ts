@@ -12,7 +12,7 @@ export function rejectFakeExpression(question: string, expression: string, evalu
     /\b([0-9A-F]+)\s+(?:in\s+)?base\s+(\d+)\b/gi,
     /\bin\s+base\s+(\d+)\s+as\s+([0-9A-F]+)\b/gi,
     /\b([0-9A-F]+)\s*_\s*(\d+)\b/gi,
-    /\b([0-9A-F]+)\s*([₀-₉]+)\b/gu,
+    /\b([0-9A-F]+)\s*([₀-₉]+)(?=\s|[.,;:!?)]|$)/gu,
   ];
   for (let index = 0; index < basePatterns.length; index++) {
     for (const match of question.matchAll(basePatterns[index])) {
