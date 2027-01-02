@@ -43,20 +43,20 @@ export function verifyArithmeticPair(expression:string,expected:string):boolean{
 export function extractSafeVerifierExpression(input: string): string {
   if (typeof input !== "string" || input.length > 1200) throw Error("Verifier expression is too long or invalid");
   const segments = input.split(/(?:⇒|=>|;|\\r?\\n)/).map(part => part.trim()).filter(Boolean);
+  const hasOperation = (value: string) => /(?:\\d|\\))\\s*(?:\\*\\*|[+*/-])\\s*[+-]?(?:\\d|\\()/u.test(value);
   for (let i = segments.length - 1; i >= 0; i--) {
-    const segment = segments[i];
-    const equals = segment.lastIndexOf("=");
-    const left = equals >= 0 ? segment.slice(0, equals).trim() : "";
-    const right = (equals >= 0 ? segment.slice(equals + 1) : segment).trim().replace(/^\`+|\`+$/g, "").trim();
-    if (!right || right.length > 500) continue;
-    const hasOperation = (value: string) => /(?:\\d|\\))\\s*(?:\\*\\*|[+*/-])\\s*[+-]?(?:\\d|\\()/u.test(value);
-    const candidates: string[] = [];
-    if (hasOperation(right)) candidates.push(right);
-    // If the verifier shows k*x = total, recover x as total/k.
-    const coefficient = left.match(/^(\\d+(?:\\.\\d+)?)\\s*\\*\\s*(?:x|[a-z])$/i);
-    if (coefficient && hasOperation(right)) candidates.unshift("(" + right + ")/(" + coefficient[1] + ")");
-    for (const candidate of candidates) {
-      try { evaluateSafeArithmetic(candidate); return candidate; } catch {}
+    const parts = segments[i].split("=").map(part => part.trim());
+    for (let j = parts.length - 1; j > 0; j--) {
+      const left = parts[j - 1];
+      const right = parts[j].replace(/^\`+|\`+$/g, "").trim();
+      if (!right || right.length > 500 || !hasOperation(right)) continue;
+      const candidates = [right];
+      // If the verifier shows k*x = total (or k*answer = total), recover x as total/k.
+      const coefficient = left.match(/^(\\d+(?:\\.\\d+)?)\\s*\\*\\s*(?:x|[a-z]|\\d+(?:\\.\\d+)?)$/i);
+      if (coefficient) candidates.unshift("(" + right + ")/(" + coefficient[1] + ")");
+      for (const candidate of candidates) {
+        try { evaluateSafeArithmetic(candidate); return candidate; } catch {}
+      }
     }
   }
   throw Error("Verifier returned no safe final arithmetic expression");
