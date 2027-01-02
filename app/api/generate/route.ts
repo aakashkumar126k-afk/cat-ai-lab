@@ -666,7 +666,7 @@ async function generateWithGemini(
 
 async function generateWithGroq(prompt:string,modelName:string,apiKey:string):Promise<{content:string;usedModel:string}>{
  const response=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+apiKey},body:JSON.stringify({model:modelName,messages:[{role:"system",content:"You are a senior CAT Quant paper setter. Return only one valid JSON object with a questions array. Do not emit chain-of-thought or reasoning outside JSON."},{role:"user",content:prompt}],response_format:{type:"json_object"},temperature:0.25,reasoning_effort:"low",max_completion_tokens:6000}),signal:AbortSignal.timeout(16000)});
- if(!response.ok)throw new Error("Groq ("+modelName+") failed with status "+response.status+": "+(await response.text()).slice(0,300));
+ if(!response.ok){const details=(await response.text()).slice(0,300);const retryAfterMs=parseRetryAfterMs(response.headers);throw Object.assign(new Error("Groq ("+modelName+") failed with status "+response.status+": "+details),{status:response.status,retryAfterMs});}
  const data=await response.json(),message=data?.choices?.[0]?.message,raw=message?.content;
  const content=typeof raw==="string"?raw:Array.isArray(raw)?raw.map((part:any)=>part?.text||"").join(""):"";
  const cleaned=content.replace(/<think>[\s\S]*?<\/think>/gi,"").trim();
@@ -748,7 +748,7 @@ async function generateRawBatch(
     attempts: number;
   }> = [];
 
-  for(let k=0;k<groqKeys.length;k++)for(const model of GROQ_MODELS){providers.push({name:`Groq (${model} #${k+1})`,generate:async(p:string)=>{const res=await generateWithGroq(p,model,groqKeys[k]);return {content:res.content,actualName:`Groq (${res.usedModel} #${k+1})`};},attempts:1});}
+  for(let k=0;k<groqKeys.length;k++)for(const model of GROQ_MODELS){providers.push({name:`Groq (${model} #${k+1})`,generate:async(p:string)=>{const res=await generateWithGroq(p,model,groqKeys[k]);return {content:res.content,actualName:`Groq (${res.usedModel} #${k+1})`};},attempts:2});}
 
   for (let k = 0; k < geminiKeys.length; k++) {
     for (const model of GEMINI_MODELS) {
@@ -814,6 +814,13 @@ async function generateRawBatch(
         console.error(`${provider.name} failed:`, message);
         errors.push(`${provider.name}: ${message}`);
 
+        const providerError = error as Error & { status?: number; retryAfterMs?: number };
+        if (provider.name.startsWith("Groq") && providerError.status === 429 && Number(providerError.retryAfterMs) > 0 && Number(providerError.retryAfterMs) <= 12000 && attempt < provider.attempts - 1) {
+          const retryDelay = Number(providerError.retryAfterMs) + 500;
+          console.warn("Groq 429 short reset window; retrying same model after", retryDelay, "ms.");
+          await wait(retryDelay);
+          continue;
+        }
         if (isTransientProviderError(error)) {
           console.warn("Transient provider failure; switching to next configured model/provider.");
           await wait(300 + Math.floor(Math.random() * 900));
@@ -872,7 +879,7 @@ function buildPrompt(topic: string, difficulty: string, count: number): string {
  const chapterGate=topic.toLowerCase().includes("average")
  ? "AVERAGES: Build backwards from consistent integer totals; use at least two linked conditions; recompute all totals and averages. Every question must be uniquely solvable. Never omit group/unit counts; never give a combined total when asking for one individual member score unless another condition uniquely determines it. Expression derives answer from >=2 stated values, never a constant."
  : topic.toLowerCase().includes("base system")
- ? "BASE SYSTEMS: Prefer concrete base conversions and base arithmetic. Mark every numeral unambiguously (e.g. (234)_6). Every literal digit must be valid for its base; never loosen digit checks. For variable puzzles, allow at most ONE unknown base or ONE unknown digit and require exactly one valid integer solution. Do NOT generate two unknown bases such as (123)_p = (21)_q, or three/four unknown digits such as (abc)_7 = (1d2)_9. Do not rely on a long custom proof format; independently verify the arithmetic, digit constraints and uniqueness. Ordinary decimal counts/years/options are not base numerals unless explicitly marked. For a non-decimal-base TITA answer, store the clean target-base digit string only (e.g. 444), with base notation only in the explanation."
+ ? "BASE SYSTEMS: Prefer concrete base conversions, base arithmetic, and clean single-unknown integer equations. Mark every numeral unambiguously (e.g. (234)_6). Pre-output sanity checks: (a) every literal digit must be strictly less than its stated base; never write digit b in base b, e.g. (1b2)_b; (b) check the target numeral's digit count is mathematically possible for the converted value, and reject impossible forms such as (321)_7 = (AB)_5; (c) if solving unknown base x, verify x is an exact integer >= 2 and strictly greater than every digit in its numeral, rejecting fractional or invalid bases such as x=46/3. Never loosen digit checks. For variable puzzles, allow at most ONE unknown base or ONE unknown digit and require exactly one valid integer solution. Do NOT generate two unknown bases such as (123)_p = (21)_q, or three/four unknown digits such as (abc)_7 = (1d2)_9. Do not rely on a long custom proof format; independently verify the arithmetic, digit constraints and uniqueness. Ordinary decimal counts/years/options are not base numerals unless explicitly marked. For a non-decimal-base TITA answer, store the clean target-base digit string only (e.g. 444), with base notation only in the explanation."
  : "";
  return `Create ${count} original IIM CAT Quant questions for 99+ percentile aspirants. Section ${sectionLabel}; exact topic/chapter ${topic}.
 SCOPE: ${scopeRule}
@@ -927,7 +934,7 @@ async function generateExactTopicQuestions(
     catch (error) { console.error("Could not append Quant rejection log:", error); }
   };
 
-  while (verified.length < targetCount && safetyRounds < 3 && Date.now() < deadlineAt - 15000) {
+  while (verified.length < targetCount && safetyRounds < 4 && Date.now() < deadlineAt - 15000) {
     safetyRounds += 1;
     const needed = targetCount - verified.length;
     const requestSize = Math.min(needed + 2, 5);
