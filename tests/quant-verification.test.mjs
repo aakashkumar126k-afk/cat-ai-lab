@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { evaluateSafeArithmetic, verifyArithmeticPair } from "../lib/quantIndependentVerifier.ts";
 import { rejectFakeExpression } from "../lib/quantExpressionGrounding.ts";
 import { getGroqVerifierFallbackModels } from "../lib/quantVerifierModels.ts";
+import { verifyBaseSystemProof } from "../lib/quantBaseSystemProof.ts";
 import { getProviderAttemptBudgetMs, isCompleteJsonObject, extractTextContent, incrementVerifierDiagnostic, recordVerifierAttempt } from "../lib/quantProviderRuntime.ts";
 
 test("safe evaluator supports arithmetic and modulo", () => {
@@ -104,4 +105,31 @@ test("Averages verifier grounding accepts the three mathematically grounded rete
 test("genuine wrong Averages results remain rejected by deterministic arithmetic", () => {
   assert.equal(verifyArithmeticPair("-640", "60"), false);
   assert.equal(verifyArithmeticPair("(20*(112/4+2)+112+88)/25", "40"), false);
+});
+
+test("Averages retest false-rejection cases have correct final-state arithmetic", () => {
+  const cases = [
+    ["((19*78)-(15*74))/4", "93"],
+    ["((18*36)-(14*38))/4", "29"]
+  ];
+  for (const [expression, answer] of cases) {
+    assert.equal(evaluateSafeArithmetic(expression), Number(answer));
+    assert.equal(verifyArithmeticPair(expression, answer), true);
+  }
+});
+test("Base Systems equality proof verifies both sides and the requested target", () => {
+  const cases = [
+    { lhsExpression:"1*7+5", rhsExpression:"2*5+2", answerExpression:"12", digitAssignments:{x:{value:5,base:7},y:{value:2,base:5,leading:true}} },
+    { lhsExpression:"3*5+1", rhsExpression:"1*4**2", answerExpression:"5", baseAssignments:{b:5} },
+    { lhsExpression:"1*7**2+3*7+2", rhsExpression:"2*5**2+4*5+2", answerExpression:"7", baseAssignments:{b:7} },
+    { lhsExpression:"3*4+1", rhsExpression:"2*5+3", answerExpression:"3", digitAssignments:{A:{value:3,base:4,leading:true},B:{value:3,base:5}} }
+  ];
+  const answers = ["12","5","7","3"];
+  for (let i=0;i<cases.length;i++) assert.equal(verifyBaseSystemProof(cases[i],answers[i]).valid,true);
+});
+test("Base Systems proof rejects unequal values, wrong target, invalid digits and zero leading digits", () => {
+  assert.equal(verifyBaseSystemProof({lhsExpression:"3*4+1",rhsExpression:"2*5+2",answerExpression:"3",digitAssignments:{A:{value:3,base:4,leading:true},B:{value:3,base:5}}},"3").valid,false);
+  assert.equal(verifyBaseSystemProof({lhsExpression:"3*4+1",rhsExpression:"2*5+3",answerExpression:"13",digitAssignments:{A:{value:3,base:4,leading:true},B:{value:3,base:5}}},"3").valid,false);
+  assert.equal(verifyBaseSystemProof({lhsExpression:"1*9**2+9*9+0",rhsExpression:"1*6**2+3*6+1",answerExpression:"199",digitAssignments:{a:{value:9,base:9,leading:true}}},"199").valid,false);
+  assert.equal(verifyBaseSystemProof({lhsExpression:"1*4+1",rhsExpression:"2*5+3",answerExpression:"1",digitAssignments:{A:{value:0,base:4,leading:true}}},"1").valid,false);
 });
