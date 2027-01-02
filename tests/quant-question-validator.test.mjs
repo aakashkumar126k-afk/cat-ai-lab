@@ -128,3 +128,10 @@ test("accepts and rejects the requested variable-base equality examples", () => 
   assert.equal(validateBaseDigits("The integer represented as (132)_b equals (242)_5. Find b.", "7"), true);
   assert.equal(validateBaseDigits("A two-digit numeral (A1) in base 4 equals (2B) in base 5; A and B are valid unknown digits. Find A.", "3"), true);
 });
+
+
+test("impossible Base Systems numeral widths and non-integer unknown bases remain rejected", () => {
+  assert.equal(validateBaseDigits("The numeral (321)_7 is expressed in base 5 as (AB)_5 where A and B are single-digit base-5 numbers. Find the decimal value of (AB)_5.", "12"), false);
+  assert.equal(validateBaseDigits("A three-digit number in base b is written as (1b2)_b. Its value in decimal equals 5 times the decimal value of (212)_{b-1}. Find the decimal value.", "211"), false);
+  assert.equal(validateBaseDigits("If (34)_x = (101)_7, where x is an integer base, what is the value of x?", "16"), false);
+});
